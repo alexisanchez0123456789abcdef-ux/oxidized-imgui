@@ -2614,6 +2614,10 @@ impl Context {
         // by the widgets of this frame, so the next one starts empty. Done first because the rest
         // of this function returns early.
         self.io.input_queue_characters.clear();
+        // `g.IO.MouseWheel = g.IO.MouseWheelH = 0.0f` sits in the same block: the wheel is a delta of
+        // the frame that just ended, and a snapshot that kept it would see it twice.
+        self.io.mouse_wheel = 0.0;
+        self.io.mouse_wheel_h = 0.0;
         // `g.HoveredIdPreviousFrame = g.HoveredId`: the header the mouse is over now is the one the
         // next frame can report as hovered.
         self.header_hovered_last = self.header_hovered_next.take();

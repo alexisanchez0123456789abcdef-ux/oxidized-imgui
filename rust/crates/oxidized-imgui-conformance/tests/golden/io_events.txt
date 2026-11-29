@@ -1,0 +1,6 @@
+header imgui 1.93.1 WIP 19303
+scenario io_events
+frame 0 mouse 20 20 down 1 wheel 0 chars 0
+frame 1 mouse 20 20 down 0 wheel 0 chars 0
+frame 2 mouse 20 20 down 0 wheel 3 chars 1
+frame 3 mouse 20 20 down 0 wheel 0 chars 0
