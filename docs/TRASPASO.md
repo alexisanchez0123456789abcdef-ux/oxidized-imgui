@@ -5955,3 +5955,21 @@ skipped callbacks"— y ahora imprime el contador real, que es **0**.
 del fondo.
 
 **195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 383): el ejemplo escribe **texto de verdad**, con la fuente del repo
+
+El ejemplo ya no dibuja solo formas: construye un **atlas desde `misc/fonts/ProggyClean.ttf`** con `build_atlas`, extrae la
+textura con `Image::from_atlas_coverage`, crea la fuente con `Font::from_atlas` y dibuja **"Hello"**. Los glifos del PNG son los
+**contornos del fichero**, no un sustituto.
+
+**Verificado al ejecutarlo**: **224 triangulos** (eran 166), **0 callbacks saltados** y **88 valores de byte distintos** (eran
+86): aparecen los niveles de cobertura del antialiasing del texto.
+
+**Dos tropiezos, y los dos con leccion**:
+
+1. las rutas: `../misc/...` vale desde el **workspace** pero no desde el **crate** de un test; la forma robusta es
+   `concat!(env!("CARGO_MANIFEST_DIR"), "/../../../misc/fonts/ProggyClean.ttf")`, que funciona en los dos;
+2. el doc del ejemplo decia *"No text, because the port''s font comes from a pinned fixture"* — **dejo de ser cierto en el
+   mismo commit** que anadio el texto. Corregido: la documentacion que acompana a un cambio hay que cambiarla **con** el cambio.
+
+**195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
