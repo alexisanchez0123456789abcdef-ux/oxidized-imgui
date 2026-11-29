@@ -4030,6 +4030,73 @@ impl Context {
     pub fn value_float(&mut self, prefix: &str, value: f32) {
         self.text(&format!("{prefix}: {value:.3}"));
     }
+    /// `ImGui::RadioButton`: the same layout as a checkbox, drawn as two filled circles. The frame
+    /// border is a style option and is off by default.
+    pub fn radio_button(&mut self, label: &str, active: bool) -> bool {
+        let id = self.get_id(label);
+        let square = self.frame_height();
+        let label_size = self.font.calc_text_size(label, self.font.size);
+        let inner_spacing = self.style.item_inner_spacing.x;
+        let frame_padding = self.style.frame_padding;
+        let size = Vec2 {
+            x: square
+                + if label_size.x > 0.0 {
+                    inner_spacing + label_size.x
+                } else {
+                    0.0
+                },
+            y: label_size.y + frame_padding.y * 2.0,
+        };
+        let pos = self.window().cursor;
+        let pressed = self.interact(id, size);
+        // The ring is centred on the item and rounded to whole pixels.
+        let center = Vec2 {
+            x: ((pos.x + square * 0.5) + 0.5) as i32 as f32,
+            y: ((pos.y + square * 0.5) + 0.5) as i32 as f32,
+        };
+        let radius = (square - 1.0) * 0.5;
+        let num_segment = self.draw_list.calc_circle_auto_segment_count(radius);
+        self.draw_list.add_circle_filled(
+            center,
+            radius,
+            self.style.color_u32(crate::style::Col::FrameBg),
+            num_segment,
+        );
+        if active {
+            let pad = (square / 6.0).trunc().max(1.0);
+            self.draw_list.add_circle_filled(
+                center,
+                radius - pad,
+                self.style.color_u32(crate::style::Col::CheckMark),
+                0,
+            );
+        }
+        if self.style.frame_border_size > 0.0 {
+            let thickness = self.style.frame_border_size;
+            self.draw_list.add_circle(
+                center,
+                radius,
+                self.style.color_u32(crate::style::Col::Border),
+                num_segment,
+                thickness,
+            );
+        }
+        if label_size.x > 0.0 {
+            let label_pos = Vec2 {
+                x: pos.x + square + inner_spacing,
+                y: pos.y + frame_padding.y,
+            };
+            self.draw_list.add_text(
+                &self.font,
+                self.font.size,
+                label_pos,
+                self.style.color_u32(crate::style::Col::Text),
+                label,
+            );
+        }
+        pressed
+    }
+
     pub fn progress_bar(&mut self, fraction: f32, size: Option<Vec2>, overlay: Option<&str>) {
         if self
             .windows

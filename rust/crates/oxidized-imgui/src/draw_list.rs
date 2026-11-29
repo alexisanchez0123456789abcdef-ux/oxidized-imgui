@@ -871,7 +871,7 @@ impl DrawList {
 
     /// `ImDrawList::_CalcCircleAutoSegmentCount`: the cached count for this radius, or the formula
     /// past the table. The radius is scaled back to screen pixels before the lookup.
-    fn calc_circle_auto_segment_count(&self, radius: f32) -> i32 {
+    pub(crate) fn calc_circle_auto_segment_count(&self, radius: f32) -> i32 {
         let radius = radius * (1.0 / self.fringe_scale);
         let radius_idx = (radius + 0.999) as i32;
         if (0..CIRCLE_SEGMENT_COUNTS.len() as i32).contains(&radius_idx) {

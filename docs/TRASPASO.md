@@ -5766,3 +5766,25 @@ una sola pasada.
 
 **La leccion que queda en el metodo**: al tocar un widget, mirar **quien mas lo llama** (`widgets_basic` llamaba a `checkbox`
 desde hace rondas sin que nadie lo supiera).
+
+### CERRADA (ronda 373): `radio_button`, familia nueva, **a la primera** y con 494 lineas identicas
+
+Primera familia nueva que entra sin una sola vuelta de correccion. El port **no tenia** `radio_button` (no era un stub: no
+existia), y todas las piezas estaban ya:
+
+- `add_circle_filled(center, radius, col, num_segments)` y `add_circle(...)`, verificados por el golden `aa_circles`;
+- `calc_circle_auto_segment_count` —que estaba **privada** y paso a `pub(crate)`, es la cuenta de segmentos automatica—;
+- `frame_border_size = 0` por defecto, asi que la rama del borde con `BorderShadow` **no se ejecuta** y se pudo omitir sin
+  inventarse un color que el port no tiene.
+
+**El widget** hace lo del reference: mismo layout que el checkbox (`square` del `GetFrameHeight`), centro redondeado a pixel
+entero, `radius = (square - 1) / 2`, anillo con el color de marco, y si esta activo un disco interior con `pad =
+trunc(square / 6)` y el color de marca. Etiqueta con `add_text`.
+
+**Escenario `radio_button`** en los dos lados: uno apagado y uno encendido, **494 lineas identicas** y **100 vertices** — el
+mayor recuento de vertice de cualquier escenario de widget, porque los circulos son abanicos anti-aliasados.
+
+**169 goldens**; **192 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Lo que hizo que entrara a la primera**: no inventar nada. Todo lo que el widget necesita ya estaba verificado por otro
+escenario (`aa_circles` para los circulos), y lo unico nuevo fue pegarlo con las constantes del reference.

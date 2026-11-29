@@ -61,6 +61,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_next_column",
     "tables_header_hover",
     "checkbox",
+    "radio_button",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11113,6 +11114,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_scroll_drag" => Some(tables_scroll_drag_dump()),
         "tables_rowbg_two_columns" => Some(tables_rowbg_two_columns_dump()),
         "checkbox" => Some(checkbox_dump()),
+        "radio_button" => Some(radio_button_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
         "io_events" => Some(io_events_dump()),
@@ -11274,6 +11276,56 @@ pub fn checkbox_dump() -> String {
             out.push_str("frame 1 lists 1\n");
             out.push_str("list 0 W\n");
             let body = dump("checkbox", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `radio_button` scenario: one off and one on, so the ring and the inner dot are both in the
+/// dump. Circles are anti-aliased fans, which is the largest vertex count of any widget scenario.
+pub fn radio_button_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/radio_button.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("radio_button fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario radio_button\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.radio_button("A", false);
+        ctx.radio_button("B", true);
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("radio_button", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
