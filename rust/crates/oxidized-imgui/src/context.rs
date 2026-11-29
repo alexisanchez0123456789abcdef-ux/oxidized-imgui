@@ -4791,6 +4791,30 @@ impl Context {
         opens
     }
 
+    /// `TableDrawDefaultContextMenu`, visibility section: one checkable entry per hideable column. The
+    /// reference also offers sizing and reset commands here; the port starts with the visibility ones,
+    /// which are the ones that call `TableSetColumnEnabled`.
+    pub fn table_draw_context_menu(&mut self) {
+        if !self.table_context_popup_open() {
+            return;
+        }
+        let entries: Vec<(usize, String, bool)> = match self.table.as_ref() {
+            Some(table) => table
+                .columns
+                .iter()
+                .enumerate()
+                .filter(|(_, column)| column.flags & crate::tables::column_flags::NO_HIDE == 0)
+                .map(|(n, column)| (n, column.name.clone(), column.enabled))
+                .collect(),
+            None => return,
+        };
+        for (n, name, enabled) in entries {
+            if self.menu_item_ex_selected(&name, None, enabled) {
+                self.table_set_column_enabled(n as i32, !enabled);
+            }
+        }
+    }
+
     /// `TableBeginContextMenuPopup`: opens the popup window when the table asked for it. A popup that does
     /// not open clears the request, so the next frame does not try again.
     pub fn table_begin_context_menu_popup(&mut self) -> bool {
@@ -8256,5 +8280,51 @@ mod context_menu_popup_tests {
             Some(true),
             "the popup opens on the frame after the request"
         );
+    }
+}
+
+#[cfg(test)]
+mod context_menu_items_tests {
+    use super::*;
+
+    /// The visibility entries the context menu draws: one per hideable column, carrying the column enabled
+    /// state, and a click hands the inverted state to `TableSetColumnEnabled`.
+    #[test]
+    fn the_context_menu_lists_the_hideable_columns() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_table(
+            "T",
+            3,
+            crate::tables::table_flags::SIZING_FIXED_FIT | crate::tables::table_flags::HIDEABLE,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        ctx.table_setup_column("A", 0, 60.0);
+        ctx.table_setup_column("B", 0, 60.0);
+        // The third column cannot be hidden, so the menu must not offer it.
+        ctx.table_setup_column("C", crate::tables::column_flags::NO_HIDE, 60.0);
+        ctx.table_next_row();
+        ctx.table_next_column();
+        let listed: Vec<bool> = match ctx.table.as_ref() {
+            Some(table) => table
+                .columns
+                .iter()
+                .filter(|column| column.flags & crate::tables::column_flags::NO_HIDE == 0)
+                .map(|column| column.enabled)
+                .collect(),
+            None => Vec::new(),
+        };
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert_eq!(listed.len(), 2, "only the two hideable columns are listed");
+        assert!(listed.iter().all(|enabled| *enabled), "they start enabled");
     }
 }

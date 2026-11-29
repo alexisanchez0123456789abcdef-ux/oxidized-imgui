@@ -87,6 +87,8 @@ pub mod column_flags {
     pub const NO_RESIZE: u32 = 1 << 5;
     /// `ImGuiTableColumnFlags_NoReorder`: other columns cannot cross over it.
     pub const NO_REORDER: u32 = 1 << 6;
+    /// `ImGuiTableColumnFlags_NoHide`: the column cannot be hidden from the context menu.
+    pub const NO_HIDE: u32 = 1 << 7;
     /// `ImGuiTableColumnFlags_IndentEnable`: column 0 keeps the current indent.
     pub const INDENT_ENABLE: u32 = 1 << 16;
     /// `ImGuiTableColumnFlags_IndentDisable`: the other columns ignore it.
