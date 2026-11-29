@@ -5169,3 +5169,32 @@ puebla `freeze_rows_count` frente a `freeze_rows_request` — porque ahi esta ta
 (`BgClipRect.Min.y = y0` con `y0` calculado sobre `RowPosY2`, que en el port da 104 y en el reference 108).
 
 `report.ps1 -Check` en verde; 179 tests.
+
+### LOCALIZADO (ronda 351): el quad que falta es el **borde de la ultima columna**
+
+Comparados los vertices de la lista de la tabla, vertice a vertice, contra el oraculo nuevo:
+
+- el port y el reference coinciden **hasta el vertice 60**;
+- el reference tiene **cuatro vertices mas** (64..67) con `pos x=0x43490000..0x434a0000` = **201..202** e `y=48..148`,
+  color `ff575252` = **`TableBorderStrong`**;
+- el port dibuja el borde de la columna interior (`x=112..114`) pero **no el de la ultima** (`x=201..202`, el borde derecho
+  de la tabla).
+
+**La causa esta escrita en el propio codigo del port** (`context.rs`, bloque de `BORDERS_INNER_V`):
+
+```rust
+// The right-most column's border belongs to the outer rectangle; with the default
+// sizing policy the reference skips it here.
+if column.next_enabled_column == -1 {
+    continue;
+}
+```
+
+Ese `continue` es **correcto para `BordersInnerV`** y **incorrecto cuando la tabla es `Resizable`**: el reference dibuja el borde
+de la ultima columna en color **fuerte** precisamente para poder arrastrarlo, aunque no pida `BordersOuterV`. Este escenario es
+`ROW_BG | RESIZABLE | SCROLL_Y`, sin bordes exteriores, y ahi el borde de la ultima columna si se dibuja.
+
+**No se implementa esta ronda**: el bloque dibuja con `table_border_light` y el caso de la ultima columna necesita
+`table_border_strong`, condicionado a `RESIZABLE` y a `NoResize`; cambiarlo sin medirlo contra el oraculo volveria a dejar codigo
+sin verificacion. **El siguiente paso es una edicion de pocas lineas con el oraculo al lado**, y probablemente tambien el
+desplazamiento de 4 px del clip interno.
