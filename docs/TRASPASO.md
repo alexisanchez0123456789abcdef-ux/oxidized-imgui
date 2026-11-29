@@ -5409,3 +5409,25 @@ Primer paso hacia `plot_lines` — la familia mas pequena que falta con salida d
 
 **El siguiente intento ya sabe las tres cosas**: valores exactos, indices `32`/`33` al final, y que el array es posicional —
 ademas de que `progress_bar` es la prueba de que un indice mal puesto se detecta con el golden.
+
+### CERRADA (ronda 360): los dos colores de `plot_lines`, con prueba
+
+Segundo intento, y esta vez **bien**: `ImGuiCol_PlotLines` y `PlotLinesHovered` entran en el port con sus valores del reference
+(`imgui_draw.cpp`):
+
+| color | referencia | bytes |
+| --- | --- | --- |
+| `PlotLines` | `ImVec4(0.61, 0.61, 0.61, 1)` | **`0xFF9C9C9C`** |
+| `PlotLinesHovered` | `ImVec4(1.00, 0.43, 0.35, 1)` | **`0xFFFF6E59`** |
+
+**Las tres cosas que fallaron ayer, resueltas**: variantes de enum **al final** (`PlotLines`, `PlotLinesHovered`), indices
+internos `32` y `33`, y las entradas del array **tambien al final** (despues de `PlotHistogram`), porque el array es posicional.
+`Col::COUNT` pasa de 32 a 34.
+
+**La prueba no es solo un test**: el golden de `progress_bar` —que pinta con `PlotHistogram` en el indice 31— **sigue verde**, que
+es exactamente lo que ayer rompio el primer intento. Un test nuevo fija los dos bytes contra el reference.
+
+**192 tests**, `fmt` y `clippy -D` limpios, los 165 goldens intactos.
+
+**Lo que queda para `plot_lines`**: el widget en si (marco + polilinea, con `PlotEx` ya leido entero) y su escenario en los dos
+lados. Dos piezas de una, y con `Col::PlotLines` ya disponible.

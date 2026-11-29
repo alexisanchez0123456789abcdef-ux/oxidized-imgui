@@ -44,10 +44,14 @@ pub enum Col {
     InputTextCursor,
     /// `ImGuiCol_PlotHistogram`: the filled part of a `ProgressBar`.
     PlotHistogram,
+    /// `ImGuiCol_PlotLines`: the polyline of a `PlotLines`.
+    PlotLines,
+    /// `ImGuiCol_PlotLinesHovered`: the segment under the cursor.
+    PlotLinesHovered,
 }
 
 impl Col {
-    pub const COUNT: usize = 32;
+    pub const COUNT: usize = 34;
 
     pub(crate) fn index(self) -> usize {
         match self {
@@ -83,6 +87,8 @@ impl Col {
             Col::TextSelectedBg => 29,
             Col::InputTextCursor => 30,
             Col::PlotHistogram => 31,
+            Col::PlotLines => 32,
+            Col::PlotLinesHovered => 33,
         }
     }
 }
@@ -284,6 +290,8 @@ impl Default for Style {
                 0x59FA_9642, // TextSelectedBg (pinned from the reference)
                 0xFFFF_FFFF, // InputTextCursor (pinned from the reference)
                 0xFF00_B3E6, // PlotHistogram (pinned from the reference)
+                0xFF9C_9C9C, // PlotLines (pinned from the reference)
+                0xFFFF_6E59, // PlotLinesHovered (pinned from the reference)
             ],
         }
     }
@@ -317,5 +325,19 @@ mod tests {
     fn color_u32_alpha_rounds_like_the_reference() {
         let style = Style::default();
         assert_eq!(style.color_u32_alpha(Col::Text, 0.70), 0xB3FF_FFFF);
+    }
+}
+
+#[cfg(test)]
+mod plot_colour_tests {
+    use super::*;
+
+    /// Pinned from the reference defaults in `imgui_draw.cpp`: `PlotLines = ImVec4(0.61, 0.61, 0.61, 1)`
+    /// and `PlotLinesHovered = ImVec4(1.00, 0.43, 0.35, 1)`, rounded to bytes like the rest of the table.
+    #[test]
+    fn the_plot_colours_are_the_reference_defaults() {
+        let style = Style::default();
+        assert_eq!(style.colors[Col::PlotLines as usize], 0xFF9C_9C9C);
+        assert_eq!(style.colors[Col::PlotLinesHovered as usize], 0xFFFF_6E59);
     }
 }
