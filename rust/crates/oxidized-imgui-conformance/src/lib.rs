@@ -11151,7 +11151,7 @@ fn bits(value: f32) -> u32 {
 /// drawing. It is not in `SCENARIOS` yet because the reference paints one more command than the port,
 /// the frozen band itself; it runs from the dump binary to measure that delta.
 pub fn tables_freeze_dump() -> String {
-    use oxidized_imgui::{column_flags, table_flags, Context, Font, Vec2, WindowFlags};
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags, column_flags, table_flags};
 
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -11163,7 +11163,9 @@ pub fn tables_freeze_dump() -> String {
     let mut ctx = Context::new();
     ctx.set_font_for_drawing(font);
     let mut out = String::new();
-    out.push_str(&format!("header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"));
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
     out.push_str("scenario tables_freeze\n");
 
     for frame in 0..3 {
