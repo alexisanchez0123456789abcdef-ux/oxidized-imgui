@@ -18,7 +18,7 @@ use crate::rasterize::rasterize;
 use crate::truetype_cmap::find_glyph_index;
 use crate::truetype_curves::{FlattenedCurves, flatten_curves};
 use crate::truetype_font::{FontInfo, font_offset_for_index, init_font, number_of_glyphs};
-use crate::truetype_glyf::glyph_shape;
+use crate::truetype_glyf::{glyph_offset, glyph_shape};
 use crate::truetype_metrics::scale_for_pixel_height;
 
 /// A glyph rendered to coverage, with where it sits relative to the pen.
@@ -95,16 +95,45 @@ pub fn glyph_bitmap_oversampled(
         return None;
     }
     let oversample = oversample.clamp(1, MAX_OVERSAMPLE);
-    // The bitmap's box, in the flipped space the rasterizer will work in.
-    let (mut min_x, mut min_y) = (f32::MAX, f32::MAX);
-    let (mut max_x, mut max_y) = (f32::MIN, f32::MIN);
-    for point in &curves.points {
-        let x = point.x * scale;
-        let y = -point.y * scale;
-        min_x = min_x.min(x);
-        max_x = max_x.max(x);
-        min_y = min_y.min(y);
-        max_y = max_y.max(y);
+    // The bitmap's box comes from the glyph's own header, which is what the reference measures: the
+    // control box `xMin..xMax, yMin..yMax` stored before the contours, not the flattened points. The two
+    // differ -- a curve stays inside its control box, so the flattened outline's box is smaller -- and the
+    // difference is what a packed atlas sees, one glyph at a time.
+    let glyphs = number_of_glyphs(data, fontstart);
+    let glyph_at = glyph_offset(
+        data,
+        &info,
+        glyphs,
+        find_glyph_index(data, &info, codepoint),
+    )?;
+    let header = glyph_at as usize;
+    let (mut min_x, mut max_x, mut min_y, mut max_y) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+    let read_i16 = |at: usize| -> i16 {
+        data.get(at..at + 2)
+            .map(|bytes| i16::from_be_bytes([bytes[0], bytes[1]]))
+            .unwrap_or(0)
+    };
+    let header_box = (
+        read_i16(header + 2),
+        read_i16(header + 4),
+        read_i16(header + 6),
+        read_i16(header + 8),
+    );
+    if header_box.0 != header_box.2 && header_box.1 != header_box.3 {
+        // Font units to pixels, with the y axis flipped: the font points up and the bitmap down.
+        min_x = header_box.0 as f32 * scale;
+        max_x = header_box.2 as f32 * scale;
+        min_y = -(header_box.3 as f32) * scale;
+        max_y = -(header_box.1 as f32) * scale;
+    } else {
+        for point in &curves.points {
+            let x = point.x * scale;
+            let y = -point.y * scale;
+            min_x = min_x.min(x);
+            max_x = max_x.max(x);
+            min_y = min_y.min(y);
+            max_y = max_y.max(y);
+        }
     }
     let x0 = min_x.floor();
     let y0 = min_y.floor();

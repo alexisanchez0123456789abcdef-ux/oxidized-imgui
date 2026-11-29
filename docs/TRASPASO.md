@@ -4834,3 +4834,34 @@ orden y el filtrado. Tres hipotesis numericas se han medido ya (layout directo, 
 que las decide en vez de proponer una cuarta.
 
 El binario temporal de medicion se borro; nada de esto entra como codigo.
+
+### CERRADA (ronda 338): leido el codigo que decide el layout, y un cambio de fidelidad
+
+Tres rondas midiendo hipotesis y ninguna acertaba; esta tocaba **leer**. `ImGui_ImplStbTrueType_FontBakedLoadGlyph` en
+imgui_draw.cpp dice, sin ambiguedad:
+
+```c
+const int w = (x1 - x0 + oversample_h - 1);
+const int h = (y1 - y0 + oversample_v - 1);
+```
+
+- el **box** se mide en el espacio **sobremuestreado** (`scale_for_raster_x = ScaleFactor * Size * density * oversample_h`);
+- los factores salen de `ImFontAtlasBuildGetOversampleFactors` (dos horizontales para este tamano, segun la evidencia ya
+  transcrita en el rubric);
+- el **orden de horneado si es por codepoint** (`ImFontAtlasBuildLegacyPreloadAllGlyphRanges` llama `FindGlyph(c)` en orden
+  de codepoint), que es lo que el port ya hacia;
+- los glifos **sin caja visible no se empaquetan** (`is_visible = x0 != x1 && y0 != y1`).
+
+**Lo que cambia en el port**: el box del glifo pasa a salir del **header de `glyf`** (`xMin..xMax, yMin..yMax`), que es lo
+que mide `stbtt_GetGlyphBitmapBox`, en vez de los puntos aplanados. Los cinco tests de `glyph_bitmap` y los tres de
+`proggy_atlas` siguen verdes.
+
+**Lo que NO se explica**: aplicando la formula y el box del header, la `H` sigue en **x=405 (u 0.7910)** frente a los **497
+(0.9707)** del reference. El hueco del 23% **no** es la formula ni el box. Queda por leer `ImFontAtlasBuildGetOversampleFactors`
+y el calculo de tamano del atlas (los `sizes` de la tabla y el padding).
+
+**Balance de las cuatro rondas sobre esto**: el prefiltro estaba bien portado y tenia un bug de desbordamiento (corregido), el
+box ahora es el del reference, y el layout sigue sin coincidir con una diferencia medida y delimitada. Nada de eso es codigo
+tirado: son tres piezas correctas y un numero que acota el problema.
+
+`clippy -D` y `fmt` limpios; 178 tests.
