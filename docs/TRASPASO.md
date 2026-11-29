@@ -261,6 +261,30 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 194): las consultas de estado de ventana, y con ellas la pila
+
+Golden `windows_queries` (dos ventanas solapadas, el raton sobre A y un clic en A), **0 lineas de diferencia a
+la primera**. Cierra `windows_stack` (peso 4) con la evidencia de todos sus escenarios.
+
+Se anadieron las cuatro consultas que faltaban:
+
+- `is_window_collapsed` = el estado de la ventana actual.
+- `is_window_appearing` = `memory.last_frame + 1 < frame_count` (la memoria aun guarda el frame anterior, que es
+  con lo que `window_just_activated_by_user` compara).
+- `is_window_focused` = la ventana actual es `focused_window`.
+- `is_window_hovered` = la ventana actual es `hovered_window`.
+
+Lo que el golden fija, y que el port ya cumplia:
+
+- En el **primer frame** las dos ventanas se declaran enfocadas y apareciendo (cada una lo es en su propio
+  `Begin`), y desde el segundo el foco se queda en la ultima.
+- El **clic no enfoca en el frame del clic**: A pasa a `f1` en el frame siguiente (medido: frame 3 `f0`, frame 4
+  `f1`), que es como el port reparte el `FocusWindow` del clic.
+- El hover sigue al raton aunque la ventana no tenga el foco (frame 2 y 3: A `h1`).
+
+Queda fuera del item la navegacion por teclado (`NavWindow`, la pila de foco por teclado), que el port no
+modela y que el reference solo usa con un backend que alimente `NavInputs`.
+
 ### CERRADA (ronda 193): la sangria, y con ella el layout
 
 Golden `layout_indent` (A, B con `Indent()`, C sin sangria, D con `Indent(10)` y E), **0 lineas de diferencia**.

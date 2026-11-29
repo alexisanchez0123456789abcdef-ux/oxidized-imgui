@@ -2,16 +2,16 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **75.2 %**
+## Reescritura a Rust: **77.9 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 76.7 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 79.2 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
 
 | Área | Peso | Avance |
 | --- | ---: | ---: |
-| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 85 % |
+| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 92 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
 | Fuentes y texto | 13 | 31 % |
@@ -56,6 +56,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Desplazamiento de índices por comando** — golden cmd_offsets
 - **Cierre de ventana: recorte bajo la banda y limpieza de comandos** — goldens window_bg y window_title + sonda de comandos
 - **Escena completa: ventana con título y botón, comparada entera** — golden scene_window_button
+- **Pila de ventanas: colapso, scroll, foco, orden, auto-tamaño y las consultas de estado (IsWindowFocused/Hovered/Collapsed/Appearing)** — escenarios windows_queries (nuevo: foco, hover, colapso y aparicion de dos ventanas, con el clic que sube A), windows_focus, windows_set_focus, windows_order, windows_move, windows_collapse_api, windows_set_collapsed, windows_set_pos, windows_set_size, window_scroll*, window_wheel*, window_autosize*, window_min_size y window_resize_*
 - **Grupos: BeginGroup/EndGroup guarda y restaura el estado del layout (cursor, extremos, borde de linea y altura) y el grupo entra como un solo item con la caja de todo su contenido** — golden group (dos frames: A, un grupo con B y C, y D detras; con el rectangulo del item del grupo y el cursor tras el)
 - **AlignTextToFramePadding: el texto de la linea baja hasta donde iria la etiqueta de un widget con marco y la linea crece a su altura** — golden align_text_frame_padding (A, mismo renglon, alineacion y B: el texto baja 3 px y el renglon mide 19)
 - **Layout completo: columnas, sangria y alineacion (Indent/Unindent, SameLine, SetCursorPos, Dummy, Spacing, el wrap de texto y la alineacion al marco)** — golden layout_indent (A, sangria por defecto + B, sin sangria + C, sangria de 10 + D y E) junto con text_wrapped, align_text_frame_padding, group y los escenarios de tablas; la API Columns quedo interna en upstream (1.90) y no cuenta
@@ -123,8 +124,8 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 ## Lo siguiente, por peso
 
 - Ciclo de frame completo: validación de IO y reset de draw data (peso 4)
-- Pila de ventanas: colapso, scroll, foco, orden, auto-tamaño (peso 4)
 - Nodos y disposición de dock (peso 4)
+- Viewports multi-ventana (peso 4)
 
 ## Cómo se actualiza
 

@@ -80,6 +80,7 @@ pub const SCENARIOS: &[&str] = &[
     "group",
     "align_text_frame_padding",
     "layout_indent",
+    "windows_queries",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4229,6 +4230,95 @@ pub fn layout_indent_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("layout_indent", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `windows_queries` scenario: `IsWindowFocused`, `IsWindowHovered`, `IsWindowCollapsed` and
+/// `IsWindowAppearing` read the state of the window that is current, so the scene asks each of the two
+/// windows for it; the click on A raises and focuses it.
+pub fn windows_queries_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/windows_queries.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("windows queries fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario windows_queries\n");
+
+    let xs = [0.0f32, 0.0, 70.0, 70.0, 70.0];
+    let ys = [0.0f32, 0.0, 70.0, 70.0, 70.0];
+    let left = [false, false, false, true, false];
+    let flags = WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE;
+    for frame in 0..5 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 {
+            x: xs[frame],
+            y: ys[frame],
+        });
+        ctx.io_mut().mouse_down[0] = left[frame];
+        ctx.begin_frame();
+        ctx.set_next_window_flags(flags);
+        ctx.begin_window_ex(
+            "A",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 200.0, y: 120.0 }),
+            true,
+        );
+        let a = (
+            ctx.is_window_focused(),
+            ctx.is_window_hovered(),
+            ctx.is_window_collapsed(),
+            ctx.is_window_appearing(),
+        );
+        ctx.text("A");
+        ctx.end_window();
+        ctx.set_next_window_flags(flags);
+        ctx.begin_window_ex(
+            "B",
+            Some(Vec2 { x: 150.0, y: 100.0 }),
+            Some(Vec2 { x: 200.0, y: 120.0 }),
+            true,
+        );
+        let b = (
+            ctx.is_window_focused(),
+            ctx.is_window_hovered(),
+            ctx.is_window_collapsed(),
+            ctx.is_window_appearing(),
+        );
+        ctx.text("A");
+        ctx.end_window();
+        out.push_str(&format!(
+            "frame {frame} A f{} h{} c{} a{} B f{} h{} c{} a{}\n",
+            i32::from(a.0),
+            i32::from(a.1),
+            i32::from(a.2),
+            i32::from(a.3),
+            i32::from(b.0),
+            i32::from(b.1),
+            i32::from(b.2),
+            i32::from(b.3)
+        ));
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("windows_queries", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -10430,6 +10520,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "group" => Some(group_dump()),
         "align_text_frame_padding" => Some(align_text_frame_padding_dump()),
         "layout_indent" => Some(layout_indent_dump()),
+        "windows_queries" => Some(windows_queries_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),
