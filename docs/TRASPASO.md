@@ -2792,3 +2792,31 @@ modelo de canales descrito en las rondas 244-248, y (4) el menu contextual de la
 
 Leccion de metodo, que ya costo la ronda anterior: **auditar el catalogo antes de planificar** evita escribir escenarios
 que ya existen. El resumen de la cola se quedo obsoleto cuando esos escenarios se cerraban en rondas anteriores.
+
+### LOCALIZADO Y DESCOMPUESTO (ronda 252): el punto (4), el menu contextual de la cabecera
+
+Medido antes de tocar nada: el port **no tiene nada** de menu contextual (0 coincidencias de `context_menu` en todo el
+crate), y el reference lo construye en tres piezas (`imgui_tables.cpp`):
+
+1. **`TableOpenContextMenu(column_n)`**: resuelve la columna y abre. Sus dos rarezas, que hay que portar tal cual:
+   - `if (column_n == -1 && table->CurrentColumn != -1) column_n = table->CurrentColumn;`
+   - `if (column_n == table->ColumnsCount) column_n = -1;` (para poder pasar directamente lo que devuelve
+     `TableGetHoveredColumn`, que usa `ColumnsCount` para el hueco de la derecha)
+   - y solo abre si las flags incluyen `Resizable | Reorderable | Hideable`. Guarda `IsContextPopupOpen`,
+     `ContextPopupColumn` e `InstanceInteracted`, y abre el popup con id `HashStr("##ContextMenu", 0, table->ID)`.
+2. **`TableBeginContextMenuPopup(table)`**: `BeginPopupEx` con `AlwaysAutoResize | NoTitleBar | NoSavedSettings`.
+3. **El contenido**: "Size all", "Size column to fit" y un `MenuItem` por columna con su estado de visibilidad, usando
+   `MenuItemForColumnReorder` (una copia de `MenuItem` para poder pasar `_SelectOnRelease`).
+
+Unidades en las que se parte, en este orden:
+
+- **(4a)** La resolucion de columna y el estado, como funcion pura + los dos campos en `Table`; escenario que hace clic
+   derecho sobre una cabecera y otra vez sobre el hueco de la derecha, imprimiendo `context open <b> column <n>` por
+   frame. Verificable sin popup.
+- **(4b)** `TableBeginContextMenuPopup` y el menu con "Size all" / "Size column to fit"; escenario de dos frames
+   (abrir y dibujar).
+- **(4c)** Los `MenuItem` por columna con `TableSetColumnEnabled`, apoyados en el escenario `tables_column_enabled`
+   que ya existe y pasa.
+
+No se empezo (4a) en esta ronda a proposito: entre el escenario (cuatro sedes) y su testigo no cabia con el
+presupuesto restante, y dejarlo a medias habria roto la regla de "una unidad entera por ronda".
