@@ -1,0 +1,9 @@
+# A rendered scenario's fingerprint: name, triangles, SHA-256 of the RGBA pixels.
+# These pin the port's own output, not the reference's: see the module comment.
+# Regenerate with RENDER_GOLDEN=write cargo test -p oxidized-imgui-conformance --test render_golden
+rect_filled 2 d85f30859362e53ba5563a51e6511ad72f9e1ffc424b71da3255ae2ebfe98781
+aa_line 4 da8ca0cce314d32f55003d0f932c68129e7906e64fd30c42aff7ecb82fcec708
+rect_stroke 24 285ea2dae2c1947a86442d08ebe6e044e3583aece7a5a2e4c7eebfcebdee6193
+aa_bevel 8 875d9bfd657156ffbd6405c31ae0a4193847143dfe1ef16e18188b2bfb41bc44
+aa_border 8 820f60d14fd189f363c5e8b0c5b146f3b0b84c5b823e3668097f3fa3d0f4018d
+aa_polyline 4 4d419598d3bef8d139249a55df6214aaf1b29052736b6225c9d0d2e39aecc955
