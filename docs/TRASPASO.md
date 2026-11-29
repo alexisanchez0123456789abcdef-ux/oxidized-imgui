@@ -261,6 +261,31 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 206): los bordes de una tabla con scroll fallan por 1 px de clip y un quad
+
+Escena `tables_borders_scroll` (tabla `ScrollY | RowBg | Borders` de 120 px, 10 filas, sin freeze), **revertida
+sin commitear**: 282 lineas de diferencia que se reducen a dos cosas concretas.
+
+Las **listas del host son identicas** (12 vertices, el fondo y el borde de la ventana), asi que el reparto esta
+bien. En la lista del child, frame 0:
+
+| | reference | port |
+| --- | --- | --- |
+| cmd 0 elems | 96 | **102** (un quad de mas) |
+| cmd 1 clip | `(69,69)-(351,187)` | **`(68,68)-(352,188)`** |
+| vtx_count | 140 | **144** |
+
+1. **El clip del cuerpo va recortado por el borde**: el reference usa el rect interior **menos 1 px por lado**
+   (`TableGetClipRect`, con `BorderSize`), el port usa el rect interior crudo. En este estilo la tabla va de
+   (68,68) a (352,188), asi que es exactamente `+1` en el minimo y `-1` en el maximo.
+2. **Un quad de borde de mas** en el primer comando (el fondo/borde de la cabecera), que probablemente cae solo
+   cuando el clip deje de ser 1 px mas grande.
+
+Arreglo, para la proxima unidad (pequena y acotada): en `end_table`, usar como clip del cuerpo
+`(inner_min + (border, border), inner_max - (border, border))` cuando la tabla tiene bordes exteriores, tanto
+para los canales compartidos (`window_clip`) como para el fallback por columna (`table.columns[n].clip`), y
+volver a medir con esta misma escena; despues, la fila congelada encima.
+
 ### CORREGIDO Y APLAZADO (ronda 205): el freeze choca con los bordes, no con los canales
 
 La conclusion de la ronda 204 (**«el bloqueo es el reparto host/child»**) era **falsa**: era un fallo de mi
