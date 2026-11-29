@@ -4913,3 +4913,20 @@ Dos hallazgos:
 **Lo que NO se hizo**: arreglarlo. Con el presupuesto de la ronda agotado en la comparacion, se registra la medida en vez de
 empezar un cambio a ciegas. La proxima ronda tiene el rastro exacto: buscar por que la lista de la tabla no lleva el clip de
 la ventana al comando 0, y anadir el quad que falta en la cabecera.
+
+### MEDIDO Y REVERTIDO (ronda 341): el clip a ceros no es de la lista del hijo
+
+Tarea 1 del rastro: **por que el comando 0 de la tabla lleva el clip a ceros**. Medido:
+
+- **solo pasa en los frames 1 en adelante**; el frame 0 sale bien (`cmd 0 clip 42240000 ...`, el clip de la ventana);
+- aplicado `set_current_clip(clip)` a la lista del hijo en `begin_table_child` (la rama `!host_is_empty`, que es la de los
+  frames 1+), el volcado **no cambia**: el comando 0 sigue a ceros.
+
+**Lo que eso establece**: el cuerpo de la tabla **no** se dibuja en la lista del hijo en esos frames — va a la lista del
+**host**, y esa lista es la que conserva un comando creado con `DrawCmd::default()` (clip a ceros) al que se le añaden los 144
+elementos sin que ningun `push_clip_rect` ni `set_current_clip` lo toque. La lista del host en el frame 1 viene del frame 0
+(`parent_list`), y su primer comando nacio vacio.
+
+**Y no se verifica el arreglo que probe**, asi que se revierte: `git checkout` del fichero, sin cambios en master. Lo que queda
+es la medida y la siguiente pregunta concreta: **quien posee la lista que recibe los 144 elementos en el frame 1**, y por que su
+comando 0 no pasa por `set_current_clip` al empezar el frame (probablemente `new_window_draw_list` se reutiliza sin re-clipar).
