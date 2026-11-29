@@ -83,6 +83,7 @@ pub const SCENARIOS: &[&str] = &[
     "windows_queries",
     "frame_capture",
     "table_ini_save",
+    "text_newlines",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4462,6 +4463,72 @@ pub fn table_ini_save_dump() -> String {
         }
     }
     out.push_str("ini_end\n");
+    out
+}
+
+/// The `text_newlines` scenario: `CalcTextSize` counts a line height per `\n`, skips `\r` and does not
+/// count a trailing newline, so the height of a text follows the lines it actually draws.
+pub fn text_newlines_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/text_newlines.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("text newlines fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario text_newlines\n");
+    let texts = ["A", "A\nB", "A\r\nB", "A\n", "A\nB\nC", "\n"];
+    for (i, sample) in texts.iter().enumerate() {
+        let size = font.calc_text_size(sample, 13.0);
+        out.push_str(&format!(
+            "text {i} size {:08x} {:08x}\n",
+            size.x.to_bits(),
+            size.y.to_bits()
+        ));
+    }
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            false,
+        );
+        ctx.text("A\nB");
+        let after = ctx.cursor_pos();
+        out.push_str(&format!(
+            "frame {frame} after {:08x} {:08x}\n",
+            after.x.to_bits(),
+            after.y.to_bits()
+        ));
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("text_newlines", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
     out
 }
 
@@ -10660,6 +10727,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "windows_queries" => Some(windows_queries_dump()),
         "frame_capture" => Some(frame_capture_dump()),
         "table_ini_save" => Some(table_ini_save_dump()),
+        "text_newlines" => Some(text_newlines_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

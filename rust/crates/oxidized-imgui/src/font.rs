@@ -176,25 +176,36 @@ impl Font {
             * scale
     }
 
-    /// `ImFont::CalcTextSizeA` for a single line: sum of advances scaled by `size / font_size`,
-    /// height is the requested size. Unknown characters use the fallback advance, as the reference.
+    /// `ImFont::CalcTextSizeA` for an unwrapped text: sum of advances scaled by `size / font_size` and
+    /// one line height per line, so a `\n` closes the line and a `\r` is skipped. Unknown characters
+    /// use the fallback advance, as the reference; a trailing `\n` does not add a line.
     pub fn calc_text_size(&self, text: &str, size: f32) -> Vec2 {
         let scale = size / self.size;
+        let line_height = size;
         let mut line_width = 0.0f32;
-        let mut text_width = 0.0f32;
+        let mut text_size = Vec2::default();
         for c in text.chars() {
+            if c == '\n' {
+                text_size.x = text_size.x.max(line_width);
+                text_size.y += line_height;
+                line_width = 0.0;
+                continue;
+            }
+            if c == '\r' {
+                continue;
+            }
             let advance = self
                 .glyph(c)
                 .map(|g| g.advance_x)
                 .unwrap_or(self.fallback_advance)
                 * scale;
-            text_width = text_width.max(line_width + advance);
             line_width += advance;
         }
-        Vec2 {
-            x: text_width,
-            y: size,
+        text_size.x = text_size.x.max(line_width);
+        if line_width > 0.0 || text_size.y == 0.0 {
+            text_size.y += line_height;
         }
+        text_size
     }
 
     /// The advance `ImFontCalcWordWrapPositionEx` works with: unscaled, so the widths it compares are
