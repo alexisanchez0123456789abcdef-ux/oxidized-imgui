@@ -56,6 +56,7 @@ pub mod text_index;
 pub mod truetype_cmap;
 pub mod truetype_curves;
 pub mod truetype_font;
+pub mod truetype_glyf;
 pub mod truetype_metrics;
 
 /// Matches `IMGUI_VERSION` in `imgui.h` of the reference this crate is checked against.

@@ -4342,3 +4342,32 @@ altura; una fuente degenerada escala a cero en vez de a infinito; el glifo dentr
 reutiliza el avance; y el formato de `loca` se lee de `head`.
 
 `clippy -D` y `fmt` limpios; 133 tests.
+
+### CERRADA (ronda 317): el contorno del glifo (`stbtt_GetGlyphShape`) — el parseo queda completo
+
+Ultima pieza del parseo: `truetype_glyf.rs`. `glyf` guarda cada glifo como una lista de contornos cerrados o como
+referencias a otros glifos con una transformacion; aqui se leen los **contornos**.
+
+- `glyph_offset` (`stbtt__GetGlyfOffset`): los dos formatos de `loca` (valores a la mitad en 16 bits o completos en 32),
+  con **dos offsets iguales = glifo vacio** (un espacio);
+- `unpack_points`: banderas con repeticion por tirada, y las tres formas de guardar cada coordenada — delta corto con
+  signo, delta largo, o repetir el anterior;
+- `glyph_shape` (`stbtt_GetGlyphShape`): decide donde empieza cada contorno (importante cuando el primer punto es un
+  control), **inserta los puntos medios implicados** entre dos controles consecutivos, y cierra el contorno con
+  `close_shape`.
+
+**Compuestos, dicho en el modulo**: un glifo compuesto —lo que usan los acentos y buena parte de los alfabetos no
+latinos— devuelve `None` en vez de ensamblarse mal: necesita recursion y la matriz de transformacion, y el atlas del rango
+basico no los pide.
+
+**Cuatro tests**: un contorno cuadrado vuelve como un `move` y cuatro segmentos con las cuatro esquinas exactas; el formato
+largo de `loca` lee lo mismo; un indice fuera de rango o un glifo vacio no tienen contorno; y un compuesto se informa como
+no soportado.
+
+Un tropiezo, de los tests: el fixture empaquetaba mal los deltas cortos, y se rehizo con **deltas largos** — mas faciles de
+escribir sin equivocarse. El codigo no cambio.
+
+**Con esto el parseo esta completo**: bytes de un `.ttf` -> directorio -> mapa de caracteres -> metricas -> contorno. La
+cadena entera del atlas existe ya, pieza a pieza.
+
+`clippy -D` y `fmt` limpios; 137 tests.
