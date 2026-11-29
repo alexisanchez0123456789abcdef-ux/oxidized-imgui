@@ -261,6 +261,40 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 212): la barra de la tabla la lleva la ventana interior, y el ancho depende de si desborda
+
+Para atacar los 13 px del frame 2 (la tabla del port mide menos que la del reference), leido `BeginTableEx`
+(imgui_tables.cpp:432):
+
+```cpp
+    ImGuiWindowFlags child_window_flags = (flags & ImGuiTableFlags_ScrollX) ? ImGuiWindowFlags_HorizontalScrollbar : ImGuiWindowFlags_None;
+    BeginChildEx(name, instance_id, outer_rect.GetSize(), ImGuiChildFlags_None, child_window_flags);
+    table->InnerWindow = g.CurrentWindow;
+    ...
+    table->InnerRect = table->InnerWindow->InnerRect;
+```
+
+y `BeginTable` (imgui_tables.cpp:446):
+
+```cpp
+    table->HasScrollbarYPrev = table->HasScrollbarYCurr;
+    table->HasScrollbarYCurr = false;
+    ...
+    table->HasScrollbarYCurr |= table->InnerWindow->ScrollbarY;
+```
+
+Lo que fija: **el reference no desactiva la barra del child**; la lee (`InnerWindow->ScrollbarY`) y el ancho de la
+tabla depende de si `InnerRect` se encogio, es decir de si **el contenido del child desborda**. El port hace lo
+mismo (`begin_table_child` resta `scrollbar_size` cuando `scroll_max.y > 0`), asi que la diferencia no esta en el
+recorte sino en **cuando desborda**: en la escena nueva (10 filas en 120 px) el reference conserva los 284 px y el
+port se queda en 271.
+
+Hipotesis a comprobar (no medida aun): `EndTable` del reference **recorta `DC.CursorMaxPos`** del child, de modo
+que el contenido nunca desborda y la barra no aparece; en `tables_scroll_bar` (que si pasa y da 338) la barra sale
+por otra razon. Comprobacion exacta para la proxima ronda: volcar con dos frames el `InnerRect`, `ScrollbarY`,
+el `content_size` del child y `ScrollMax` en los dos lados, y comparar; si el reference recorta `CursorMaxPos`,
+portar ese recorte a `end_table` y el ancho del frame 2 cuadra solo.
+
 ### CERRADA (ronda 211): los bordes de una tabla con scroll, con golden
 
 Escena `tables_borders_scroll` (tabla `ScrollY | RowBg | Borders` de 120 px, 10 filas, **un frame**),
