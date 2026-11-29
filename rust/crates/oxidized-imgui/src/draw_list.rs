@@ -1321,6 +1321,33 @@ impl DrawList {
         self.add_polyline_max(points, col, thickness, flags, f32::MAX);
     }
 
+    /// `ImGui::RenderCheckMark`: the tick of a check box or of a selected menu row, a three point
+    /// stroke with AA line ends. The size it takes is reduced by half a thickness and the whole mark
+    /// moves a quarter of it, which is what keeps it inside the box the caller reserved.
+    pub fn render_check_mark(&mut self, pos: Vec2, col: ImU32, size: f32) {
+        let thickness = (size / 5.0).max(1.0);
+        let size = size - thickness * 0.5;
+        let pos = Vec2 {
+            x: pos.x + thickness * 0.25,
+            y: pos.y + thickness * 0.25,
+        };
+        let third = size / 3.0;
+        let bx = pos.x + third;
+        let by = pos.y + size - third * 0.5;
+        let points = [
+            Vec2 {
+                x: bx - third,
+                y: by - third,
+            },
+            Vec2 { x: bx, y: by },
+            Vec2 {
+                x: bx + third * 2.0,
+                y: by - third * 2.0,
+            },
+        ];
+        self.add_polyline(&points, col, thickness, draw_flags::AALINE_ENDS);
+    }
+
     /// `ImGui::RenderArrowEx`: the triangle an arrow button and a window icon draw.
     ///
     /// `cos_a`/`sin_a` are the direction of the arrow (`g_ImGuiDirCosSin`), `scale` multiplies the
