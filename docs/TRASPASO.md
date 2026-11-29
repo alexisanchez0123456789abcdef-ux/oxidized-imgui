@@ -3620,3 +3620,34 @@ mientras el hijo existe, asi que las dos listas no se manifiestan.
 **Unidad siguiente, con nombre**: que las ventanas hijas **compartan la lista del padre**, como el reference. Es un cambio
 estructural (toca `begin_window` para hijos) y las 162 goldens son la red que dice si esta bien hecho. Sin eso, el tercer
 comando del congelado no puede existir.
+
+### LOCALIZADO AL MECANISMO (ronda 288): quien corta la lista es `end_window` al cerrar el hijo
+
+El hijo **comparte** la lista mientras dibuja (`end_child` no toca `self.draw_list`), pero al cerrarse el hijo se ejecuta
+el mismo codigo que para cualquier ventana:
+
+```rust
+// The frame's list for this window, kept for `render_lists`.
+let list = core::mem::take(&mut self.draw_list);
+self.frame_lists.push((window.name.clone(), list.clone()));
+self.list_parents.push(None);
+self.last_list = list;
+```
+
+**`core::mem::take` deja el `draw_list` vacio**, asi que lo que el huesped dibuja despues (la barra de scroll) empieza
+una lista nueva. De ahi las dos listas del frame 1: el hijo se lleva el contenido de la tabla y el huesped se queda con la
+barra.
+
+En el reference no existe este corte: la lista es **una** y acumula en orden de llamada (primero el hijo, despues la
+barra). El nombre con el que sale en el volcado es el de la **ultima** ventana que comparte la lista, o sea el hijo
+(`S/T_93EBA502`), que es lo que hace el bucle del reference al buscar la lista por ventana.
+
+**Diseno del arreglo, para la proxima ronda:**
+
+1. Al cerrar una ventana **hija**, no hacer `take`: registrar su nombre con una **copia** de la lista en curso y no
+   empujar `list_parents` nuevo.
+2. Al cerrar la ventana **padre**, empujar la lista acumulada **con el nombre del hijo** (el ultimo que la compartio) en
+   vez del nombre del padre, y limpiar la marca.
+3. `render_lists` no cambia: seguira encontrando una sola entrada no vacia, ahora completa.
+
+Eso da **una lista con tres comandos** en el frame 1 del congelado, que es el primer numero del delta de la ronda 285.
