@@ -73,6 +73,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_scroll_wheel",
     "tables_scroll_drag",
     "tables_rowbg_two_columns",
+    "tables_column_enabled",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -3725,6 +3726,102 @@ pub fn tables_rowbg_two_columns_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("tables_rowbg_two_columns", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `tables_column_enabled` scenario: `TableSetColumnEnabled` hides the middle column from the next
+/// layout on, and the row walk skips it, so the remaining columns keep their own widths and the cells
+/// reflow. Re-enabling it brings it back with its declared width.
+pub fn tables_column_enabled_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags, column_flags, table_flags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_column_enabled.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("tables column enabled fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario tables_column_enabled\n");
+
+    for frame in 0..6 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            false,
+        );
+        let began = ctx.begin_table("HIDE", 3, table_flags::HIDEABLE, Vec2 { x: 0.0, y: 0.0 });
+        out.push_str(&format!("frame {frame} table begin {}\n", i32::from(began)));
+        ctx.table_setup_column("A", column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", column_flags::WIDTH_FIXED, 80.0);
+        ctx.table_setup_column("C", column_flags::WIDTH_FIXED, 100.0);
+        if frame == 2 {
+            ctx.table_set_column_enabled(1, false);
+        }
+        if frame == 4 {
+            ctx.table_set_column_enabled(1, true);
+        }
+        // Printed after the header row because that is where the layout runs.
+        ctx.table_headers_row();
+        out.push_str(&format!(
+            "frame {frame} flags {:08x} {:08x} {:08x}\n",
+            ctx.table_get_column_flags(0),
+            ctx.table_get_column_flags(1),
+            ctx.table_get_column_flags(2)
+        ));
+        for row in 0..2 {
+            ctx.table_next_row_min(20.0);
+            for n in 0..3 {
+                let visible = ctx.table_next_column();
+                if visible {
+                    let cursor = ctx.cursor_pos();
+                    out.push_str(&format!(
+                        "cell {row} {n} visible 1 col {} cursor {:08x} {:08x}\n",
+                        ctx.table_get_column_index(),
+                        cursor.x.to_bits(),
+                        cursor.y.to_bits()
+                    ));
+                    ctx.text(match n {
+                        0 => "A",
+                        1 => "B",
+                        _ => "C",
+                    });
+                } else {
+                    out.push_str(&format!(
+                        "cell {row} {n} visible 0 col {}\n",
+                        ctx.table_get_column_index()
+                    ));
+                }
+            }
+        }
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("tables_column_enabled", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -9919,6 +10016,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_scroll_wheel" => Some(tables_scroll_wheel_dump()),
         "tables_scroll_drag" => Some(tables_scroll_drag_dump()),
         "tables_rowbg_two_columns" => Some(tables_rowbg_two_columns_dump()),
+        "tables_column_enabled" => Some(tables_column_enabled_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

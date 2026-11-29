@@ -2231,6 +2231,90 @@ static void DumpTablesRowBgTwoColumns()
         }
     }
 }
+// tables_column_enabled: `TableSetColumnEnabled` hides the middle column from the next layout on, and
+// the row walk skips it: the remaining columns keep their own widths and the cells reflow. Re-enabling
+// it brings it back with its declared width.
+static void DumpTablesColumnEnabled()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tables_column_enabled\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[3] = { 'A', 'B', 'C' };
+    for (int i = 0; i < 3; i++)
+        baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 3);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoBackground;
+    for (int frame = 0; frame < 6; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("S", NULL, flags);
+        const bool began = ImGui::BeginTable("HIDE", 3, ImGuiTableFlags_Hideable,
+            ImVec2(0.0f, 0.0f), 0.0f);
+        printf("frame %d table begin %d\n", frame, (int)began);
+        ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+        ImGui::TableSetupColumn("C", ImGuiTableColumnFlags_WidthFixed, 100.0f);
+        if (frame == 2)
+            ImGui::TableSetColumnEnabled(1, false);
+        if (frame == 4)
+            ImGui::TableSetColumnEnabled(1, true);
+        // Printed after the header row because that is where the layout runs: the reference keeps the
+        // previous frame's status bits until then, which is a property of its table instance.
+        ImGui::TableHeadersRow();
+        printf("frame %d flags %08x %08x %08x\n", frame,
+            (unsigned)ImGui::TableGetColumnFlags(0), (unsigned)ImGui::TableGetColumnFlags(1),
+            (unsigned)ImGui::TableGetColumnFlags(2));
+        for (int row = 0; row < 2; row++)
+        {
+            ImGui::TableNextRow(ImGuiTableRowFlags_None, 20.0f);
+            for (int n = 0; n < 3; n++)
+            {
+                const bool visible = ImGui::TableNextColumn();
+                const ImVec2 cursor = ImGui::GetCursorPos();
+                if (visible)
+                    printf("cell %d %d visible 1 col %d cursor %08x %08x\n", row, n,
+                        ImGui::TableGetColumnIndex(), Bits(cursor.x), Bits(cursor.y));
+                else
+                    printf("cell %d %d visible 0 col %d\n", row, n,
+                        ImGui::TableGetColumnIndex());
+                if (visible)
+                    ImGui::Text(n == 0 ? "A" : (n == 1 ? "B" : "C"));
+            }
+        }
+        ImGui::EndTable();
+        ImGui::End();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -8711,6 +8795,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "tables_rowbg_two_columns") == 0)
     {
         DumpTablesRowBgTwoColumns();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "tables_column_enabled") == 0)
+    {
+        DumpTablesColumnEnabled();
         ImGui::DestroyContext();
         return 0;
     }
