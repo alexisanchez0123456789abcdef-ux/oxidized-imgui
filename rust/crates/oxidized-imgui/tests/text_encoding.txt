@@ -1,0 +1,5 @@
+ascii chars 5 count 5 encbytes 5 back 72 101 108 108 111 prev 4
+accented chars 2 count 2 encbytes 3 back 241 97 prev 2
+invalid chars 1 count 1 encbytes 3 back 65533 prev 0
+mixed chars 3 count 3 encbytes 5 back 97 8364 122 prev 4
+to_utf8 6 65 195 177 226 130 172
