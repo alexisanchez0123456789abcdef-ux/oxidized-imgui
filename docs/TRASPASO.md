@@ -261,6 +261,19 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 235): los ayudantes de cadenas UTF-8
+
+Hermano del decodificador de la ronda 234: `ImTextStrFromUtf8`, `ImTextStrToUtf8`, los tres contadores y
+`ImTextFindPreviousUtf8Codepoint`, en `rust/crates/oxidized-imgui/src/text_encoding.rs`. Todos pasan por
+`text_char_from_utf8`, asi que heredan su tratamiento de las secuencias malformadas.
+
+Verificado con cinco casos (ASCII, acentuado, invalido, mezcla con euro y la codificacion de vuelta de
+`0x41 0xF1 0x20AC` a bytes) contra el volcado del reference en `tests/text_encoding.txt`.
+
+Detalle que costo una pasada: el umbral de **un byte** es `c < 0x80`, no `c < 0x100`. Con `0x100` el port
+codificaba `0xF1` en un solo byte (`241`) donde el reference escribe dos (`195 177`), y el golden lo caza
+inmediatamente.
+
 ### CERRADA (ronda 234): el decodificador UTF-8 del reference, con su aritmetica de errores
 
 El constructor de rangos decodifica **bytes**, no `&str`: `ImTextCharFromUtf8` tiene una aritmetica de errores

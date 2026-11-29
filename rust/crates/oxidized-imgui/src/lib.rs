@@ -35,6 +35,7 @@ pub mod menu_columns;
 pub mod mouse_cursors;
 pub mod style;
 pub mod tables;
+pub mod text_encoding;
 
 /// Matches `IMGUI_VERSION` in `imgui.h` of the reference this crate is checked against.
 pub const IMGUI_VERSION: &str = "1.93.1 WIP";
