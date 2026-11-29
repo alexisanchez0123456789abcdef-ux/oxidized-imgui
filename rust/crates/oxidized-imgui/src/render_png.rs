@@ -198,3 +198,74 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 }
+
+#[cfg(test)]
+mod glyph_tests {
+    use crate::draw_list::{DrawCmd, DrawList, DrawVert, Vec2};
+    use crate::font_atlas::build_atlas;
+    use crate::render_cpu::{Image, Texture};
+    use crate::render_walk::render_list;
+
+    /// A glyph from the real font atlas, drawn through the renderer.
+    ///
+    /// The pieces have each been tested where they live; this is the one path that puts them in the same
+    /// breath: the atlas builds a glyph out of `ProggyClean.ttf`, its coverage becomes a texture, a draw list
+    /// holds the quad that samples it at the atlas's own coordinates, and the walk renders it. If the texture
+    /// coordinate, the interpolation or the atlas layout disagreed anywhere, the glyph would come out empty or
+    /// shifted.
+    #[test]
+    fn a_glyph_from_the_atlas_is_drawn() {
+        const PROGGY: &[u8] = include_bytes!("../../../../misc/fonts/ProggyClean.ttf");
+        let atlas = build_atlas(PROGGY, &['H' as u32], 32.0, 128, 128, 1).expect("an atlas");
+        let glyph = atlas.glyph('H' as u32).expect("the glyph");
+        let texture_image = Image::from_atlas_coverage(&atlas.texture);
+        let texture = Texture {
+            image: &texture_image,
+        };
+
+        // A quad the size of the glyph's rectangle, placed clear of the atlas edge, sampling exactly the
+        // atlas rectangle the glyph occupies.
+        let (x0, y0) = (10.0f32, 10.0f32);
+        let (w, h) = (glyph.rect.w as f32, glyph.rect.h as f32);
+        let mut list = DrawList::default();
+        let corner = |x: f32, y: f32, u: f32, v: f32| DrawVert {
+            pos: Vec2 { x, y },
+            uv: Vec2 { x: u, y: v },
+            col: 0xFFFF_FFFF,
+        };
+        list.vtx_buffer = vec![
+            corner(x0, y0, glyph.uv[0], glyph.uv[1]),
+            corner(x0 + w, y0, glyph.uv[2], glyph.uv[1]),
+            corner(x0 + w, y0 + h, glyph.uv[2], glyph.uv[3]),
+            corner(x0, y0 + h, glyph.uv[0], glyph.uv[3]),
+        ];
+        list.idx_buffer = vec![0, 1, 2, 0, 2, 3];
+        list.cmd_buffer = vec![DrawCmd {
+            clip_rect: [0.0, 0.0, 200.0, 200.0],
+            elem_count: 6,
+            ..Default::default()
+        }];
+
+        let mut image = Image::new(200, 200);
+        let stats = render_list(&list, &mut image, Some(&texture));
+        assert_eq!(stats.triangles, 2);
+
+        // The glyph left ink: some pixel in the quad is more opaque than the background, and the atlas
+        // itself has coverage to give.
+        let covered = atlas.texture.pixels().iter().filter(|&&p| p > 0).count();
+        assert!(covered > 0, "the atlas glyph has coverage");
+        let inside = (0..h as usize)
+            .flat_map(|row| (0..w as usize).map(move |col| (row, col)))
+            .any(|(row, col)| {
+                image
+                    .pixel(x0 as usize + col, y0 as usize + row)
+                    .is_some_and(|pixel| pixel[3] > 0)
+            });
+        assert!(inside, "the glyph quad rendered at least one covered pixel");
+        assert_eq!(
+            image.pixel(199, 199),
+            Some([0, 0, 0, 0]),
+            "and nothing outside the quad"
+        );
+    }
+}

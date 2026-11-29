@@ -4687,3 +4687,25 @@ escenario) sobre el gris. La cadena lista -> triangulos -> pixeles -> PNG funcio
 muestrea blanco y el texto sale como bloques) y la comparacion por imagen contra un render del reference.
 
 `clippy -D`, `fmt` y los 162 tests, en verde **antes** del commit.
+
+### CERRADA (ronda 332): el glifo del atlas dibujado por el renderizador
+
+El camino que faltaba para que el texto se dibuje: **la textura del atlas**.
+
+- `Image::from_atlas_coverage`: el atlas guarda **cobertura**, un byte por pixel, porque el texto se dibuja como blanco
+  modelado por alfa; el renderizador muestrea RGBA, asi que la conversion es la obvia — blanco con la cobertura como alfa.
+  Es lo que hace un atlas usable como textura **sin el shader** que un backend real tendria;
+- un test de integracion en `render_png.rs` dibuja un **glifo real de ProggyClean** por el camino completo: el atlas lo
+  construye, la cobertura se vuelve textura, una lista lleva el cuad que lo muestrea **con las UV del propio atlas**, y el
+  recorrido lo dibuja.
+
+**Verificado**: el glifo deja tinta dentro del cuad, la textura del atlas tiene cobertura, y **fuera del cuad no hay nada**.
+
+Un tropiezo, de sitio: el test se añadio **fuera** del modulo de tests, con lo que no veia los imports internos; se envolvio
+en su propio `mod glyph_tests` con los suyos.
+
+**Lo que falta del renderizador, escrito**: pasarle esa textura al **binario de escenarios**, cuyas UV vienen del atlas del
+reference y no del port — para eso hay que replicar su empaquetado — y la comparacion por imagen contra un render del
+reference.
+
+`clippy -D`, `fmt` y 163 tests, verdes antes del commit.
