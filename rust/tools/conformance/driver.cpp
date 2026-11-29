@@ -1879,7 +1879,44 @@ static void DumpColorButton()
         ImGui::EndFrame();
     }
 }
-static void DumpValueHelpers()
+// SliderAngle: the same slider frame and grab, with the value printed in whole degrees.
+static void DumpSliderAngle()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario slider_angle\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    // Every character of "90 deg".
+    const char bake_order[6] = { '9', '0', ' ', 'd', 'e', 'g' };
+    for (int i = 0; i < 6; i++) baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 6);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags wflags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, wflags);
+        float radians = 1.57079637f;
+        ImGui::SetNextItemWidth(120.0f);
+        ImGui::SliderAngle("##a", &radians, -180.0f, 180.0f);
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+            printf("radians %08x\n", Bits(radians));
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
+}static void DumpValueHelpers()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
     printf("scenario value_helpers\n");
@@ -10554,6 +10591,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "color_button") == 0)
     {
         DumpColorButton();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "slider_angle") == 0)
+    {
+        DumpSliderAngle();
         ImGui::DestroyContext();
         return 0;
     }

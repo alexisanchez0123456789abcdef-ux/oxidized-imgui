@@ -6208,3 +6208,22 @@ escribe a mano con posiciones fijas hasta que el harness pueda producir `MouseDr
 paso es leer `UpdateMouseInputs`, no el widget.
 
 **Revertido**: `context.rs` (campos y funcion), `lib.rs`, el driver, el golden y el fixture.
+
+### CERRADA (ronda 395): `slider_angle`, y el cuerpo del slider con formato de texto (176 goldens)
+
+`SliderAngle` es un **envoltorio puro** del slider en el reference: convierte radianes a grados, llama a `SliderFloat` con el
+formato `"%.0f deg"` y vuelve a radianes. Portado igual, con dos cambios de estructura:
+
+- **el formato del texto** dejo de ser un `bool` y es un enum privado `SliderTextFormat { ThreeDecimals, Integer, Degrees }`,
+  que es lo que permite que el mismo cuerpo imprima `"0.250"`, `"42"` o `"90 deg"`;
+- **`slider_angle`** convierte, pasa `decimals = 1.0` (grados enteros, como `"%.0f"`) y devuelve radianes.
+
+**Escenario `slider_angle`** en los dos lados: **123 lineas identicas** (incluido el valor final `radians 3fc90fdb` = π/2),
+**diff cero**, con el texto `"90 deg"` dibujado en el centro del marco.
+
+**176 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Y un tropiezo que casi cuesta la ronda**: al insertar el enum, mi edicion dejo `#[derive(Debug)]` aplicado al **enum** y
+`Context` se quedo sin el, lo que hizo saltar `clippy::missing_debug_implementations`. Se detecto porque el **volcado del port
+traia el warning del compilador** — `cargo run 2>&1` mezcla los flujos. Dos lecciones: al insertar codigo antes de un `derive`
+hay que mirar que linea lo precede, y **capturar stdout, no `2>&1`**, cuando lo que se compara es el volcado.

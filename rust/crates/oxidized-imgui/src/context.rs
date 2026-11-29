@@ -286,6 +286,15 @@ struct GroupSnapshot {
     has_item: bool,
 }
 
+/// The text a slider prints for its value: the three decimals `SliderFloat` uses, the bare integer of
+/// `SliderInt`, or the whole degrees `SliderAngle` shows.
+#[derive(Clone, Copy, Debug)]
+enum SliderTextFormat {
+    ThreeDecimals,
+    Integer,
+    Degrees,
+}
+
 #[derive(Debug)]
 pub struct Context {
     id_stack: Vec<ImGuiID>,
@@ -6286,6 +6295,33 @@ impl Context {
 
     /// `ImGui::SliderFloat` (horizontal, not logarithmic): the value follows the mouse inside the
     /// usable range, with the reference's grab region and its 3-decimal rounding of the format.
+    /// `ImGui::SliderAngle`: a slider over degrees that reads and writes radians. The reference prints
+    /// whole degrees, so the rounding step is one degree and the text says `deg`.
+    pub fn slider_angle(
+        &mut self,
+        label: &str,
+        value_rad: &mut f32,
+        degrees_min: f32,
+        degrees_max: f32,
+        width: f32,
+    ) -> bool {
+        let tau = 2.0 * std::f32::consts::PI;
+        let mut degrees = *value_rad * 360.0 / tau;
+        let changed = self.slider_scalar(
+            label,
+            &mut degrees,
+            degrees_min,
+            degrees_max,
+            width,
+            1.0,
+            SliderTextFormat::Degrees,
+        );
+        if changed {
+            *value_rad = degrees * tau / 360.0;
+        }
+        changed
+    }
+
     /// `ImGui::SliderFloat`: a value dragged between `min_value` and `max_value`, rounded to the
     /// thousandth, with its width in pixels.
     pub fn slider_float(
@@ -6296,7 +6332,15 @@ impl Context {
         max_value: f32,
         width: f32,
     ) -> bool {
-        self.slider_scalar(label, value, min_value, max_value, width, 1000.0, false)
+        self.slider_scalar(
+            label,
+            value,
+            min_value,
+            max_value,
+            width,
+            1000.0,
+            SliderTextFormat::ThreeDecimals,
+        )
     }
 
     /// `ImGui::SliderInt`: the same interaction over whole numbers.
@@ -6316,7 +6360,7 @@ impl Context {
             max_value as f32,
             width,
             1.0,
-            true,
+            SliderTextFormat::Integer,
         );
         let rounded = float_value.round() as i32;
         if *value != rounded {
@@ -6340,7 +6384,7 @@ impl Context {
         max_value: f32,
         width: f32,
         decimals: f32,
-        as_int: bool,
+        text_format: SliderTextFormat,
     ) -> bool {
         const GRAB_PADDING: f32 = 2.0;
 
@@ -6457,10 +6501,10 @@ impl Context {
         self.draw_list
             .add_rect_filled(grab_min, grab_max, self.style.color_u32(grab_colour));
         // `RenderTextClipped` over the frame: the value, centred both ways.
-        let value_text = if as_int {
-            format!("{}", value.round() as i32)
-        } else {
-            format!("{value:.3}")
+        let value_text = match text_format {
+            SliderTextFormat::Integer => format!("{}", value.round() as i32),
+            SliderTextFormat::ThreeDecimals => format!("{value:.3}"),
+            SliderTextFormat::Degrees => format!("{value:.0} deg"),
         };
         let value_size = self.font.calc_text_size(&value_text, self.font.size);
         let text_pos = Vec2 {
