@@ -193,6 +193,28 @@ El detalle por pieza y su peso, en `docs/progress.json`.
 La entrada de texto (peso 4), las curvas AA (peso 1) y el primer corte de las tablas (peso 1) están
 cerradas y su sección queda más abajo como referencia de lo ya medido. Lo que queda:
 
+### Medido con las DOS listas (ronda 69): falta un comando en la lista del host
+
+Sonda nueva `table_scroll_bar` (revertida, no commiteada): ventana `S` 300x200 con fondo, tabla
+`ScrollY` de **80 px** de alto y 9 filas, 3 frames, volcado de **todas** las listas en el tercero. Asi se
+compara cada lista con su pareja:
+
+| | reference | port |
+| --- | --- | --- |
+| listas | **2** (`S` y `S/B_A5148585`) | 2 |
+| comandos en `S` | **2** | **1** |
+| `cmd 0` | clip viewport, 30 elems (fondo + borde) | igual |
+| `cmd 1` | clip = rectangulo de la tabla, **144 elems** | **falta** |
+
+Lectura: al port le falta **el comando de la tabla en la lista del host** (el que lleva el clip del
+rectangulo de la tabla y 144 elementos), no una llamada a la barra. El contenido de las filas si esta en la
+lista interior. Pista concreta para quien lo retome: en `begin_table_child` el `Window` se construye con
+`scrollbar_y: false` y `scrollbar_x: false` **fijos**, aunque la tabla pida `SCROLL_Y`; y el clip que el port
+empuja va sobre la lista del hijo, mientras que el reference lo deja tambien en la del host.
+
+- Trampa de la sonda: `begin_window_ex(.., false)` significa **sin fondo**; con `false` el port no emite la lista
+  del host y la comparacion parece 1 contra 2 listas. Con `true` las dos listas aparecen y la diferencia real
+  queda aislada en un solo comando.
 ### CORRECCION (ronda 68-70): la ventana interior de la tabla SI existe
 
 La nota de abajo era **incorrecta** y se deja como registro del error: el port **si** crea la ventana
