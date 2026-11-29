@@ -6034,3 +6034,21 @@ binario `render`: `from_atlas_coverage` da **blanco con la cobertura en el alfa*
 volcado de dibujo no puede ver.
 
 **195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 387): el rasterizador, verificado por **pixeles** (199 tests)
+
+El rasterizador solo se habia verificado **mirandolo**. Ahora tiene cuatro tests que lo juzgan por lo que escribe, en
+`tests/render_pixels.rs`:
+
+1. **`a_full_cover_writes_the_vertex_colour`** — un triangulo con cobertura completa escribe **exactamente** `[0xFF, 0x00, 0x00,
+   0xFF]` en su interior;
+2. **`nothing_outside_the_triangle_is_touched`** — la esquina lejana y el otro lado de la hipotenusa siguen en el fondo, y el
+   pixel justo por dentro **si** esta pintado;
+3. **`the_clip_rect_decides_what_is_written`** — dentro del triangulo pero fuera del clip, fondo;
+4. **`a_degenerate_triangle_covers_nothing`** — un triangulo plano no escribe nada.
+
+**199 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Y tres llamadas perdidas por parchear a ciegas**: la funcion `render_cpu::triangle` es **libre**, no un metodo de `Image`, y
+dos renombrados mios chocaron con el nombre `triangle` del binding local. La solucion fue **reescribir el fichero entero** con
+nombres inequivocos en vez de seguir parchando — la misma leccion de las rondas del histograma, aplicada al propio proceso.
