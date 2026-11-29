@@ -48,10 +48,12 @@ pub enum Col {
     PlotLines,
     /// `ImGuiCol_PlotLinesHovered`: the segment under the cursor.
     PlotLinesHovered,
+    /// `ImGuiCol_CheckboxSelectedBg`: the frame of a checked checkbox.
+    CheckboxSelectedBg,
 }
 
 impl Col {
-    pub const COUNT: usize = 34;
+    pub const COUNT: usize = 35;
 
     pub(crate) fn index(self) -> usize {
         match self {
@@ -89,6 +91,7 @@ impl Col {
             Col::PlotHistogram => 31,
             Col::PlotLines => 32,
             Col::PlotLinesHovered => 33,
+            Col::CheckboxSelectedBg => 34,
         }
     }
 }
@@ -292,6 +295,7 @@ impl Default for Style {
                 0xFF00_B3E6, // PlotHistogram (pinned from the reference)
                 0xFF9C_9C9C, // PlotLines (pinned from the reference)
                 0xFFFF_6E59, // PlotLinesHovered (pinned from the reference)
+                0xFF3C_3228, // CheckboxSelectedBg (Lerp of FrameBg and FrameBgHovered, 0.65)
             ],
         }
     }
