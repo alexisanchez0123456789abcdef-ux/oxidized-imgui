@@ -2167,6 +2167,70 @@ static void DumpTablesScrollDrag()
     FrameTablesScrollDrag(0.0f, 0.0f, false);
 }
 
+// tables_rowbg_two_columns: `RowBg` with two fixed columns and a header row. The alternating band
+// covers the table's whole work width, not only the first column, and the header keeps its own band.
+static void DumpTablesRowBgTwoColumns()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tables_rowbg_two_columns\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[2] = { 'A', 'B' };
+    for (int i = 0; i < 2; i++)
+        baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 2);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoBackground;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(40.0f, 40.0f));
+        ImGui::SetNextWindowSize(ImVec2(400.0f, 300.0f));
+        ImGui::Begin("S", NULL, flags);
+        const bool began = ImGui::BeginTable("T", 2, ImGuiTableFlags_RowBg,
+            ImVec2(0.0f, 0.0f), 0.0f);
+        printf("frame %d table begin %d\n", frame, (int)began);
+        ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+        ImGui::TableHeadersRow();
+        for (int row = 0; row < 4; row++)
+        {
+            ImGui::TableNextRow(ImGuiTableRowFlags_None, 20.0f);
+            ImGui::TableNextColumn();
+            ImGui::Text("A");
+            ImGui::TableNextColumn();
+            ImGui::Text("B");
+        }
+        ImGui::EndTable();
+        ImGui::End();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -8640,6 +8704,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "tables_scroll_drag") == 0)
     {
         DumpTablesScrollDrag();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "tables_rowbg_two_columns") == 0)
+    {
+        DumpTablesRowBgTwoColumns();
         ImGui::DestroyContext();
         return 0;
     }
