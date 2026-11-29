@@ -4251,3 +4251,23 @@ Los tres pasan. **Los tres fallos que aparecieron eran de los tests, no del codi
 implementacion — la distincion importa: ajustar el codigo para que pase un test mal escrito habria roto el rasterizador.
 
 `clippy -D` y `fmt` limpios; 118 tests contando los de integracion.
+
+### CERRADA (ronda 313): la textura del atlas — escritura de bitmap y coordenadas
+
+`atlas.rs`: la otra mitad del atlas. El empaquetador decide **donde** va un glifo; esto es **lo que el draw list muestrea
+despues**.
+
+- `AtlasTexture`: un canal de cobertura, un byte por pixel, fila a fila;
+- `blit` (`ImFontAtlasBuildRenderBitmapFromRect`): copia el bitmap del glifo en el rectangulo que dio el empaquetador,
+  fila a fila con el destino desplazado;
+- `uv`: las coordenadas como el rectangulo dividido por el tamano de la textura, que es lo que toma el campo `uv` del
+  vertice.
+
+**Una decision explicita**: un bitmap que **no cabe**, o una fuente mas corta que el rectangulo, se **rechaza entero** y no
+se copia en parte. Un glifo escrito a medias se ve como pixeles rotos y no hay forma honesta de disimularlo.
+
+**Cuatro tests**: el bitmap cae exactamente en su rectangulo y en ningun otro sitio; dos bitmaps no se pisan; las
+coordenadas siguen el tamano de la textura (un rectangulo que la cubre entera da `[0,0,1,1]`, y una textura vacia no
+divide por cero); y lo que no cabe se rechaza **sin escribir nada** (los 16 bytes siguen a cero).
+
+`clippy -D` y `fmt` limpios; 122 tests.
