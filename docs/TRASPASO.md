@@ -3463,3 +3463,23 @@ La leccion se repite y ya van cuatro veces en esta serie: **`Replace` multilinea
 `edit` o nada, y `grep` despues de cada edicion.
 
 La proxima ronda empieza con el `edit` del bloque entero de una vez, sobre `table_end_row`, usando `freeze_rows_request`.
+
+### MEDIDO (ronda 281): la lectura va en `end_table`, y la acumulacion no dispara
+
+Tres hallazgos de la mitad de las filas del congelado, con la disciplina nueva (`edit` + grep):
+
+1. **El campo y la lectura**: `last_frozen_height` y `deco_inner_size_y1` en `Table` (grep: 2 apariciones cada uno) y la
+   lectura del segundo desde el primero.
+2. **La lectura no puede ir en el layout del port**: el port bloquea su layout en la **primera fila**, mientras el
+   reference lo ejecuta en `EndTable`. Leerla en el layout siempre ve el valor de la instancia anterior (cero). Va en
+   `end_table`, despues de las filas. Eso esta comprobado.
+3. **La acumulacion no dispara**: con `freeze_rows_request > 0 && current_row + 1 == freeze_rows_request` el
+   `last_frozen_height` sigue en cero (el test lo dice: `got (0.0, 0.0)`). Falta saber si `table_end_row` ve el
+   `current_row` que espero; el `println` que iba a decirlo **corrompio la linea** (un backtick literal en PowerShell)
+   y se revirtio todo antes de leerlo.
+
+Estado: campos, lectura y test **escritos y verificados por grep**, pero sin la acumulacion no hay unidad. Revertido;
+arbol limpio.
+
+La proxima ronda empieza **imprimiendo `current_row` y `freeze_rows_request` en `table_end_row`** con `edit` (no
+`Replace`), que es una sola linea y responde la duda en una llamada.
