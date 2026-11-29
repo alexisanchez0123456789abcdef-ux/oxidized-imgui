@@ -54,6 +54,7 @@ pub mod text_filter;
 pub mod text_format;
 pub mod text_index;
 pub mod truetype_curves;
+pub mod truetype_font;
 
 /// Matches `IMGUI_VERSION` in `imgui.h` of the reference this crate is checked against.
 pub const IMGUI_VERSION: &str = "1.93.1 WIP";

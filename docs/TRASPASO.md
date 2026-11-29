@@ -4271,3 +4271,29 @@ coordenadas siguen el tamano de la textura (un rectangulo que la cubre entera da
 divide por cero); y lo que no cabe se rechaza **sin escribir nada** (los 16 bytes siguen a cero).
 
 `clippy -D` y `fmt` limpios; 122 tests.
+
+### CERRADA (ronda 314): leer el directorio de tablas de una fuente (`stbtt_InitFont`)
+
+Primera pieza del **parseo de TTF** — la frontera que faltaba para que fonts funcione sobre un fichero real:
+`truetype_font.rs`.
+
+- `is_font` (`stbtt__isfont`): las firmas TrueType 1.0, OpenType 1.0, `typ1`, `OTTO` y `true`;
+- `find_table` (`stbtt__find_table`): recorre el directorio y devuelve el **offset** de la tabla, o cero — que es el
+  "no encontrada" del reference, porque una tabla nunca empieza en el byte cero;
+- `font_offset_for_index` / `number_of_fonts` (`ttcf`): una fuente normal tiene una en el offset cero; una **coleccion**
+  lista las suyas tras la version y rechaza un indice fuera de la lista;
+- `init_font` (`stbtt_InitFont`): localiza `cmap`, `head`, `hhea`, `hmtx`, `loca`, `glyf`, y las opcionales `vhea`, `vmtx`,
+  `kern`, `GPOS`. Faltando una obligatoria **se rechaza**: mejor `None` que offsets que luego se leen fuera de rango.
+
+**Alcance, escrito en el modulo**: solo contornos **TrueType**. El reference tambien lee contornos CFF de un fichero
+`OTTO`, en una rama aparte que el atlas de un `.ttf` nunca toma.
+
+**Cuatro tests** con un TTF **sintetico** construido en memoria:
+
+1. las firmas se reconocen y la basura no (incluido un buffer vacio);
+2. el directorio localiza cada tabla en el offset que da su registro, y una etiqueta ausente da cero;
+3. una fuente completa inicializa con todas sus tablas, y **tres incompletas se rechazan**: sin `hmtx`, sin `loca` con
+   `glyf`, y sin `glyf` (CFF, fuera de alcance);
+4. una fuente normal tiene una sola, una coleccion lista sus dos offsets y rechaza el tercero.
+
+`clippy -D` y `fmt` limpios; 126 tests.
