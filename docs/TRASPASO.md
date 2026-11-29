@@ -3355,3 +3355,21 @@ La suite entera sigue verde: 69 en la lib + 10 ficheros + 3 + 2.
 
 **Leccion de metodo, la mas importante de todas**: cuando un parche "se aplica" pero el grep dice que no, el parche no se
 aplico. Verificar con grep **despues** de cada edicion, siempre.
+
+### CERRADA (ronda 276): el borde de redimensionado bajo el raton
+
+Primera pieza de la **deteccion** del arrastre: `table->HoveredColumnBorder`.
+
+- `Table` gana `hovered_column_border`; se calcula en la deteccion de hover del layout, con la geometria del
+  reference (`TableUpdateBorders`): una banda de **cuatro** pixeles a cada lado del borde derecho de la columna
+  (`TABLE_RESIZE_SEPARATOR_HALF_THICKNESS = 4.0`), y solo para columnas **habilitadas** y sin `NoResize`.
+- Accesor publico `table_hovered_column_border()`.
+
+Verificado con `the_border_under_the_mouse_is_reported`: con las columnas acabando en 112 y 201, el raton en `x=112`
+da **0**, en `x=200` da **1** (esta a un pixel del borde de la segunda) y en `x=60`, dentro de la primera y lejos de un
+borde, da **-1**.
+
+Los dos ultimos valores me sorprendieron: mi primera version del test esperaba `-1` y `0`. El port tenia razon y mis
+expectativas no; el test corregido documenta la geometria real.
+
+La suite entera sigue verde: 70 en la lib + 10 ficheros + 3 + 2.
