@@ -261,6 +261,27 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 211): los bordes de una tabla con scroll, con golden
+
+Escena `tables_borders_scroll` (tabla `ScrollY | RowBg | Borders` de 120 px, 10 filas, **un frame**),
+**0 lineas de diferencia**, y **162 escenarios** en verde. Tres cambios, todos medidos:
+
+1. **El comando del cuerpo se recorta por el borde** (`TableGetClipRect`): `(69,69)-(351,187)` en vez del rect
+   interior crudo. Commiteado en la ronda 208.
+2. **El borde de fila que llega al fondo no se dibuja** (`draw_y2_body = min(InnerRect.Max.y - border, limit)`):
+   era el quad claro de mas en `y = 187..188`. Con esto los dos volcados pasaron a tener **las mismas 1019
+   lineas, los mismos 140 vertices y los mismos comandos** (96 + 126 elementos).
+3. **El fondo de la cabecera empieza en el borde interior** (`InnerRect.Min.y + border`, y = 69 en vez de 68),
+   que era la ultima diferencia de vertices (2 de 140).
+
+Lo que **no** cubre el golden, anotado como siguiente unidad: en el **frame 2** la tabla del port mide 13 px
+menos (el ancho del scrollbar) y el clip del cuerpo pasa a `(69,69)-(338,187)` frente a `(351,187)` del reference.
+Es el ancho de columna cuando la barra aparece de un frame para otro, no el dibujado de los bordes; por eso el
+golden se captura con un frame, que es el estado estable.
+
+Tambien quedo medido y descartado: el recorte de la `y` del rectangulo exterior (`clip.y + 2`) es un no-op en
+esta escena y se revirtio.
+
 ### MEDIDO (ronda 210): el quad de mas es un borde horizontal en el borde inferior de la tabla
 
 Comparados los vertices 120..143 de los dos volcados, con su color, el quad de mas esta identificado:
