@@ -1,0 +1,75 @@
+//! The whole path a caller takes: a `Context` lays out a window, the draw list it leaves behind is
+//! rasterized, and the image is written as a PNG. The example `hello` is the human version of this;
+//! this test is the one that fails when any link of the chain breaks.
+
+use oxidized_imgui::draw_list::Vec2;
+use oxidized_imgui::render_cpu::{Image, Texture};
+use oxidized_imgui::render_png::write_png;
+use oxidized_imgui::render_walk::render_list;
+use oxidized_imgui::{Context, WindowFlags};
+
+const WIDTH: usize = 200;
+const HEIGHT: usize = 150;
+const BACKGROUND: [u8; 4] = [40, 40, 40, 255];
+
+fn build_frame() -> (Context, Image) {
+    let mut ctx = Context::new();
+    // A stroked primitive needs the line table, exactly as in the widgets_basic scenario.
+    ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
+    for _ in 0..2 {
+        ctx.begin_frame();
+        ctx.set_next_window_flags(WindowFlags::NO_MOVE | WindowFlags::NO_RESIZE);
+        ctx.begin_window_ex(
+            "Hello",
+            Some(Vec2 { x: 10.0, y: 10.0 }),
+            Some(Vec2 { x: 160.0, y: 110.0 }),
+            true,
+        );
+        ctx.checkbox("##off", &mut false);
+        ctx.checkbox("##on", &mut true);
+        ctx.radio_button("##r1", false);
+        ctx.radio_button("##r2", true);
+        ctx.progress_bar(0.6, None, None);
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    let mut image = Image::new(WIDTH, HEIGHT);
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            image.set(x, y, BACKGROUND);
+        }
+    }
+    (ctx, image)
+}
+
+#[test]
+fn a_frame_rasterizes_to_an_image_with_content() {
+    let (ctx, mut image) = build_frame();
+    let stats = render_list(ctx.draw_list(), &mut image, None::<&Texture<'_>>);
+    assert!(stats.triangles > 0, "the draw list produced no triangles");
+    let painted = (0..HEIGHT)
+        .flat_map(|y| (0..WIDTH).map(move |x| (x, y)))
+        .filter(|&(x, y)| image.pixel(x, y) != Some(BACKGROUND))
+        .count();
+    assert!(
+        painted > 1000,
+        "only {painted} pixels differ from the background"
+    );
+}
+
+#[test]
+fn the_image_is_written_as_a_png() {
+    let (ctx, mut image) = build_frame();
+    let _ = render_list(ctx.draw_list(), &mut image, None::<&Texture<'_>>);
+    let dir = std::env::temp_dir().join("oxidized-imgui-hello-pipeline");
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    let path = dir.join("hello.png");
+    write_png(&path, &image).expect("write_png");
+    let bytes = std::fs::read(&path).expect("read back");
+    assert_eq!(
+        &bytes[..8],
+        &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A],
+        "not a PNG signature"
+    );
+    assert!(bytes.len() > 100, "the PNG is {} bytes", bytes.len());
+}

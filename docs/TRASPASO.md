@@ -5920,3 +5920,21 @@ Y una seccion **"Choosing what to verify next"**: medir el inventario, no record
 corpus honesto en las dos direcciones.
 
 `report.ps1 -Check` en verde; 193 tests; 172 goldens.
+
+### CERRADA (ronda 381): el port ya se puede **ver**, y hay un ejemplo que lo hace
+
+Hasta ahora el port solo se podia mirar por escenarios sueltos con `render`, que sirve **listas de dibujo** construidas a mano;
+nada arrancaba un `Context`, dibujaba y escribia una imagen. Ahora si:
+
+**`examples/hello.rs`** — `cargo run -p oxidized-imgui --example hello` — construye un `Context`, dibuja dos checkboxes, dos
+radio buttons y una barra de progreso, rasteriza con `render_list` y escribe **`target/hello.png`**. Verificado de verdad:
+**480.403 bytes**, firma PNG correcta y **78 valores de byte distintos**, es decir con contenido.
+
+**`tests/hello_pipeline.rs`**, dos tests:
+- `a_frame_rasterizes_to_an_image_with_content`: el draw list produce triangulos y mas de 1000 pixeles distintos del fondo;
+- `the_image_is_written_as_a_png`: la cabecera es la firma PNG y el fichero no esta vacio.
+
+**Y un tropiezo que confirma que el README sirve**: el ejemplo peto a la primera con *line-texture table not pinned (index 39)*
+—exactamente lo de la ronda 193— y se arreglo en **una linea** porque la regla ya estaba escrita. Antes eso eran dos rondas.
+
+**195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
