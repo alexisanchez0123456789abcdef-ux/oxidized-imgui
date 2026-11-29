@@ -2670,3 +2670,29 @@ ultimo comando o del estado actual, (2) un `add_draw_cmd()` que empuje un comand
 Con eso, la sonda es directa: `ImDrawListSplitter` es publico en `imgui.h`, asi que se puede crear una lista, partir
 en tres canales, dibujar en orden 0/2/1, fusionar e imprimir `CmdBuffer` (clip, `ElemCount`, `IdxOffset`) e
 `IdxBuffer.Size` para comparar con el port.
+
+### PREPARADO (ronda 246): la sonda del splitter necesita un frame
+
+Segundo intento de `ImDrawListSplitter`, tambien **revertido**, pero con dos avances concretos:
+
+1. La adaptacion de API que faltaba **funciona**: `cmd_header()` (clip en efecto + textura del ultimo comando +
+   `vtx_offset` 0) y `add_draw_cmd()` escritos y compilando contra el `DrawList` del port. El port no tiene un campo
+   `tex_ref` en la lista, asi que la cabecera toma la textura del **ultimo comando** (dibuja con una sola textura).
+2. La sonda **no** puede construir un `ImDrawList` suelto: `ImDrawList list(&g.DrawListSharedData)` antes de un frame
+   aborta el proceso (exit 1, sin salida). La forma correcta, y es la que hay que usar la proxima vez, es hacerlo
+   **dentro de un frame**:
+
+```cpp
+ImGui::NewFrame();
+ImGui::Begin("w");
+ImDrawList* list = ImGui::GetWindowDrawList();
+splitter.Split(list, 3);
+list->AddRectFilled(...);            // canal 0
+splitter.SetCurrentChannel(list, 2); // y asi
+splitter.Merge(list);
+ImGui::End();
+printf(... list->CmdBuffer ...);     // antes de EndFrame
+```
+
+Con eso la comparacion es directa: `CmdBuffer` (clip, `ElemCount`, `IdxOffset`), `IdxBuffer.Size` y
+`VtxBuffer.Size`. El port necesita ademas exponer esos tres contadores, que ya tiene.
