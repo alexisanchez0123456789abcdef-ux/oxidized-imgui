@@ -67,6 +67,22 @@ impl Image {
         let at = (y * self.width + x) * 4;
         self.pixels[at..at + 4].copy_from_slice(&value);
     }
+
+    /// An RGBA image from the font atlas's single coverage channel.
+    ///
+    /// The atlas stores coverage, one byte per pixel, because text is drawn as white shaped by alpha. The
+    /// renderer samples RGBA, so the conversion is the obvious one: white, with the coverage as alpha. It
+    /// is what makes an atlas usable as a texture without the shader a real backend would have.
+    pub fn from_atlas_coverage(atlas: &crate::atlas::AtlasTexture) -> Self {
+        let mut image = Self::new(atlas.width(), atlas.height());
+        for (index, &coverage) in atlas.pixels().iter().enumerate() {
+            image.pixels[index * 4] = 255;
+            image.pixels[index * 4 + 1] = 255;
+            image.pixels[index * 4 + 2] = 255;
+            image.pixels[index * 4 + 3] = coverage;
+        }
+        image
+    }
 }
 
 /// A source texture: RGBA, sampled by normalised coordinates.
