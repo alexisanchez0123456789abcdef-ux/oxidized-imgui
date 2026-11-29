@@ -75,6 +75,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_rowbg_two_columns",
     "tables_column_enabled",
     "text_wrapped",
+    "menu_item_check",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -3889,6 +3890,68 @@ pub fn text_wrapped_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("text_wrapped", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `menu_item_check` scenario: a menu row with the `selected` flag paints its tick in the mark
+/// column of the vertical menu, which is an AA stroke and needs the line rows of the fixture.
+pub fn menu_item_check_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/menu_item_check.fixture.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("menu item check fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+    let line_uvs = parse_line_uvs(&text);
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(line_uvs);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario menu_item_check\n");
+
+    for frame in 0..3 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 100.0, y: 100.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            false,
+        );
+        if frame == 0 {
+            ctx.open_popup("P");
+        }
+        // A fixed position, so the scene only depends on the menu rows and not on the
+        // reference's avoid-the-mouse offset when the popup opens at the cursor.
+        if ctx.begin_popup("P", Some(Vec2 { x: 120.0, y: 90.0 })) {
+            ctx.menu_item_ex_selected("AAAA", None, true);
+            ctx.menu_item_ex_selected("BBBB", None, false);
+            ctx.end_popup();
+        }
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("menu_item_check", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -10085,6 +10148,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_rowbg_two_columns" => Some(tables_rowbg_two_columns_dump()),
         "tables_column_enabled" => Some(tables_column_enabled_dump()),
         "text_wrapped" => Some(text_wrapped_dump()),
+        "menu_item_check" => Some(menu_item_check_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

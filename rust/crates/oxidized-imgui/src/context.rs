@@ -6273,10 +6273,21 @@ impl Context {
     /// has opened one. `shortcut` is drawn in the third column of a vertical menu and ignored in a bar,
     /// as the reference does.
     pub fn menu_item_ex(&mut self, label: &str, shortcut: Option<&str>) -> bool {
+        self.menu_item_ex_selected(label, shortcut, false)
+    }
+
+    /// `ImGui::MenuItem` with the `selected` flag: a checked row draws its tick in the mark column of
+    /// the vertical menu, and in a bar the flag has no effect (the reference only uses it there).
+    pub fn menu_item_ex_selected(
+        &mut self,
+        label: &str,
+        shortcut: Option<&str>,
+        selected: bool,
+    ) -> bool {
         if self.window().layout_horizontal {
             self.menu_item_bar(label)
         } else {
-            self.menu_item_column(label, shortcut)
+            self.menu_item_column(label, shortcut, selected)
         }
     }
 
@@ -6317,7 +6328,7 @@ impl Context {
 
     /// `MenuItemEx` inside a vertical menu: a row that fills the available width, its label in the
     /// measured label column and its shortcut in the shortcut column, right-aligned.
-    fn menu_item_column(&mut self, label: &str, shortcut: Option<&str>) -> bool {
+    fn menu_item_column(&mut self, label: &str, shortcut: Option<&str>, selected: bool) -> bool {
         let shown = rendered_text(label);
         let label_size = self.font.calc_text_size(shown, self.font.size);
         let base = self.line_text_base_offset();
@@ -6373,8 +6384,16 @@ impl Context {
                 );
             }
         }
-        // Not modelled: an icon column, and the check mark of a selected row — `selected` is always
-        // false here, so the reserved mark column stays empty.
+        // `MenuItemEx`: a selected row paints its tick in the mark column, pushed right by the stretch
+        // and drawn with the text colour, which `Style::Alpha` still scales.
+        if selected {
+            let mark = Vec2 {
+                x: pos.x + columns.offset_mark() + stretch + font.size * 0.40,
+                y: text_pos.y + font.size * 0.134 * 0.5,
+            };
+            self.draw_list
+                .render_check_mark(mark, text_col, font.size * 0.866);
+        }
         pressed
     }
 

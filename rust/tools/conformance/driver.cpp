@@ -2377,6 +2377,68 @@ static void DumpTextWrapped()
         }
     }
 }
+// menu_item_check: a menu row with the `selected` flag paints its tick in the mark column of the
+// vertical menu. The tick is an AA stroke, so the fixture carries the line rows.
+static void DumpMenuItemCheck()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario menu_item_check\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[2] = { 'A', 'B' };
+    for (int i = 0; i < 2; i++)
+        baked->FindGlyph((ImWchar)bake_order[i]);
+    ImGui::NewFrame();
+    ImGui::EndFrame();
+    WriteWindowIconsFixture(font, bake_order, 2);
+
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoBackground;
+    for (int frame = 0; frame < 3; frame++)
+    {
+        io.MousePos = ImVec2(100.0f, 100.0f);
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("S", NULL, flags);
+        if (frame == 0)
+            ImGui::OpenPopup("P");
+        // A fixed position, so the scene only depends on the menu rows and not on the reference's
+        // avoid-the-mouse offset when the popup opens at the cursor.
+        ImGui::SetNextWindowPos(ImVec2(120.0f, 90.0f));
+        if (ImGui::BeginPopup("P"))
+        {
+            ImGui::MenuItem("AAAA", NULL, true);
+            ImGui::MenuItem("BBBB", NULL, false);
+            ImGui::EndPopup();
+        }
+        ImGui::End();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -8871,6 +8933,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "text_wrapped") == 0)
     {
         DumpTextWrapped();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "menu_item_check") == 0)
+    {
+        DumpMenuItemCheck();
         ImGui::DestroyContext();
         return 0;
     }

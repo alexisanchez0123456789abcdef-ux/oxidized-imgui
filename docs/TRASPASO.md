@@ -261,6 +261,25 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 187): la marca de un ítem de menú seleccionado
+
+El port tenia escrito "Not modelled: ... the check mark of a selected row". Golden `menu_item_check` (un popup
+fijo en (120,90) con una fila marcada y otra no), **0 lineas de diferencia**. Lo que se porto:
+
+- **`ImGui::RenderCheckMark`**: tres puntos trazados con `PathStroke(AALineEnds)` y grosor
+  `max(size/5, 1)`; el tamano se reduce medio grosor y la marca se mueve un cuarto, con `size = FontSize *
+  0.866`.
+- **`MenuItemEx` con `selected`**: la marca va en `text_pos + (OffsetMark + stretch + FontSize*0.40,
+  FontSize*0.134*0.5)` y con el color de `ImGuiCol_Text`. El port expone `menu_item_ex_selected` y deja
+  `menu_item_ex` delegando en el con `false`.
+- **Trampa de la escena**: un popup abierto con `OpenPopup` sale en el reference **1 px a la derecha del
+  raton** (su politica de no tapar el cursor), asi que la escena fija la posicion con `SetNextWindowPos` en
+  los dos lados para medir solo la marca. Con la posicion del raton, el puerto y el reference difieren en ese
+  pixel y en el ancho de la ventana.
+
+Queda pendiente el **menu contextual de la cabecera** de tabla, que necesita esta marca y una accion de
+ocultar columna (`TableSetColumnEnabled`, ya portado en la ronda 185) sobre una ventana popup.
+
 ### CERRADA (ronda 186): TextWrapped y PushTextWrapPos
 
 Golden `text_wrapped` (ventana de 300x200: un `Text` con `PushTextWrapPos(80)` y un `TextWrapped` al ancho de
