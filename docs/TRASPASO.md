@@ -4756,3 +4756,27 @@ Un tropiezo: `aa_circles` esta en el volcado pero no lo sirve `scene()`, asi que
 `aa_polyline`.
 
 `clippy -D` y `fmt` limpios; 171 tests.
+
+### CERRADA (ronda 335): el prefiltro de sobremuestreo — la pieza que explicaba el factor 2.24
+
+El factor 2.24 de la ronda 152 tenia una explicacion probable: el reference no rasteriza el glifo al tamano final, sino a
+**varias veces** el ancho y luego **promedia** grupos de muestras. Eso es el sobremuestreo, y es exactamente la pieza que
+llevaba anotada como faltante desde la ronda 310.
+
+`raster_oversample.rs`, portado de `stbtt__h_prefilter`, `stbtt__v_prefilter` y `stbtt__oversample_shift`:
+
+- los dos filtros hacen lo mismo en direcciones distintas: una **suma corrida** de `kernel` muestras dividida por el kernel,
+  escrita donde estaba la primera del grupo;
+- la cola de cada fila o columna **resta** en vez de sumar, porque las muestras pasadas del final son cero;
+- `oversample_shift`: cuanto hay que mover el glifo para que la media de un grupo caiga donde estaba la muestra — cero con una
+  muestra, `-0.25` con dos, `-1/3` con tres.
+
+**Cinco tests**, y dos de ellos enseñaron algo: los filtros tienen **calentamiento y cola aproximados por diseno**. Un bloque
+solido de 255 sale `[127, 255, ..., 255, 127]`, no todo 255, porque la primera ventana tiene una sola muestra y la ultima
+pierde una. Mis dos primeros tests esperaban 255 en los extremos; **el codigo era correcto y el test estaba mal**, asi que se
+corrigieron los expectations a lo **medido** y se dejo escrito por que.
+
+**Lo que falta para cerrar el factor**: aplicar el prefiltro en `glyph_bitmap` — rasterizar a `size * oversample` y promediar
+— y volver a comparar el layout con el del reference.
+
+`clippy -D` y `fmt` limpios; 176 tests.
