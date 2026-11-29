@@ -31,6 +31,7 @@ pub mod id;
 pub mod input_text;
 pub mod io;
 pub mod menu_columns;
+pub mod mouse_cursors;
 pub mod style;
 pub mod tables;
 
