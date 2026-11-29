@@ -261,6 +261,26 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 221): la banda no usa ninguno de los dos valores que parecia
+
+Probado el cambio escrito en la ronda 220 (que el borde derecho de la banda sea el del clip del cuerpo). **No
+funciona y ademas desvela que la banda no usa `bg_clip` como parecia**:
+
+| intento | `vtx 13/14` (banda) | diferencia total |
+| --- | --- | --- |
+| estado de master | **337** | 40 |
+| `bg_clip.1.x = inner_clip.1.x - (width_removed - 1)` | 322 | 40 |
+| `bg_clip.1.x = body_right` (clip del child: 338) | 322 | 40 |
+
+Ni 351 (`inner_clip`), ni 338 (el child), ni lo que se le pasa a `bg_clip`: la banda sale en **337** con master y
+en **322** en cuanto se toca `bg_clip`, o sea que el rectangulo de la banda **no** se recorta con `bg_clip.1.x`
+(aunque el codigo de `table_end_row` lo parezca) y hay otro camino que fija su borde derecho — el candidato es el
+`work_rect`, que no es el `outer_rect` completo como suponia la ronda 220.
+
+Siguiente paso, sin tocar mas codigo a ciegas: imprimir en `table_end_row` los cuatro valores que pueden fijar ese
+borde (`work_rect.1.x`, `bg_clip.1.x`, `inner_clip.1.x`, el clip del draw list) y ver cual vale 337; con eso el
+cambio es de una linea. El intento se revirtio entero.
+
 ### CERRADA PARCIAL (ronda 220): la geometria de las columnas coincide; queda la banda a 1 px
 
 Volcados los tres valores del port (con el `eprintln` detras de `OXIDIZED_TABLE_DEBUG`) y comparados con los del
