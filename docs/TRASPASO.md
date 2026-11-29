@@ -2884,3 +2884,20 @@ Lo que si queda medido, y es el hueco real de API:
 Unidad siguiente, ya acotada: cambiar ambas firmas a `i32` con `-1` = columna actual (y fuera de rango devolviendo
 `""` / `0`), arreglar los puntos de llamada que el compilador senale, y un escenario que imprima nombre y flags para
 `-1`, `0`, `1` y un indice fuera de rango, con el mismo patron que `tables_column_enabled`.
+
+### CERRADA (ronda 256): la API de columnas con `-1` = columna actual
+
+Cerrada la unidad que la ronda 255 dejo acotada: `table_get_column_name` y `table_get_column_flags` pasan a tomar
+`i32`, y **`-1` significa la columna actual**, como los argumentos por defecto del reference
+(`TableGetColumnName(int column_n = -1)`).
+
+- El port ademas **no revienta** fuera de rango: nombre `""` y flags `0`. El reference **no** comprueba el indice: con
+  `Columns[9]` en una tabla de 2 columnas salta `IM_ASSERT(p >= Data && p < DataEnd)` en `imgui_internal.h:739`, que es
+  lo que aborto la sonda. Documentado en el comentario del metodo.
+- Verificado con `column_query_takes_minus_one_as_the_current_column`: tras `TableNextColumn` el nombre con `-1` es
+  `A` y luego `B`, las flags difieren entre columnas, y un indice fuera de rango da `""` y `0`.
+- La suite entera sigue verde: 55 en la lib + 10 ficheros + 3 + 2.
+
+Nota: el escenario del driver que iba a imprimir esto en el reference **se revirtio** porque tocaba los dos casos que
+en el reference son comportamiento indefinido (fuera de rango y `-1` sin columna actual). La verificacion quedo del lado
+del port, con la semantica citada del reference.

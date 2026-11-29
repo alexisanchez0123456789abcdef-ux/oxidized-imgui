@@ -2381,7 +2381,7 @@ pub fn tables_names_dump() -> String {
     for n in 0..ctx.table_get_column_count() {
         out.push_str(&format!(
             "name {n} '{}'\n",
-            ctx.table_get_column_name(n).unwrap_or("")
+            ctx.table_get_column_name(n as i32).unwrap_or("")
         ));
     }
 
@@ -2390,7 +2390,7 @@ pub fn tables_names_dump() -> String {
         ctx.table_set_column_index(n);
         out.push_str(&format!(
             "inside name {n} '{}' colindex {}\n",
-            ctx.table_get_column_name(n).unwrap_or(""),
+            ctx.table_get_column_name(n as i32).unwrap_or(""),
             ctx.table_get_column_index()
         ));
     }
