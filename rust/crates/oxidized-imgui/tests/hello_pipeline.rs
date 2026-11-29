@@ -3,17 +3,28 @@
 //! this test is the one that fails when any link of the chain breaks.
 
 use oxidized_imgui::draw_list::Vec2;
+use oxidized_imgui::font_atlas::build_atlas;
 use oxidized_imgui::render_cpu::{Image, Texture};
 use oxidized_imgui::render_png::write_png;
 use oxidized_imgui::render_walk::render_list;
-use oxidized_imgui::{Context, WindowFlags, table_flags};
+use oxidized_imgui::{Context, Font, WindowFlags, table_flags};
 
 const WIDTH: usize = 200;
 const HEIGHT: usize = 150;
 const BACKGROUND: [u8; 4] = [40, 40, 40, 255];
 
 fn build_frame() -> (Context, Image) {
+    let font_path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../misc/fonts/ProggyClean.ttf"
+    );
+    let ttf = std::fs::read(font_path).expect("the shipped font");
+    let codepoints: Vec<u32> = "Hi".chars().map(u32::from).collect();
+    let atlas = build_atlas(&ttf, &codepoints, 13.0, 128, 128, 1).expect("an atlas");
+    let font = Font::from_atlas(&atlas, 10.0, -4.0);
+
     let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
     // A stroked primitive needs the line table, exactly as in the widgets_basic scenario.
     ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
     for _ in 0..2 {
@@ -25,6 +36,7 @@ fn build_frame() -> (Context, Image) {
             Some(Vec2 { x: 160.0, y: 110.0 }),
             true,
         );
+        ctx.text("Hi");
         ctx.checkbox("##off", &mut false);
         ctx.checkbox("##on", &mut true);
         ctx.radio_button("##r1", false);
