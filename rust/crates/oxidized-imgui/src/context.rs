@@ -220,6 +220,9 @@ pub struct Window {
     line_height: f32,
     /// `window->DC.TextWrapPos` and its stack: text wraps inside this window while it is not -1.
     pub text_wrap_pos: f32,
+    /// `window->DC.CurrLineTextBaseOffset`: how far the text of the current line sits below the cursor,
+    /// which is what `AlignTextToFramePadding` raises.
+    pub text_base_offset: f32,
     pub text_wrap_pos_stack: Vec<f32>,
     last_min: Vec2,
     last_max: Vec2,
@@ -1679,6 +1682,7 @@ impl Context {
             line_start_x: content_origin.x,
             line_height: 0.0,
             text_wrap_pos: -1.0,
+            text_base_offset: 0.0,
             text_wrap_pos_stack: Vec::new(),
             last_min: Vec2::default(),
             last_max: Vec2::default(),
@@ -2109,6 +2113,7 @@ impl Context {
             line_start_x: content_origin.x,
             line_height: 0.0,
             text_wrap_pos: -1.0,
+            text_base_offset: 0.0,
             text_wrap_pos_stack: Vec::new(),
             last_min: Vec2::default(),
             last_max: Vec2::default(),
@@ -2275,6 +2280,7 @@ impl Context {
             line_start_x: content_origin.x,
             line_height: 0.0,
             text_wrap_pos: -1.0,
+            text_base_offset: 0.0,
             text_wrap_pos_stack: Vec::new(),
             last_min: Vec2::default(),
             last_max: Vec2::default(),
@@ -3669,6 +3675,7 @@ impl Context {
         // An item placed at the line start begins a new line: the line height starts over.
         if min.x == window.line_start_x {
             window.line_height = 0.0;
+            window.text_base_offset = 0.0;
         }
         window.last_min = min;
         window.last_max = max;
@@ -5882,10 +5889,16 @@ impl Context {
         }
         let font = self.font.clone();
         let pos = self.window().cursor;
+        // `TextEx`: the text is drawn at the cursor plus the line's base offset, while the item it
+        // takes starts at the cursor itself.
+        let text_pos = Vec2 {
+            x: pos.x,
+            y: pos.y + self.line_text_base_offset(),
+        };
         let clip = self.window().clip_rect;
         let size = font.calc_text_size(text, font.size);
         self.draw_list
-            .add_text_in(&font, font.size, pos, colour, text, clip, None);
+            .add_text_in(&font, font.size, text_pos, colour, text, clip, None);
         self.dummy(size);
     }
 
@@ -6241,13 +6254,25 @@ impl Context {
     }
 
     /// `window->DC.CurrLineTextBaseOffset`: a menu bar aligns its entries to the frame padding, and a
-    /// vertical menu does not offset its rows at all.
+    /// vertical menu uses whatever `AlignTextToFramePadding` set for the current line.
     fn line_text_base_offset(&self) -> f32 {
         if self.window().layout_horizontal {
             self.style.frame_padding.y
         } else {
-            0.0
+            self.window().text_base_offset
         }
+    }
+
+    /// `ImGui::AlignTextToFramePadding`: the text of this line sits where a framed widget's text
+    /// would, and the line grows to the height of such a widget.
+    pub fn align_text_to_frame_padding(&mut self) {
+        let font_size = self.font.size;
+        let frame_padding_y = self.style.frame_padding.y;
+        let Some(window) = self.windows.last_mut() else {
+            return;
+        };
+        window.line_height = window.line_height.max(font_size + frame_padding_y * 2.0);
+        window.text_base_offset = window.text_base_offset.max(frame_padding_y);
     }
 
     /// `window->ContentRegionRect.Max.x`: the right edge `GetContentRegionAvail` measures from,

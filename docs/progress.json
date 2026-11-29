@@ -47,7 +47,8 @@
         { "id": "win_scene", "label": "Escena completa: ventana con título y botón, comparada entera", "weight": 2, "done": true, "evidence": "golden scene_window_button" },
         { "id": "windows_stack", "label": "Pila de ventanas: colapso, scroll, foco, orden, auto-tamaño", "weight": 4, "done": false, "evidence": "" },
         { "id": "layout_groups", "label": "Grupos: BeginGroup/EndGroup guarda y restaura el estado del layout (cursor, extremos, borde de linea y altura) y el grupo entra como un solo item con la caja de todo su contenido", "weight": 1, "done": true, "evidence": "golden group (dos frames: A, un grupo con B y C, y D detras; con el rectangulo del item del grupo y el cursor tras el)" },
-        { "id": "layout_full", "label": "Layout completo: columnas y alineación", "weight": 3, "done": false, "evidence": "" },
+        { "id": "layout_align", "label": "AlignTextToFramePadding: el texto de la linea baja hasta donde iria la etiqueta de un widget con marco y la linea crece a su altura", "weight": 1, "done": true, "evidence": "golden align_text_frame_padding (A, mismo renglon, alineacion y B: el texto baja 3 px y el renglon mide 19)" },
+        { "id": "layout_full", "label": "Layout completo: columnas y el resto de la alineacion", "weight": 2, "done": false, "evidence": "" },
         { "id": "clip", "label": "Pila de recorte y cortes de comando", "weight": 2, "done": true, "evidence": "golden clip_stack" },
         { "id": "settings", "label": "Persistencia de ajustes: la sección de ventanas de SaveIniSettingsToMemory (Pos, Size, Collapsed, el orden de creación y la fecha de sesión inyectable)", "weight": 1, "done": true, "evidence": "golden ini_save (dos ventanas con posición y tamaño) + context::tests::ini_settings_write_the_windows_and_the_session_date" },
         { "id": "settings_tables", "label": "Persistencia de ajustes: la sección de tablas del .ini y la carga de ajustes", "weight": 1, "done": false, "evidence": "" }

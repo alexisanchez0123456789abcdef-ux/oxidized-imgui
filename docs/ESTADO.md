@@ -2,16 +2,16 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **73.2 %**
+## Reescritura a Rust: **73.8 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 74.8 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 75.5 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
 
 | Área | Peso | Avance |
 | --- | ---: | ---: |
-| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 80 % |
+| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 81 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
 | Fuentes y texto | 13 | 31 % |
@@ -57,6 +57,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Cierre de ventana: recorte bajo la banda y limpieza de comandos** — goldens window_bg y window_title + sonda de comandos
 - **Escena completa: ventana con título y botón, comparada entera** — golden scene_window_button
 - **Grupos: BeginGroup/EndGroup guarda y restaura el estado del layout (cursor, extremos, borde de linea y altura) y el grupo entra como un solo item con la caja de todo su contenido** — golden group (dos frames: A, un grupo con B y C, y D detras; con el rectangulo del item del grupo y el cursor tras el)
+- **AlignTextToFramePadding: el texto de la linea baja hasta donde iria la etiqueta de un widget con marco y la linea crece a su altura** — golden align_text_frame_padding (A, mismo renglon, alineacion y B: el texto baja 3 px y el renglon mide 19)
 - **Pila de recorte y cortes de comando** — golden clip_stack
 - **Persistencia de ajustes: la sección de ventanas de SaveIniSettingsToMemory (Pos, Size, Collapsed, el orden de creación y la fecha de sesión inyectable)** — golden ini_save (dos ventanas con posición y tamaño) + context::tests::ini_settings_write_the_windows_and_the_session_date
 - **Estructuras con el layout exacto de C++** — draw_list::tests::layouts_match_reference
