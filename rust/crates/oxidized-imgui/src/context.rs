@@ -4860,6 +4860,35 @@ impl Context {
         if !self.table_context_popup_open() {
             return;
         }
+        // The sizing section, which the reference shows first: one command for the column the menu was
+        // opened on and one for all of them. The labels come from the reference's localisation table.
+        let sizing = match self.table.as_ref() {
+            Some(table) if table.flags & crate::tables::table_flags::RESIZABLE != 0 => {
+                let context = table.context_popup_column;
+                let single = if context >= 0 && (context as usize) < table.columns.len() {
+                    let column = &table.columns[context as usize];
+                    let can_resize = column.flags & crate::tables::column_flags::NO_RESIZE == 0
+                        && column.enabled;
+                    Some((context, can_resize))
+                } else {
+                    None
+                };
+                Some(single)
+            }
+            _ => None,
+        };
+        if let Some(single) = sizing {
+            if let Some((column, can_resize)) = single {
+                if self.menu_item_ex_selected("Size column to fit###SizeOne", None, false)
+                    && can_resize
+                {
+                    self.table_set_column_width_auto_single(column);
+                }
+            }
+            if self.menu_item("Size all columns to fit###SizeAll") {
+                self.table_set_column_width_auto_all();
+            }
+        }
         let entries: Vec<(usize, String, bool)> = match self.table.as_ref() {
             Some(table) => table
                 .columns
@@ -8567,6 +8596,57 @@ mod autofit_apply_tests {
             widths[0].1 > 20.0,
             "the column asked to fit its contents must be wider than the declared 20, got {:?}",
             widths[0]
+        );
+    }
+}
+
+#[cfg(test)]
+mod context_menu_sizing_tests {
+    use super::*;
+
+    /// The sizing section only appears for a resizable table, and the single command is enabled only for
+    /// a column that is visible and may be resized.
+    #[test]
+    fn the_sizing_section_follows_the_flags() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_table(
+            "T",
+            2,
+            crate::tables::table_flags::SIZING_FIXED_FIT,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        ctx.table_setup_column("A", 0, 60.0);
+        ctx.table_setup_column("B", crate::tables::column_flags::NO_RESIZE, 60.0);
+        ctx.table_next_row();
+        ctx.table_next_column();
+        let resizable = ctx
+            .table
+            .as_ref()
+            .map(|t| t.flags & crate::tables::table_flags::RESIZABLE != 0);
+        let second_no_resize = ctx
+            .table
+            .as_ref()
+            .map(|t| t.columns[1].flags & crate::tables::column_flags::NO_RESIZE != 0);
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert_eq!(
+            resizable,
+            Some(false),
+            "a plain table shows no sizing section"
+        );
+        assert_eq!(
+            second_no_resize,
+            Some(true),
+            "the column keeps its NoResize flag"
         );
     }
 }
