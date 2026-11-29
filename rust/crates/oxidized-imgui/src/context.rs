@@ -365,6 +365,10 @@ pub struct Context {
     list_stack: Vec<crate::draw_list::DrawList>,
     /// What a child region remembers between frames: its scroll and how big its content was.
     child_memory: Vec<(String, Vec2, Vec2, (Vec2, Vec2))>,
+    /// The scroll maximum a table's inner window had at its previous `Begin`. The reference clamps
+    /// the mouse wheel against the value from the frame before, because `ScrollMax` is only refreshed
+    /// inside `Begin` while the wheel runs earlier, in `NewFrame`.
+    table_child_scroll_max: Vec<(String, Vec2)>,
     /// The host window's list, set aside while a child owns the current one.
     parent_list: Option<crate::draw_list::DrawList>,
     /// While a child is open, the name of the window hosting it.
@@ -486,6 +490,7 @@ impl Default for Context {
             popup_first_frame: false,
             list_stack: Vec::new(),
             child_memory: Vec::new(),
+            table_child_scroll_max: Vec::new(),
             parent_list: None,
             pending_child_host: None,
             popup_rect: None,
@@ -2130,9 +2135,44 @@ impl Context {
             x: (content_before.x - size.x).max(0.0),
             y: (content_before.y - size.y).max(0.0),
         };
-        let scroll = Vec2 {
-            x: scroll_before.x.clamp(0.0, scroll_max.x),
-            y: scroll_before.y.clamp(0.0, scroll_max.y),
+        let mut requested = scroll_before;
+        // `UpdateMouseWheel` over the inner window: the wheel moves this child, and the host's own
+        // block skips it because the hovered window is the child. The step is five font sizes,
+        // capped at two thirds of the inner height, and the clamp uses the maximum the window had at
+        // its previous `Begin`: the wheel runs in `NewFrame`, before `Begin` refreshes `ScrollMax`.
+        let wheel_max = self
+            .table_child_scroll_max
+            .iter()
+            .find(|(name, _)| *name == child_name)
+            .map(|(_, max)| *max)
+            .unwrap_or_default();
+        if self.io.mouse_wheel != 0.0 && wheel_max.y != 0.0 {
+            let owner = self
+                .wheeling_window
+                .clone()
+                .or_else(|| self.hovered_window.clone());
+            if owner.as_deref() == Some(child_name.as_str()) {
+                let amount = self.io.mouse_wheel.abs();
+                self.wheeling_release_timer =
+                    (self.wheeling_release_timer + amount * 0.70).min(0.70);
+                if self.wheeling_window.as_deref() != Some(child_name.as_str()) {
+                    self.wheeling_window = Some(child_name.clone());
+                    self.wheeling_ref_mouse = self.io.mouse_pos.unwrap_or_default();
+                }
+                let max_step = size.y * 0.67;
+                let scroll_step = (5.0 * self.font.size).min(max_step).trunc();
+                requested.y -= self.io.mouse_wheel * scroll_step;
+                requested.y = requested.y.clamp(0.0, wheel_max.y);
+            }
+        }
+        // The value `Begin` refreshes this frame, which the next frame's wheel will clamp against.
+        self.table_child_scroll_max
+            .retain(|(name, _)| *name != child_name);
+        self.table_child_scroll_max
+            .push((child_name.clone(), scroll_max));
+        let mut scroll = Vec2 {
+            x: requested.x.clamp(0.0, scroll_max.x),
+            y: requested.y.clamp(0.0, scroll_max.y),
         };
         // `Begin()` for the inner window: the vertical bar appears once the content of the previous
         // frame overflows, and its strip is taken out of the inner rect, which is what shrinks the
@@ -2141,7 +2181,7 @@ impl Context {
         if scrollbar_y {
             inner_rect.1.x = (inner_rect.1.x - self.style.scrollbar_size).max(inner_rect.0.x);
         }
-        let content_origin = Vec2 {
+        let mut content_origin = Vec2 {
             x: inner_rect.0.x - scroll.x,
             y: inner_rect.0.y - scroll.y,
         };
@@ -2155,7 +2195,7 @@ impl Context {
             // host's clip, instead of in the child's list. The child window has no padding, so the
             // content the grab interpolates against is used as measured.
             self.push_override_id(table_id);
-            let _ = self.draw_scrollbar(
+            if let Some(seeked) = self.draw_scrollbar(
                 &child_name,
                 outer_rect,
                 outer_rect,
@@ -2164,7 +2204,14 @@ impl Context {
                 false,
                 Vec2::default(),
                 0.0,
-            );
+            ) {
+                // A click or a drag on the bar seeks, and the content follows in the same frame.
+                scroll = seeked;
+                content_origin = Vec2 {
+                    x: inner_rect.0.x - scroll.x,
+                    y: inner_rect.0.y - scroll.y,
+                };
+            }
             self.pop_id();
         }
         let child_list = self.new_window_draw_list();
@@ -4013,6 +4060,13 @@ impl Context {
         self.table_indices = vec![Vec::new(); columns];
         self.table_bg_indices.clear();
         let mut table = crate::tables::Table::new(flags, columns, outer_rect);
+        // `TableUpdateLayout` starts the rows at the inner window's cursor, which the scroll has
+        // already moved, while the table's own rectangle stays on the window.
+        if use_child {
+            if let Some(child) = self.windows.last() {
+                table.row_origin_y = child.content_origin.y;
+            }
+        }
         // The instance data of a table outlives the frame that built it.
         if let Some(&next) = self.table_hovered_row_next.get(id) {
             table.hovered_row_next = next;

@@ -159,6 +159,10 @@ pub struct Table {
     /// `table->OuterRect`: the rectangle `BeginTable` reserved at the cursor. Its bottom grows with
     /// the rows and is final only in `EndTable`.
     pub outer_rect: (Vec2, Vec2),
+    /// Where the first row starts. A plain table starts at its outer rectangle; the inner window of a
+    /// scrolling table starts at its content origin, which is the window cursor moved by the scroll,
+    /// so the rows travel with it while the table's own rectangle stays put.
+    pub row_origin_y: f32,
     /// `table->InnerClipRect`: the table's rectangle clipped to the window.
     pub inner_clip: (Vec2, Vec2),
     /// `table->BorderX1` / `BorderX2`: the horizontal span of the inner horizontal borders.
@@ -242,6 +246,7 @@ impl Table {
             flags,
             columns: vec![TableColumn::default(); columns],
             outer_rect,
+            row_origin_y: outer_rect.0.y,
             current_row: -1,
             current_column: -1,
             hovered_column_body: -1,
@@ -853,10 +858,11 @@ impl Table {
         // The columns keep their declared index as their identity; only the chain above moves.
 
         self.work_rect = self.outer_rect;
+        self.work_rect.0.y = self.row_origin_y;
         self.bg_clip = self.inner_clip;
         self.row_cell_padding_y = cell_padding.y;
-        self.row_pos_y1 = self.outer_rect.0.y;
-        self.row_pos_y2 = self.outer_rect.0.y;
+        self.row_pos_y1 = self.row_origin_y;
+        self.row_pos_y2 = self.row_origin_y;
         self.layout_locked = true;
     }
 

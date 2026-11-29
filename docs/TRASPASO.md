@@ -261,6 +261,24 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 182): la rueda mueve el scroll de la tabla
+
+Golden `tables_scroll_wheel` (la misma tabla de 9 filas en 80 px, 6 frames: el raton entra en la tabla, una
+muesca abajo, otra, una arriba, y una ultima con el raton fuera), **0 lineas de diferencia**. Dos cosas que no
+estaban modeladas:
+
+1. **La rueda clampa contra el `ScrollMax` del `Begin` anterior**, no contra el que se calcula en el frame. En
+   el reference la rueda corre en `NewFrame`, antes de que `Begin` refresque `ScrollMax`, asi que la primera
+   muesca tras aparecer el raton se come (en el golden, frame 1 sigue en 0 y la de verdad mueve en el frame 3).
+   En el port eso es `Context::table_child_scroll_max`: se guarda el maximo calculado en cada `Begin` y la
+   rueda usa el guardado, no el recien calculado.
+2. **Las filas de la tabla viajan con el scroll, pero el rectangulo de la tabla no.** El reference arranca las
+   filas en el cursor de la ventana interior (que ya lleva `-Scroll`) mientras su `OuterRect` sigue siendo el
+   de la ventana. El port arrancaba las filas en `outer_rect` y por eso el contenido no se movia: ahora
+   `Table::row_origin_y` vale `content_origin.y` para la hija de una tabla con scroll.
+
+El paso es `trunc(min(5 * FontSize, 0.67 * alto interior))` = **53** px con fuente 13 y 80 de alto.
+
 ### CERRADA (ronda 181): la barra de scroll de la tabla
 
 Golden `tables_scroll_bar` (ventana `S` de 300x200 con fondo, tabla de una columna `ScrollY` de 80 px de
