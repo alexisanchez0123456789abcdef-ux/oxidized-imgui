@@ -168,6 +168,9 @@ pub struct TableColumn {
 /// The state of the table being built, `ImGuiTable`, reduced to what the first cut needs.
 #[derive(Clone, Debug, Default)]
 pub struct Table {
+    /// `table->ID`: the window's id seed hashed with the table name, which is what the context popup
+    /// memory keys on.
+    pub id: u32,
     pub flags: u32,
     pub columns: Vec<TableColumn>,
     /// `table->OuterRect`: the rectangle `BeginTable` reserved at the cursor. Its bottom grows with
@@ -218,6 +221,10 @@ pub struct Table {
     pub row_cells: Vec<(usize, u32)>,
     /// `table->RowBgColorCounter`: the odd/even counter of `RowBg`, which skips header rows.
     pub row_bg_counter: u32,
+    /// `table->IsContextPopupOpen`. Sticky across frames: it is restored from `table_popup_memory`.
+    pub context_popup_open: bool,
+    /// `table->ContextPopupColumn`: the column the context menu was opened for, `-1` for the whole table.
+    pub context_popup_column: i32,
     /// `table->SortSpecs.Specs`: the columns the caller should sort by, with their direction.
     pub sort_specs: Vec<(usize, i32)>,
     /// `table->IsSortSpecsDirty`: set when the specs changed and cleared when they are handed out.

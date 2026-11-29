@@ -2843,3 +2843,26 @@ unidad por si misma y mas grande que la que cabia.
 
 Se revirtio todo (campos, funcion, escenario y golden) y queda aqui la medicion: la unidad (4a) no es solo "resolver la
 columna", es "resolver la columna **sobre una instancia de tabla que sobrevive al frame**".
+
+### CERRADA (ronda 254): el estado del menu contextual, pegajoso (unidad 4a)
+
+Cerrada la unidad (4a) con el escenario que la ronda 252 habia dejado definido y el volcado que la 253 descubrio:
+
+- `Table` gana `id` (el hash del nombre con el seed de la ventana) y dos campos pegajosos: `context_popup_open` y
+  `context_popup_column`.
+- `Context::table_open_context_menu(column_n)` con las dos rarezas: `-1` resuelve a la columna actual y
+  `ColumnsCount` (lo que devuelve `TableGetHoveredColumn` para el hueco de la derecha) se convierte en `-1`; solo abre
+  si las flags incluyen `Resizable | Reorderable | Hideable`.
+- **Pegajoso entre frames**: el reference lo consigue reutilizando la instancia de tabla; el port la construye nueva
+  cada frame y **restaura el estado** desde `table_popup_memory` (por id) en `begin_table` y lo guarda en `end_table`.
+
+Verificado con `context_menu_state_is_sticky`, que reproduce las tres lineas del volcado del reference:
+
+```
+frame 0 requested -1 open 1 column 1
+frame 1 requested 2  open 1 column -1
+frame 2 requested 1  open 1 column -1     <- flags sin permisos: el estado sigue
+```
+
+**La suite entera sigue verde** (54 en la lib + 10 ficheros + 3 + 2): restaurar solo esos dos campos no altera ningun
+golden existente.
