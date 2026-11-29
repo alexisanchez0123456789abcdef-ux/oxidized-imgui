@@ -5718,3 +5718,29 @@ lo ultimo, los tests corren una version distinta de la misma funcion. Es lo prim
 
 **Revertido**: `style.rs`, `context.rs`, `lib.rs`, el driver, el golden y el fixture. La implementacion del checkbox y su color
 exacto siguen documentados en la ronda anterior, listos para cuando el camino de test se entienda.
+
+### RESUELTO EL MISTERIO (ronda 371): el panico no era del escenario nuevo, era de **`widgets_basic`**
+
+Tres rondas persiguiendo un panico de tabla de lineas con el escenario nuevo, y la respuesta estaba en un escenario **que ya
+existia**: `widgets_basic_dump` llama a `ctx.checkbox("Hi", &mut value)` (linea 5714) y su `Context` **no fija la tabla de
+lineas**, porque hasta ahora el `checkbox` del port era un stub y **no dibujaba nada**. En cuanto el widget dibuja su marca de
+verificacion —una polilinea AA de grosor ~2.4, indice **39** de la tabla— el escenario peta.
+
+**La prueba, en dos pasos**:
+
+1. solo el cambio de **estilo** (`CheckboxSelectedBg`) → suite **verde**;
+2. estilo + **widget**, sin escenario nuevo → suite **roja** con el panico en indice 39.
+
+Y basta **una linea** en `widgets_basic_dump` para arreglarlo:
+
+```rust
+ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
+```
+
+Con ella la suite vuelve a **verde** con el widget implementado.
+
+**La leccion, y es general**: antes de añadir un escenario nuevo, mirar **quien mas llama** al widget que se esta tocando. El
+stub del checkbox llevaba rondas ocultando que otro escenario lo usaba sin las tablas que su dibujo necesita.
+
+**Revertido** todo (estilo, widget, `widgets_basic`): el widget no tiene aun su golden, y sin el no hay unidad verificada. Lo que
+queda escrito es el camino completo: implementacion, color exacto y la linea que falta en `widgets_basic`.
