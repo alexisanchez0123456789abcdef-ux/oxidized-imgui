@@ -261,6 +261,31 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### PREPARADO (ronda 222): el empaquetador del atlas, con su golden capturado
+
+Primera unidad del area `atlas`: el empaquetador de rectangulos (`imstb_rectpack.h`) que el atlas usa para
+colocar los glifos. Lo que **queda hecho y commiteado**:
+
+- `rust/tools/pack/pack_probe.cpp`: sonda **solo cabecera** (incluye `imstb_rectpack.h`, no enlaza imgui, asi que
+  la salida depende solo del empaquetador). Empaqueta cinco listas fijas de rectangulos, con algunos que no caben
+  para cubrir tambien el caso de fallo.
+- `rust/tools/pack/build.bat`: compila la sonda con `cl` de VS2022 (mismo patron que `conformance/out`).
+- `rust/tools/pack/pack_golden.txt`: **62 lineas** de salida del reference, listas para comparar byte a byte.
+
+Lo que **no** queda: el port a Rust (`rect_pack.rs`). Se escribio y se revirtio porque **no pasa** su golden: el
+skyline se modela con indices (`extra[0]` = ancho completo, `extra[1]` = centinela con `y = 1<<30`) y el recorrido
+acaba procesando el centinela, con `min_y - node.y` desbordando. El siguiente intento debe:
+
+1. Copiar `stbrp__skyline_find_min_y` **tal cual** (incluido el `if/else` con `under_width` y el recorte a `width`),
+   que ya esta en el traspaso de arriba en forma de codigo C.
+2. Garantizar que `find_min_y` **nunca** arranca en el centinela: la asercion del reference es `first->x <= x0`, y
+   en el port hay que respetarla en `find_best_pos` (`best` solo puede apuntar a un enlace cuyo destino tenga
+   `x <= x0`).
+3. Recordar que `pack` ordena por altura descendente y luego anchura, y que el golden se imprime en el orden
+   original (`id`), no en el de empaquetado.
+
+El area `atlas` (`w=3`) es la mayor pendiente alcanzable; este es su primer eslabon y ya tiene testigo.
+
 ### MEDIDO (ronda 221): la banda no usa ninguno de los dos valores que parecia
 
 Probado el cambio escrito en la ronda 220 (que el borde derecho de la banda sea el del clip del cuerpo). **No
