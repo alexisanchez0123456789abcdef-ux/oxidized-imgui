@@ -261,6 +261,25 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 224): el orden de empaquetado y la confirmacion del ciclo
+
+Tercer intento del empaquetador, **revertido**, con dos datos nuevos y utiles:
+
+1. **El orden importa y ya se conoce**: el reference ordena **solo por altura** (descendente) y deja los empates en
+   el orden original. Añadir la anchura como desempate (lo que hacia el port) cambia las colocaciones. Rust tiene
+   `sort_by` estable, asi que `rects.sort_by(|a, b| b.h.cmp(&a.h))` es lo correcto.
+2. **El ciclo es real, no una impresion**: con cotas de 4096 en los tres bucles el test **termina** en ~20 s (los
+   bucles las alcanzan) y produce 62 lineas con el **mismo numero de lineas que el golden**, fallando en
+   `rect 1`: el reference lo coloca en `(40, 20)` y el port no lo puede colocar. El `rect 0` (8x9) **falla en los
+   dos**, asi que la lista de entrada y el orden estan bien y lo que se corrompe es el **skyline** despues de
+   colocar los primeros rectangulos.
+
+Plan para el siguiente intento, mas barato que depurar a ciegas: **comprobar el invariante** en vez de buscar el
+ciclo. Tras cada `pack_rectangle`, recorrer la lista activa con cota y afirmar que las `x` son **estrictamente
+crecientes** y que la ultima es el centinela; la primera colocacion que lo rompa dice exactamente que rama del
+`if/else` de la costura esta mal (probablemente `cur->x < res.x`, o el `free_head` que debe avanzar antes de
+reutilizar el nodo). Escribir eso en un test del modulo, no en la libreria.
+
 ### MEDIDO (ronda 223): dos bugs del empaquetador, uno arreglado y otro no
 
 Segundo intento del port de `stbrp` (con el golden de la ronda 222 ya en el repo). Estado: **revertido**, pero el
