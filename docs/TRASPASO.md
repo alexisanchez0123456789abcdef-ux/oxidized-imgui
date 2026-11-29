@@ -3543,3 +3543,28 @@ port, en ese punto del frame, `inner_clip.1.y` es degenerado (igual al borde sup
 sitio (`got (true, 48.0, 48.0)`). Ese recorte pertenece al trabajo de dibujo, donde el clip ya es definitivo.
 
 La suite entera sigue verde: 75 en la lib + 10 ficheros + 3 + 2.
+
+### PREPARADO (ronda 285): el oraculo del dibujo del congelado
+
+Creado el escenario `tables_freeze` en el driver — **el primero con `TableSetupScrollFreeze`** — y capturado el volcado del
+reference en `docs/reference/tables_freeze.txt` (901 lineas):
+
+- tabla de 2 columnas, `RowBg | Resizable | ScrollY`, alto 100, **una fila congelada**, 6 filas de 20;
+- tres frames con la rueda en el segundo (`MouseWheel = -3`), que es lo que hace que la cuenta efectiva de congelado
+  deje de ser cero;
+- volcado completo de listas, comandos y vertices, con el mismo formato que `tables_rowbg_two_columns`.
+
+Lo que dice el oracle, y es lo que hay que reproducir:
+
+```
+frame 0  lists 1  list 0 S/T_93EBA502  cmd_count 2  vtx_count 68
+frame 1  lists 1  ...                  cmd_count 3
+```
+
+Una **sola** lista por frame (la ventana interior de la tabla), con **dos comandos** antes de desplazar y **tres**
+despues: el tercero es el que pinta la banda congelada por encima del cuerpo que hace scroll. El nombre de la lista
+incluye el id de la tabla (`S/T_93EBA502`), como ya sabiamos de la ronda 244.
+
+El driver se revirtio (era una sonda) y el volcado queda como **artefacto de referencia** para el trabajo de dibujo. La
+proxima ronda porta ese escenario al lado Rust y mide el delta exacto — que sera grande, porque al port le falta la
+banda congelada entera.
