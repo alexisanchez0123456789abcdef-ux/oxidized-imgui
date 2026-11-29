@@ -2186,6 +2186,15 @@ impl Context {
         let mut content_origin = content_origin;
         let child_padding = self.style.window_padding;
         let child_border = self.style.window_border_size;
+        // `render_decorations_in_parent`: a child lends its decorations -- here the scrollbar -- to the
+        // host's list only when the host already has vertices. With an empty host they stay with the
+        // child, which is why a table whose host draws nothing has a single list.
+        let host_is_empty = self.draw_list.is_empty();
+        if host_is_empty {
+            let child_list = self.new_window_draw_list();
+            let host_list = core::mem::replace(&mut self.draw_list, child_list);
+            self.parent_list = Some(host_list);
+        }
         self.push_id(id);
         if scrollbar_y {
             // The hover search names the child Parent/Child_HASH, so that is the name the bar
@@ -2217,10 +2226,13 @@ impl Context {
                 self.style.child_border_size,
             );
         }
-        // The child takes over the current list; the host's list waits until `end_child`.
-        let child_list = self.new_window_draw_list();
-        let host_list = core::mem::replace(&mut self.draw_list, child_list);
-        self.parent_list = Some(host_list);
+        // The child takes over the current list; the host's list waits until `end_child`. When the host
+        // was empty the swap already happened before the decorations, so the bar went with the child.
+        if !host_is_empty {
+            let child_list = self.new_window_draw_list();
+            let host_list = core::mem::replace(&mut self.draw_list, child_list);
+            self.parent_list = Some(host_list);
+        }
 
         self.windows.push(Window {
             name: child_name,
