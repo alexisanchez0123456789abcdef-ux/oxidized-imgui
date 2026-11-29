@@ -3690,3 +3690,18 @@ una aparicion de `shared_child_list` y aun un `let child_list = core::mem::take`
 segunda ruta, el campo, `end_window` y la suite. Revertido; arbol limpio.
 
 **El parche esta escrito arriba tal cual**: la proxima ronda son cuatro `edit` y una corrida de la suite.
+
+### CERRADA (ronda 291): la lista compartida, ahora con los cinco sitios
+
+El fallo de CI de la ronda 290 no era de plataforma: el parche estaba **a medias**. El grep de entonces contaba **cuatro**
+apariciones de `shared_child_list` cuando hacen falta **cinco** (campo, inicializador, las dos rutas de cierre de hijo y
+`end_window`): una de las ediciones no habia entrado y el estado commiteado era inconsistente — el hijo compartia pero
+`end_window` seguia registrando la lista con el nombre del padre. Las goldens locales pasaron porque el caso que rompe no
+ocurria en Windows; en CI, si.
+
+Ahora las cinco estan, verificadas con grep, y la suite pasa **dos veces seguidas** (75 en la lib + 10 ficheros + 3 + 2).
+
+**Leccion**: cuando un parche tiene varios sitios, el numero de apariciones del identificador es la verificacion — no "el
+grep no da cero". Cuatro cuando hacen falta cinco es un parche roto que pasa los tests locales.
+
+Y la segunda leccion, la cara: **disparar CI antes de dar la unidad por buena** cuando el cambio toca el camino comun.
