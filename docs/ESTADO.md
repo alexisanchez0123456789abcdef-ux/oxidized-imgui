@@ -2,16 +2,16 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **77.9 %**
+## Reescritura a Rust: **80.5 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 79.2 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 81.8 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
 
 | Área | Peso | Avance |
 | --- | ---: | ---: |
-| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 92 % |
+| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 98 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
 | Fuentes y texto | 13 | 31 % |
@@ -27,6 +27,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Cursor y avance de ítems (Dummy, SameLine, rects de ítem)** — golden window_layout + context::tests
 - **Ratón: posición redondeada, delta, clic, release, doble clic** — golden io_mouse_events
 - **Tiempo: DeltaTime y reloj interno (float, como la referencia)** — golden io_mouse_events (doble clic depende del reloj)
+- **Ciclo de frame completo: el delta y el tiempo, los eventos de raton/teclado/texto, los resets de cada frame y las banderas de captura (WantCaptureMouse/WantCaptureKeyboard)** — escenarios frame_capture (nuevo: hover, pulsacion y suelta con las banderas por frame), io_mouse_events, io_keyboard_events, io_text_events y window_wheel (el reset del wheel por frame). Quedan fuera los asserts de depuracion del reference y la estructura DrawData (totales, display pos y framebuffer scale), que pertenecen al item render
 - **Teclado: cola de eventos, duplicados, duraciones y modificadores** — golden io_keyboard_events
 - **Teclado de texto: juego completo de ImGuiKey, cola de caracteres y repetición (delay/rate, DownDurationPrev)** — golden io_text_events (23 frames: cola, pulsación, repetición y suelta) + io::tests (5 casos)
 - **Fondo de ventana y orden del recorte** — golden window_bg
@@ -123,9 +124,9 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 
 ## Lo siguiente, por peso
 
-- Ciclo de frame completo: validación de IO y reset de draw data (peso 4)
 - Nodos y disposición de dock (peso 4)
 - Viewports multi-ventana (peso 4)
+- Construcción del atlas de fuentes (peso 3)
 
 ## Cómo se actualiza
 

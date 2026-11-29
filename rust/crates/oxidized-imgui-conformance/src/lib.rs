@@ -81,6 +81,7 @@ pub const SCENARIOS: &[&str] = &[
     "align_text_frame_padding",
     "layout_indent",
     "windows_queries",
+    "frame_capture",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4319,6 +4320,71 @@ pub fn windows_queries_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("windows_queries", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `frame_capture` scenario: the capture flags the application reads every frame.
+/// `io.want_capture_mouse` follows the hover and the held buttons (a press that started on a window
+/// keeps the mouse) and `io.want_capture_keyboard` follows the active item.
+pub fn frame_capture_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/frame_capture.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("frame capture fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario frame_capture\n");
+
+    let xs = [0.0f32, 70.0, 70.0, 70.0, 0.0];
+    let ys = [0.0f32, 75.0, 75.0, 75.0, 0.0];
+    let left = [false, false, true, false, false];
+    for frame in 0..5 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 {
+            x: xs[frame],
+            y: ys[frame],
+        });
+        ctx.io_mut().mouse_down[0] = left[frame];
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "A",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 200.0, y: 120.0 }),
+            true,
+        );
+        ctx.button("A");
+        ctx.end_window();
+        out.push_str(&format!(
+            "frame {frame} dt {:08x} time {:08x} mouse {} keyboard {}\n",
+            ctx.io().delta_time.to_bits(),
+            (ctx.time() as f32).to_bits(),
+            i32::from(ctx.io().want_capture_mouse),
+            i32::from(ctx.io().want_capture_keyboard)
+        ));
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("frame_capture", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -10521,6 +10587,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "align_text_frame_padding" => Some(align_text_frame_padding_dump()),
         "layout_indent" => Some(layout_indent_dump()),
         "windows_queries" => Some(windows_queries_dump()),
+        "frame_capture" => Some(frame_capture_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

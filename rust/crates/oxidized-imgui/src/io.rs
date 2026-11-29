@@ -235,6 +235,14 @@ pub struct Io {
     pub mouse_down_duration: [f32; BUTTONS],
     /// 0 except on frames where the button was clicked, as the reference.
     pub mouse_clicked_count: [i32; BUTTONS],
+    /// `io.MouseDownOwned`: whether the click that started this held button landed on ImGui.
+    pub mouse_down_owned: [bool; BUTTONS],
+    /// `io.WantCaptureMouse`: the application should not forward the mouse to whatever is below.
+    pub want_capture_mouse: bool,
+    /// `io.WantCaptureKeyboard`: an item is active, so the keyboard belongs to ImGui.
+    pub want_capture_keyboard: bool,
+    /// `io.WantTextInput`: reserved for the platform to raise a software keyboard.
+    pub want_text_input: bool,
 
     pub mouse_double_click_time: f32,
     pub mouse_double_click_max_dist: f32,
@@ -301,6 +309,10 @@ impl Default for Io {
             mouse_released: [false; BUTTONS],
             mouse_down_duration: [-1.0; BUTTONS],
             mouse_clicked_count: [0; BUTTONS],
+            mouse_down_owned: [false; BUTTONS],
+            want_capture_mouse: false,
+            want_capture_keyboard: false,
+            want_text_input: false,
             mouse_double_click_time: 0.30,
             mouse_double_click_max_dist: 6.0,
             config_scrollbar_scroll_by_page: false,

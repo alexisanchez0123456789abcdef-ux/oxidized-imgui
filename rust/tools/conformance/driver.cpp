@@ -2758,6 +2758,60 @@ static void DumpWindowsQueries()
         }
     }
 }
+// frame_capture: the capture flags the application reads every frame. `io.WantCaptureMouse` follows the
+// hover and the held buttons (a press that started on a window keeps the mouse), and
+// `io.WantCaptureKeyboard` follows the active item, so holding the button takes both.
+static void DumpFrameCapture()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario frame_capture\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[1] = { 'A' };
+    baked->FindGlyph((ImWchar)bake_order[0]);
+    WriteGlyphFixture(font, bake_order, 1);
+
+    io.DeltaTime = 0.1f;
+    static const float xs[5] = { 0.0f, 70.0f, 70.0f, 70.0f, 0.0f };
+    static const float ys[5] = { 0.0f, 75.0f, 75.0f, 75.0f, 0.0f };
+    static const bool left[5] = { false, false, true, false, false };
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    for (int frame = 0; frame < 5; frame++)
+    {
+        io.MousePos = ImVec2(xs[frame], ys[frame]);
+        io.MouseDown[0] = left[frame];
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(200.0f, 120.0f));
+        ImGui::Begin("A", NULL, flags);
+        ImGui::Button("A");
+        ImGui::End();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d dt %08x time %08x mouse %d keyboard %d\n", frame, Bits(io.DeltaTime),
+            Bits((float)g.Time), (int)io.WantCaptureMouse, (int)io.WantCaptureKeyboard);
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -9294,6 +9348,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "windows_queries") == 0)
     {
         DumpWindowsQueries();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "frame_capture") == 0)
+    {
+        DumpFrameCapture();
         ImGui::DestroyContext();
         return 0;
     }
