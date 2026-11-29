@@ -248,6 +248,10 @@ pub struct Table {
     /// `InnerWindow->DecoInnerSizeX1`: how much the frozen columns cover, from the table's left edge to
     /// the right edge of the last frozen one. The scroll code uses it so the frozen part stays put.
     pub deco_inner_size_x1: f32,
+    /// `table_instance->LastFrozenHeight`: where the last frozen row ends, from the table's top edge.
+    pub last_frozen_height: f32,
+    /// `InnerWindow->DecoInnerSizeY1`: the frozen height the frame read, which the scroll code uses.
+    pub deco_inner_size_y1: f32,
     /// `table->SortSpecs.Specs`: the columns the caller should sort by, with their direction.
     pub sort_specs: Vec<(usize, i32)>,
     /// `table->IsSortSpecsDirty`: set when the specs changed and cleared when they are handed out.
