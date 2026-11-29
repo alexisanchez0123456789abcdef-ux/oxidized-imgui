@@ -261,6 +261,27 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 185): ocultar y mostrar columnas
+
+Golden `tables_column_enabled` (6 frames: la columna del medio se oculta en el frame 2 y vuelve en el 4),
+**0 lineas de diferencia**. Tres cosas que hubo que modelar, y una que sorprendio:
+
+- **`TableSetColumnEnabled` no pone el flag `Disabled`**: solo deja la peticion (`IsUserEnabledNextFrame`), y
+  por eso `TableGetColumnFlags` de la columna oculta pierde los bits de estado (`IsEnabled`/`IsVisible`) pero
+  no gana `Disabled`.
+- **El layout corre tarde**: `TableUpdateLayout` se dispara con la primera fila, asi que una peticion hecha
+  despues de `BeginTable` se aplica **en el mismo frame** (en el golden, la cabecera de ese frame ya la salta).
+  Un `TableGetColumnFlags` leido antes de esa fila todavia ve el estado viejo: el escenario imprime despues de
+  `TableHeadersRow` a proposito.
+- **La columna oculta no tiene ancho ni entra en la cadena**: se salta en las cuatro partes del reparto, su
+  `width_given` es 0, el espaciado entre columnas cuenta solo las habilitadas y la cadena
+  `NextEnabledColumn` se teje sobre ellas.
+- **`TableNextColumn` NO se salta la columna oculta**: entra en su celda y devuelve `false` (el reference pone
+  `SkipItems` para que el llamante no pinte nada). Eso es lo que hace que la celda siguiente caiga donde debe.
+  En el port eso obliga a que `TableEndCell` no mida contenido de una columna oculta.
+- **El estado sobrevive a la redeclaracion**: el port reconstruye la `Table` cada frame, asi que la peticion se
+  guarda en `Context::table_column_enabled` (por id de tabla) y se reaplica antes del layout.
+
 ### VERIFICADO (ronda 183): el arrastre de la barra de la tabla
 
 Golden `tables_scroll_drag` (13 frames: cuatro de reposo, hover sobre el agarre, pulsacion, dos arrastres,

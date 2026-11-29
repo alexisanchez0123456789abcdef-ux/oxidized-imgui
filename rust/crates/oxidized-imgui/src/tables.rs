@@ -24,6 +24,8 @@ pub mod table_flags {
     pub const NO_PAD_OUTER_X: u32 = 1 << 22;
     /// `ImGuiTableFlags_NoPadInnerX`.
     pub const NO_PAD_INNER_X: u32 = 1 << 23;
+    /// `ImGuiTableFlags_Hideable`: the user (and `TableSetColumnEnabled`) can hide a column.
+    pub const HIDEABLE: u32 = 1 << 2;
     /// `ImGuiTableFlags_Resizable`: columns can be resized, so a fixed one keeps its request
     /// instead of tracking its contents.
     pub const RESIZABLE: u32 = 1 << 0;
@@ -66,6 +68,12 @@ pub mod column_flags {
     /// `ImGuiTableColumnFlags_WidthMask_`.
     pub const WIDTH_MASK: u32 = 1 << 3 | 1 << 4;
     /// `ImGuiTableColumnFlags_DefaultSort`: the column starts as the sorting one.
+    /// `ImGuiTableColumnFlags_Disabled`: a master disable flag the table itself sets, which the
+    /// context menu cannot undo.
+    pub const DISABLED: u32 = 1 << 0;
+    /// `ImGuiTableColumnFlags_DefaultHide`: the column starts hidden.
+    pub const DEFAULT_HIDE: u32 = 1 << 1;
+    /// `ImGuiTableColumnFlags_DefaultSort`: the column is part of the starting sort.
     pub const DEFAULT_SORT: u32 = 1 << 2;
     /// `ImGuiTableColumnFlags_NoSort`.
     pub const NO_SORT: u32 = 1 << 9;
@@ -120,6 +128,10 @@ pub struct TableColumn {
     /// `column->NameOffset` resolved: the label `TableSetupColumn` was given.
     pub name: String,
     pub flags: u32,
+    /// `column->IsUserEnabledNextFrame` and `column->IsEnabled`: the caller hides a column with
+    /// `TableSetColumnEnabled` and the next layout applies it.
+    pub user_enabled_next_frame: bool,
+    pub enabled: bool,
     /// `column->WidthRequest`: what the layout will give the column.
     pub width_request: f32,
     /// `column->InitStretchWeightOrWidth`: what `TableSetupColumn` asked for, kept apart because the
@@ -244,7 +256,15 @@ impl Table {
     pub fn new(flags: u32, columns: usize, outer_rect: (Vec2, Vec2)) -> Self {
         Self {
             flags,
-            columns: vec![TableColumn::default(); columns],
+            columns: {
+                // `TableSetupColumnFlags` starts every column enabled.
+                let mut columns = vec![TableColumn::default(); columns];
+                for column in columns.iter_mut() {
+                    column.enabled = true;
+                    column.user_enabled_next_frame = true;
+                }
+                columns
+            },
             outer_rect,
             row_origin_y: outer_rect.0.y,
             current_row: -1,
@@ -296,6 +316,10 @@ impl Table {
             flags,
             width_request: width,
             init_width: width,
+            // `ImGuiTableColumnFlags_DefaultHide`: the column starts hidden, and the caller can bring
+            // it back with `TableSetColumnEnabled`.
+            user_enabled_next_frame: flags & column_flags::DEFAULT_HIDE == 0,
+            enabled: flags & column_flags::DEFAULT_HIDE == 0,
             ..TableColumn::default()
         };
         // `TableInitColumnDefaults` for the sort bits, which the reference applies when the column is
@@ -715,6 +739,12 @@ impl Table {
         // [Part 3] The width each column asks for and, for the stretch ones, its weight. A column
         // declared without a width flag follows the table's sizing policy, which is
         // `SizingFixedFit` when the flags say nothing.
+        // `TableUpdateLayout` applies the caller's `TableSetColumnEnabled` on the next layout, and a
+        // column the table disabled by flag can never be turned back on.
+        for column in self.columns.iter_mut() {
+            column.enabled =
+                column.user_enabled_next_frame && column.flags & column_flags::DISABLED == 0;
+        }
         let policy = self.flags & table_flags::SIZING_MASK;
         let min_column_width = frame_padding_x.max(1.0);
         let resizable = self.flags & table_flags::RESIZABLE != 0;
@@ -732,6 +762,11 @@ impl Table {
                 } else {
                     column_flags::WIDTH_STRETCH
                 };
+            }
+            // A disabled column takes no width and stays out of the stretch sums.
+            if !column.enabled {
+                column.width_auto = 0.0;
+                continue;
             }
             // `TableGetColumnWidthAuto` from the extents the previous frame left behind. The minimum
             // width is not applied here: on the first frame there is no measurement and the reference
@@ -752,6 +787,10 @@ impl Table {
         let mut sum_width_requests = 0.0f32;
         let mut stretch_sum_weights = 0.0f32;
         for column in self.columns.iter_mut() {
+            if !column.enabled {
+                column.width_request = 0.0;
+                continue;
+            }
             if column.flags & column_flags::WIDTH_FIXED != 0 {
                 // A fixed column that cannot be resized tracks its contents, unless it was declared
                 // with an explicit width, which it then keeps.
@@ -784,12 +823,17 @@ impl Table {
         // [Part 4] Final widths: the stretch columns share what the fixed ones leave, once the
         // spacing between columns is taken out.
         let width_avail = (self.outer_rect.1.x - self.outer_rect.0.x).max(1.0);
+        let enabled_count = self.columns.iter().filter(|column| column.enabled).count();
         let width_spacings = self.outer_padding_x * 2.0
             + (self.cell_spacing_x1 + self.cell_spacing_x2)
-                * self.columns.len().saturating_sub(1) as f32;
+                * enabled_count.saturating_sub(1) as f32;
         let width_avail_for_stretched = width_avail - width_spacings - sum_width_requests;
         let mut width_remaining = width_avail_for_stretched;
         for column in self.columns.iter_mut() {
+            if !column.enabled {
+                column.width_given = 0.0;
+                continue;
+            }
             if column.flags & column_flags::WIDTH_STRETCH != 0 {
                 let ratio = if stretch_sum_weights > 0.0 {
                     column.stretch_weight / stretch_sum_weights
@@ -812,7 +856,7 @@ impl Table {
                 if width_remaining < 1.0 {
                     break;
                 }
-                if column.flags & column_flags::WIDTH_STRETCH == 0 {
+                if !column.enabled || column.flags & column_flags::WIDTH_STRETCH == 0 {
                     continue;
                 }
                 column.width_request += 1.0;
@@ -826,15 +870,24 @@ impl Table {
         // reorder drag rewrites.
         let mut min_x = self.outer_rect.0.x + self.outer_padding_x - self.cell_spacing_x1;
         let display_order = self.display_order_to_index.clone();
-        for (order_n, column_n) in display_order.iter().enumerate() {
+        // `TableUpdateLayout` clears the status bits on every column, then walks the enabled ones.
+        for column in self.columns.iter_mut() {
+            column.flags &= !column_flags::STATUS_MASK;
+            column.next_enabled_column = -1;
+        }
+        let enabled_order: Vec<i32> = display_order
+            .iter()
+            .copied()
+            .filter(|n| self.columns[*n as usize].enabled)
+            .collect();
+        for (order_n, column_n) in enabled_order.iter().enumerate() {
             let n = *column_n as usize;
-            let next_enabled_column = display_order.get(order_n + 1).copied().unwrap_or(-1);
+            let next_enabled_column = enabled_order.get(order_n + 1).copied().unwrap_or(-1);
             let sorted = self.sort_orders.get(n).copied().unwrap_or(-1) != -1;
             let Some(column) = self.columns.get_mut(n) else {
                 continue;
             };
-            // `TableUpdateLayout` clears the status bits and marks the column it lays out.
-            column.flags &= !column_flags::STATUS_MASK;
+            // `TableUpdateLayout` marks the column it lays out.
             column.flags |= column_flags::IS_ENABLED | column_flags::IS_VISIBLE;
             if sorted {
                 column.flags |= column_flags::IS_SORTED;

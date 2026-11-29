@@ -298,6 +298,9 @@ pub struct Context {
     /// it reuses (and reloads them from its settings), so a sort applied by a click survives to the
     /// frames that draw it and only a first frame (or a click) asks the caller to sort.
     table_sort_state: std::collections::HashMap<String, crate::tables::TableSortState>,
+    /// TableSetColumnEnabled requests that outlive the frame: the port rebuilds the table every
+    /// frame, while the reference keeps the column state in the table instance it reuses.
+    table_column_enabled: std::collections::HashMap<String, Vec<bool>>,
     /// `column->DisplayOrder` plus the reorder request a drag queued (`ReorderColumn` and
     /// `ReorderColumnDstOrder`), by table identifier: the reference keeps them in the `ImGuiTable` it
     /// reuses, and the move is applied by the next `BeginTable`.
@@ -453,6 +456,7 @@ impl Default for Context {
             table_child_size: None,
             table_outer_clip: None,
             table_sort_state: std::collections::HashMap::new(),
+            table_column_enabled: std::collections::HashMap::new(),
             table_column_order: std::collections::HashMap::new(),
             header_active: None,
             table_host: None,
@@ -4167,35 +4171,44 @@ impl Context {
             return false;
         };
         self.table_lock_layout(&mut table);
+        // `TableNextColumn` moves to the next column whether or not it is enabled: the caller gets
+        // `false` and is expected not to submit into the hidden one (the reference sets SkipItems).
         let next = table.current_column + 1;
         if table.is_inside_row && next < table.columns.len() as i32 {
             if table.current_column != -1 {
                 self.table_end_cell(&mut table);
             }
+            let enabled = table.columns[next as usize].enabled;
             self.table_begin_cell(&mut table, next as usize);
-        } else {
-            // `TableNextRow()` then the first cell of it.
-            if table.is_inside_row {
-                self.table_end_row(&mut table);
-            }
-            table.row_cell_padding_y = self.style.cell_padding.y;
-            let row_bg = if table.flags & crate::tables::table_flags::ROW_BG != 0 {
-                Some(if table.row_bg_counter & 1 != 0 {
-                    self.style.table_row_bg_alt
-                } else {
-                    self.style.table_row_bg
-                })
-            } else {
-                None
-            };
-            table.begin_row(0.0, 0, row_bg);
-            if let Some(window) = self.windows.last_mut() {
-                window.cursor_max.y = table.row_pos_y1;
-            }
-            self.table_begin_cell(&mut table, 0);
+            self.table = Some(table);
+            return enabled;
         }
+        // `TableNextRow()` then the first cell of it.
+        if table.is_inside_row {
+            self.table_end_row(&mut table);
+        }
+        table.row_cell_padding_y = self.style.cell_padding.y;
+        let row_bg = if table.flags & crate::tables::table_flags::ROW_BG != 0 {
+            Some(if table.row_bg_counter & 1 != 0 {
+                self.style.table_row_bg_alt
+            } else {
+                self.style.table_row_bg
+            })
+        } else {
+            None
+        };
+        table.begin_row(0.0, 0, row_bg);
+        if let Some(window) = self.windows.last_mut() {
+            window.cursor_max.y = table.row_pos_y1;
+        }
+        let enabled = table
+            .columns
+            .first()
+            .map(|column| column.enabled)
+            .unwrap_or(false);
+        self.table_begin_cell(&mut table, 0);
         self.table = Some(table);
-        true
+        enabled
     }
 
     /// `ImGui::TableSetColumnIndex`: moves to a specific column, closing the current cell first.
@@ -4208,6 +4221,7 @@ impl Context {
             self.table = Some(table);
             return false;
         }
+        let enabled = table.columns[column].enabled;
         if table.current_column != column as i32 {
             if table.current_column != -1 {
                 self.table_end_cell(&mut table);
@@ -4215,7 +4229,7 @@ impl Context {
             self.table_begin_cell(&mut table, column);
         }
         self.table = Some(table);
-        true
+        enabled
     }
 
     /// `ImGui::TableHeadersRow`: one header row holding the declared column names.
@@ -4551,6 +4565,40 @@ impl Context {
             .unwrap_or(0)
     }
 
+    /// `ImGui::TableSetColumnEnabled`: hides or shows a column from the next layout on, which is what
+    /// the caller's own user interface (or the default context menu) uses. A negative index means the
+    /// current column; the request only lands while the table is open.
+    pub fn table_set_column_enabled(&mut self, column: i32, enabled: bool) {
+        let Some(mut table) = self.table.take() else {
+            return;
+        };
+        let column = if column < 0 {
+            table.current_column
+        } else {
+            column
+        };
+        if column >= 0 && (column as usize) < table.columns.len() {
+            let index = column as usize;
+            // Only the request changes here: `TableSetColumnEnabled` leaves the master `Disabled`
+            // flag alone, which is what keeps it out of `TableGetColumnFlags`.
+            table.columns[index].user_enabled_next_frame = enabled;
+            // The table is rebuilt every frame, so the request is kept for the next layouts.
+            if let Some(id) = self.table_id.clone() {
+                let mut states: Vec<bool> = match self.table_column_enabled.get(&id) {
+                    Some(stored) if stored.len() == table.columns.len() => stored.clone(),
+                    _ => table
+                        .columns
+                        .iter()
+                        .map(|c| c.user_enabled_next_frame)
+                        .collect(),
+                };
+                states[index] = enabled;
+                self.table_column_enabled.insert(id, states);
+            }
+        }
+        self.table = Some(table);
+    }
+
     /// `ImGui::TableGetColumnName`: the label a column was declared with. It is empty before the
     /// declaration, and `None` once the table is closed (the reference returns NULL there).
     pub fn table_get_column_name(&self, column: usize) -> Option<&str> {
@@ -4810,6 +4858,17 @@ impl Context {
         if table.layout_locked {
             return;
         }
+        // The columns are re-declared every frame, so the caller's `TableSetColumnEnabled` request is
+        // kept here and replayed before the layout, where the reference keeps it in its table instance.
+        if let Some(id) = self.table_id.as_ref() {
+            if let Some(enabled) = self.table_column_enabled.get(id) {
+                if enabled.len() == table.columns.len() {
+                    for (column, enabled) in table.columns.iter_mut().zip(enabled) {
+                        column.user_enabled_next_frame = *enabled;
+                    }
+                }
+            }
+        }
         let host_clip = self.draw_list.current_clip_rect();
         table.update_layout(
             self.style.cell_padding,
@@ -4960,8 +5019,12 @@ impl Context {
         table.end_cell(max_y);
         let column = table.current_column.max(0) as usize;
         if let Some(col) = table.columns.get_mut(column) {
-            col.content_max_x = col.content_max_x.max(max_x);
-            col.content_width = col.content_max_x - col.work_min_x;
+            // A hidden column never measured anything: its geometry is stale, so it does not feed the
+            // auto width.
+            if col.enabled {
+                col.content_max_x = col.content_max_x.max(max_x);
+                col.content_width = col.content_max_x - col.work_min_x;
+            }
         }
         let column = table.current_column.max(0) as usize;
         let tail = self.draw_list.idx_buffer.split_off(self.cell_index_start);
