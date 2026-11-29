@@ -4896,6 +4896,19 @@ impl Context {
         // an inner window. The splitter's merge then joins channels that share a clip, so for a plain
         // table the background and the fitting columns stay in one command.
         let bg_clip = self.table_outer_clip.unwrap_or(window_clip);
+        // `TableGetClipRect`: the body is clipped to the table's rectangle **less the border**, so the
+        // cells stop at the outer border instead of running one pixel into it.
+        let outer_borders = table.flags
+            & (crate::tables::table_flags::BORDERS_OUTER_H
+                | crate::tables::table_flags::BORDERS_OUTER_V)
+            != 0;
+        let border = if outer_borders { 1.0 } else { 0.0 };
+        let body_clip = [
+            window_clip[0] + border,
+            window_clip[1] + border,
+            window_clip[2] - border,
+            window_clip[3] - border,
+        ];
         let mut known_clip: Option<[f32; 4]> = None;
         // The command opened when the table began holds no geometry of its own (the cells moved
         // their indices to the channels), so the merge drops it before rebuilding the list.
@@ -4925,7 +4938,7 @@ impl Context {
                 }
                 self.draw_list.idx_buffer.extend_from_slice(&shared);
             } else {
-                self.draw_list.start_command(window_clip);
+                self.draw_list.start_command(body_clip);
                 self.draw_list.idx_buffer.extend_from_slice(&shared);
                 if let Some(cmd) = self.draw_list.cmd_buffer.last_mut() {
                     cmd.elem_count += shared.len() as u32;
