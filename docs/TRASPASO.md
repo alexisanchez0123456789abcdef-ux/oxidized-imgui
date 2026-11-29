@@ -261,6 +261,19 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 238): `ImGuiTextBuffer` e `ImGuiTextIndex`
+
+El buffer de texto acumulativo y el indice de lineas que usan la consola y el log, en
+`rust/crates/oxidized-imgui/src/text_index.rs`. Lo importante es `TextIndex::append`: solo mira los bytes
+**nuevos** (de `old_size` a `new_size`), apunta el inicio de cada linea y **no** apunta el offset de un `\n` final
+(porque no empieza linea nueva).
+
+Verificado con cinco anadidos encadenados (finales de linea dentro, al final, dos seguidos y sin final de linea)
+contra el volcado del reference en `tests/text_index.txt`, que muestra los offsets `0 4 8 14 19 24 25 29`.
+
+Detalle de Rust: `line_begin` y `line_end` devuelven un `&'a str` atado a la **base**, no a `self`, asi que llevan
+una vida explicita; sin ella el compilador ata el retorno a `&self` y no compila.
+
 ### CERRADA (ronda 237): `ImGuiTextFilter`
 
 El filtro de texto de la demo y de las tablas, en `rust/crates/oxidized-imgui/src/text_filter.rs`: `Build` parte la
