@@ -4732,3 +4732,27 @@ del bitmap** que se empaqueta — el reference hornea glifos mas grandes, o con 
 (orden de horneado y calculo del tamano), y eso es una ronda de investigacion, no un ajuste. Queda anotado con los numeros.
 
 El binario temporal de comparacion se borro; nada de esto se commitea como codigo.
+
+### CERRADA (ronda 334): el golden de imagen del propio port
+
+La alternativa honesta que la ronda anterior dejo abierta: si no se puede usar el render del reference como oraculo
+todavia, se fija el **propio** render.
+
+- `sha256.rs`: SHA-256 de verdad, **verificado contra los tres vectores publicados** (cadena vacia, `abc` y el mensaje de
+  dos bloques). Se usa el algoritmo real y no un hash barato porque los vectores con los que comprobarlo son inequivocos;
+- `tests/render_golden.rs`: renderiza **seis escenarios** de primitivas a 320x240 sobre fondo opaco y compara la **huella
+  SHA-256 de los pixeles** y el **numero de triangulos** contra `tests/render_golden.txt`, 84 bytes de texto por escenario
+  en vez de un megabyte de imagen;
+- **regenerable** con `RENDER_GOLDEN=write`, y un segundo test que impide que el fichero se quede con escenarios que ya no
+  se renderizan.
+
+**La promesa, declarada en el modulo**: estos goldens **no** dicen que el port coincida con el reference — dicen que dibuja
+hoy lo que dibujaba cuando se tomo el golden. Eso es exactamente lo que caza una regresion del rasterizador, del recorrido
+o del atlas, que son las tres piezas que los goldens de texto no pueden ver.
+
+**Verificado tras generarlos**: los seis coinciden (2e pasada), y `fmt`, `clippy -D` y la suite entera en verde.
+
+Un tropiezo: `aa_circles` esta en el volcado pero no lo sirve `scene()`, asi que el test fallaba al pedirlo; se cambio por
+`aa_polyline`.
+
+`clippy -D` y `fmt` limpios; 171 tests.

@@ -6,6 +6,8 @@
 //! Floats are printed as the hexadecimal bit pattern, never as decimal text: it makes the diff
 //! exact and immune to formatting differences between `printf` and `format!`.
 
+pub mod sha256;
+
 use oxidized_imgui::WindowFlags;
 use oxidized_imgui::{DrawList, IMGUI_VERSION, IMGUI_VERSION_NUM, Vec2};
 
