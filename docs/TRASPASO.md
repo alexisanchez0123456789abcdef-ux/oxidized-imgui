@@ -4322,3 +4322,23 @@ demasiado corta, y el offset del arreglo de glifos medido mal (es relativo al pr
 El codigo no cambio en ninguno.
 
 `clippy -D` y `fmt` limpios; 129 tests.
+
+### CERRADA (ronda 316): las metricas de la fuente (`head`, `hhea`, `hmtx`)
+
+Tercera pieza del parseo: `truetype_metrics.rs`. Tres tablas pequenas guardan lo que convierte un contorno en texto
+colocado.
+
+- `vertical_metrics` (`stbtt_GetFontVMetrics`): ascender, descender y hueco de linea desde `hhea`, con `height()` = ascender
+  menos descender;
+- `units_per_em` y `LocationFormat::from_head`: cuantas unidades hacen un em y como guarda `loca` los offsets (cero =
+  corto, cualquier otra cosa = largo);
+- `scale_for_pixel_height` y `scale_for_mapping_em_to_pixels`: las dos escalas del reference; una fuente sin altura o sin
+  em da **cero**, no infinito;
+- `horizontal_metrics` (`stbtt_GetGlyphHMetrics`): `hmtx` guarda pares completos hasta `number_of_h_metrics` y despues
+  solo el rodamiento lateral, asi que **un glifo mas alla de esa cuenta reutiliza el ultimo avance**.
+
+**Cuatro tests**: las metricas verticales salen de `hhea` y las dos escalas coinciden cuando el em mide lo mismo que la
+altura; una fuente degenerada escala a cero en vez de a infinito; el glifo dentro de la cuenta lee su par y el de mas alla
+reutiliza el avance; y el formato de `loca` se lee de `head`.
+
+`clippy -D` y `fmt` limpios; 133 tests.
