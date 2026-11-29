@@ -36,6 +36,7 @@ pub mod key_names;
 pub mod list_clipper;
 pub mod menu_columns;
 pub mod mouse_cursors;
+pub mod rect_ops;
 pub mod storage;
 pub mod style;
 pub mod style_colors;
