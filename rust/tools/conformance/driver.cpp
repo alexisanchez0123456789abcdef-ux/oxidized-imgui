@@ -2315,6 +2315,68 @@ static void DumpTablesColumnEnabled()
         }
     }
 }
+// text_wrapped: `PushTextWrapPos` makes the text break at a narrow column, and `TextWrapped` uses the
+// window's work width. Both take the wrapped size in the layout, so the cursor after them is the
+// line-height stack of every line.
+static void DumpTextWrapped()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario text_wrapped\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[8] = { 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H' };
+    for (int i = 0; i < 8; i++)
+        baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 8);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoBackground;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("S", NULL, flags);
+        ImGui::PushTextWrapPos(80.0f);
+        ImGui::Text("AAAA BBBB CCCC");
+        {
+            const ImVec2 cursor = ImGui::GetCursorPos();
+            printf("frame %d narrow cursor %08x %08x\n", frame, Bits(cursor.x), Bits(cursor.y));
+        }
+        ImGui::PopTextWrapPos();
+        ImGui::TextWrapped("AAAA BBBB CCCC DDDD EEEE FFFF GGGG HHHH");
+        {
+            const ImVec2 cursor = ImGui::GetCursorPos();
+            printf("frame %d wrapped cursor %08x %08x\n", frame, Bits(cursor.x), Bits(cursor.y));
+        }
+        ImGui::End();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -8802,6 +8864,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "tables_column_enabled") == 0)
     {
         DumpTablesColumnEnabled();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "text_wrapped") == 0)
+    {
+        DumpTextWrapped();
         ImGui::DestroyContext();
         return 0;
     }

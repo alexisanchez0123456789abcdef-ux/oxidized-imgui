@@ -2,9 +2,9 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **70.5 %**
+## Reescritura a Rust: **71.8 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 72.3 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 73.6 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
@@ -14,7 +14,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 | Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 76 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
-| Fuentes y texto | 13 | 15 % |
+| Fuentes y texto | 13 | 31 % |
 | Docking y viewports | 10 | 0 % |
 | Backends y ejemplos | 8 | 0 % |
 | Infraestructura de verificación (no es la reescritura) | 10 | 100 % |
@@ -111,6 +111,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Ocultar y mostrar columnas: TableSetColumnEnabled aplicado por el layout del frame en que se pide, la columna oculta sin ancho ni cadena de columnas, las celdas que ocupa devolviendo false (sin saltarsela), las cabeceras que la saltan y el estado que sobrevive a la redeclaracion de cada frame** — golden tables_column_enabled (6 frames: columna del medio oculta en el frame 2, devuelta en el 4; los flags pierden los bits de estado, la columna 2 ocupa su sitio y la caminata devuelve false en la celda oculta)
 - **UVs de texto con el atlas fijado por fixture** — golden text_draw con UVs + fixture text_draw.glyphs.txt
 - **Medida de texto (CalcTextSize) con tabla de avances fijada** — goldens font_metrics e item_heights (GetTextLineHeight/GetFrameHeight y sus variantes con espaciado); ademas golden font_metrics
+- **Salto de línea: CalcWordWrapPosition (espacios, puntuación y corte de palabras que no caben), TextWrapped, PushTextWrapPos/PopTextWrapPos, CalcTextSize con ancho y render por líneas** — golden text_wrapped (ventana de 300x200: un Text a 80 px de wrap y un TextWrapped al ancho de trabajo, con las posiciones del cursor tras cada uno y la lista entera)
 - **Oráculo de constantes y layouts desde el C++** — rust/tools/oracle
 - **Comparador de draw lists con golden y prueba negativa** — rust/tools/conformance + tests/golden
 - **CI que corre fmt, clippy y tests** — .github/workflows/oxidized-rust.yml

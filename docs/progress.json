@@ -131,7 +131,7 @@
         { "id": "raster", "label": "Rasterizado (port de stb_truetype)", "weight": 3, "done": false, "evidence": "" },
         { "id": "metrics", "label": "Métricas de glifos completas (offsets, kerning)", "weight": 2, "done": false, "evidence": "" },
         { "id": "text_metrics", "label": "Medida de texto (CalcTextSize) con tabla de avances fijada", "weight": 1, "done": true, "evidence": "goldens font_metrics e item_heights (GetTextLineHeight/GetFrameHeight y sus variantes con espaciado); ademas golden font_metrics" },
-        { "id": "wrap", "label": "Salto de línea y alineación", "weight": 2, "done": false, "evidence": "" },
+        { "id": "wrap", "label": "Salto de línea: CalcWordWrapPosition (espacios, puntuación y corte de palabras que no caben), TextWrapped, PushTextWrapPos/PopTextWrapPos, CalcTextSize con ancho y render por líneas", "weight": 2, "done": true, "evidence": "golden text_wrapped (ventana de 300x200: un Text a 80 px de wrap y un TextWrapped al ancho de trabajo, con las posiciones del cursor tras cada uno y la lista entera)" },
         { "id": "ime", "label": "Edición de texto e IME", "weight": 1, "done": false, "evidence": "" }
       ]
     },

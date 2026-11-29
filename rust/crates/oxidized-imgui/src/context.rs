@@ -216,6 +216,9 @@ pub struct Window {
     cursor_max: Vec2,
     line_start_x: f32,
     line_height: f32,
+    /// `window->DC.TextWrapPos` and its stack: text wraps inside this window while it is not -1.
+    pub text_wrap_pos: f32,
+    pub text_wrap_pos_stack: Vec<f32>,
     last_min: Vec2,
     last_max: Vec2,
     has_item: bool,
@@ -1654,6 +1657,8 @@ impl Context {
             cursor_max: content_origin,
             line_start_x: content_origin.x,
             line_height: 0.0,
+            text_wrap_pos: -1.0,
+            text_wrap_pos_stack: Vec::new(),
             last_min: Vec2::default(),
             last_max: Vec2::default(),
             has_item: false,
@@ -2082,6 +2087,8 @@ impl Context {
             cursor_max: content_origin,
             line_start_x: content_origin.x,
             line_height: 0.0,
+            text_wrap_pos: -1.0,
+            text_wrap_pos_stack: Vec::new(),
             last_min: Vec2::default(),
             last_max: Vec2::default(),
             has_item: false,
@@ -2246,6 +2253,8 @@ impl Context {
             cursor_max: content_origin,
             line_start_x: content_origin.x,
             line_height: 0.0,
+            text_wrap_pos: -1.0,
+            text_wrap_pos_stack: Vec::new(),
             last_min: Vec2::default(),
             last_max: Vec2::default(),
             has_item: false,
@@ -5811,6 +5820,45 @@ impl Context {
     /// The body shared by every text widget: paint at the cursor with a packed colour, then take the
     /// text's size in the layout.
     fn text_with_colour(&mut self, text: &str, colour: u32) {
+        // `TextEx`: a window with a wrap position set renders the text wrapped and takes its wrapped
+        // size in the layout.
+        let wrap_pos = self.window().text_wrap_pos;
+        if wrap_pos >= 0.0 {
+            let font = self.font.clone();
+            let pos = self.window().cursor;
+            let clip = self.window().clip_rect;
+            let wrap_width = self.calc_wrap_width_for_pos(pos, wrap_pos);
+            let size = font.calc_text_size_wrapped(text, font.size, wrap_width);
+            // `RenderTextWrapped`: one line at a time, starting each line where the wrap put it.
+            let mut y = pos.y;
+            let mut s = 0usize;
+            while s < text.len() {
+                let eol = if wrap_width > 0.0 {
+                    s + font.calc_word_wrap_position(&text[s..], wrap_width)
+                } else {
+                    text.len()
+                };
+                let line = &text[s..eol];
+                if !line.is_empty() {
+                    self.draw_list.add_text_in(
+                        &font,
+                        font.size,
+                        Vec2 { x: pos.x, y },
+                        colour,
+                        line,
+                        clip,
+                        None,
+                    );
+                }
+                if eol >= text.len() {
+                    break;
+                }
+                s = crate::font::Font::word_wrap_next_line_start(text, eol);
+                y += font.size;
+            }
+            self.dummy(size);
+            return;
+        }
         let font = self.font.clone();
         let pos = self.window().cursor;
         let clip = self.window().clip_rect;
@@ -5818,6 +5866,53 @@ impl Context {
         self.draw_list
             .add_text_in(&font, font.size, pos, colour, text, clip, None);
         self.dummy(size);
+    }
+
+    /// `CalcWrapWidthForPos`: the width a wrap position leaves from `pos`. A position of zero means
+    /// the window's work rectangle, and a positive one is in window coordinates.
+    fn calc_wrap_width_for_pos(&self, pos: Vec2, wrap_pos_x: f32) -> f32 {
+        if wrap_pos_x < 0.0 {
+            return 0.0;
+        }
+        let mut wrap = wrap_pos_x;
+        if wrap == 0.0 {
+            wrap = self.work_rect_max_x();
+        } else if wrap > 0.0 {
+            let window = self.window();
+            wrap += window.pos.x - window.scroll.x;
+        }
+        (wrap - pos.x).max(1.0)
+    }
+
+    /// `ImGui::PushTextWrapPos`: the wrap position of the current window, restored by the pop.
+    pub fn push_text_wrap_pos(&mut self, wrap_local_pos_x: Option<f32>) {
+        let pos = wrap_local_pos_x.unwrap_or(0.0);
+        if let Some(window) = self.windows.last_mut() {
+            window.text_wrap_pos_stack.push(window.text_wrap_pos);
+            window.text_wrap_pos = pos;
+        }
+    }
+
+    /// `ImGui::PopTextWrapPos`.
+    pub fn pop_text_wrap_pos(&mut self) {
+        if let Some(window) = self.windows.last_mut() {
+            if let Some(previous) = window.text_wrap_pos_stack.pop() {
+                window.text_wrap_pos = previous;
+            }
+        }
+    }
+
+    /// `ImGui::TextWrapped`: a text that wraps at the window's work width unless a position is
+    /// already pushed, which the reference keeps.
+    pub fn text_wrapped(&mut self, text: &str) {
+        let need_backup = self.window().text_wrap_pos < 0.0;
+        if need_backup {
+            self.push_text_wrap_pos(None);
+        }
+        self.text(text);
+        if need_backup {
+            self.pop_text_wrap_pos();
+        }
     }
 
     /// `ImGui::Separator`: in a vertical layout, a line of `Style::SeparatorSize` pixels across the
