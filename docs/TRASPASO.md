@@ -3173,3 +3173,39 @@ cambia, es la restauracion.
 
 Metodo que si funciono: este test de Rust reproducjo el fallo del driver en segundos y sin compilar C++. Para la proxima
 sonda, ese es el camino corto.
+
+### CERRADA (ronda 269): el ancho declarado ya no se pierde, y eran dos defectos
+
+La impresion prometida resolvio el caso en una llamada:
+
+```
+after setup    Some((60.0, 60.0, 65552))     <- init_width, width_request, flags de columna
+after headers  Some((60.0, 4.0,    4.0))      <- !width_request se cae a 4 (el contenido de "A")
+```
+
+`init_width` **si** llegaba bien (60); lo que se caia era `width_request`, y con ello `width_given`. El
+culpable era mi propio codigo de la ronda 265:
+
+```rust
+if column.auto_fit_queue > 1 || auto_fit_single == column_n as i32 {
+    column.width_request = column.width_auto.max(min_column_width);
+}
+```
+
+`auto_fit_single_column` es un **indice de columna**, y su valor por defecto derivado (`0`) significa "la columna
+0". O sea: la columna 0 **siempre** creia que se le habia pedido reajuste, tomaba el ancho de su contenido y por eso
+medía 4 y 7 en vez de 60 — mientras la columna 1, que no es el indice 0, respetaba sus 80. Esa asimetria era la pista
+que la ronda 267 tenia delante y no supe leer.
+
+Dos arreglos, los dos fieles al reference:
+
+1. `Table::new` inicializa `auto_fit_single_column = -1` ("ninguna"), y la comparacion exige `>= 0`.
+2. `table_setup_column` **preserva** `auto_fit_queue` y `cannot_skip_items_queue` al re-declarar la columna: el
+   reference los guarda en la instancia de tabla que sobrevive al frame.
+
+El arreglo 2 salio a la luz porque el test de la ronda 264 (`the_auto_fit_queue_widens_the_column`) **pasaba por el
+bug**: la columna 0 se reajustaba sola cada frame. Ahora ese test lee el ancho en el frame en que se hace la peticion,
+que es cuando el port la aplica.
+
+Verificado con `a_fixed_column_keeps_its_declared_width` (60 y 80 sobreviven con etiqueta ancha) y con la suite
+entera: 67 en la lib + 10 ficheros + 3 + 2.
