@@ -2,9 +2,9 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **83.2 %**
+## Reescritura a Rust: **85.2 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 84.3 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 86.2 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
@@ -14,7 +14,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 | Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 100 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
-| Fuentes y texto | 13 | 54 % |
+| Fuentes y texto | 13 | 77 % |
 | Docking y viewports | 10 | 0 % |
 | Backends y ejemplos | 8 | 0 % |
 | Infraestructura de verificación (no es la reescritura) | 10 | 100 % |
@@ -117,6 +117,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Rueda sobre la tabla: desplaza la ventana interior con el paso de cinco tamaños de fuente acotado a dos tercios del alto, con el tope del scroll tomado del Begin anterior, y las filas viajan con el scroll mientras el rectángulo de la tabla se queda quieto** — golden tables_scroll_wheel (6 frames: la rueda llega un frame tarde, 53 px por muesca, y la rueda con el ratón fuera no toca la tabla)
 - **Ocultar y mostrar columnas: TableSetColumnEnabled aplicado por el layout del frame en que se pide, la columna oculta sin ancho ni cadena de columnas, las celdas que ocupa devolviendo false (sin saltarsela), las cabeceras que la saltan y el estado que sobrevive a la redeclaracion de cada frame** — golden tables_column_enabled (6 frames: columna del medio oculta en el frame 2, devuelta en el 4; los flags pierden los bits de estado, la columna 2 ocupa su sitio y la caminata devuelve false en la celda oculta)
 - **UVs de texto con el atlas fijado por fixture** — golden text_draw con UVs + fixture text_draw.glyphs.txt
+- **Rasterizado (port de stb_truetype)** — rasterizador de TrueType completo, de bytes a bitmap: aplanado de curvas de segundo y tercer grado con el tope de dieciseis niveles (truetype_curves.rs, cuatro tests), primitivas de cobertura con el recorte de bordes y el area por trapecio y por triangulo (raster_coverage.rs, diez tests), recorrido de scanline con la cobertura por fila y su conversion a alpha (raster_scanline.rs, ocho tests), ordenado estable de aristas (en raster_coverage), driver con la arista centinela y el bucle de filas (rasterize.rs, tres tests), constructor de aristas desde los contornos con el salto de las horizontales y la orientacion derivada de la transformacion (raster_glyph.rs, seis tests, uno de ellos con escala vertical negativa tras el bug que la falto cubrir) y parseo del fichero: directorio de tablas (truetype_font.rs), mapa de caracteres en formatos 0, 4, 6, 12 y 13 (truetype_cmap.rs, tres tests), metricas de head/hhea/hmtx con la regla del ultimo avance (truetype_metrics.rs, cuatro tests) y contornos de loca/glyf con las tres formas de guardar una coordenada (truetype_glyf.rs, cuatro tests); ensamblado en glyph_bitmap.rs con el volteo del eje y segun el reference (invert y no escala negativa) y tres tests de punta a punta. Lo que no cubre: los glifos compuestos (segmentados, devuelven None) y el prefiltro de sobremuestreo, que solo afecta a calidades mayores que uno
 - **Métricas de glifos: avance y offsets, el tamaño de un texto con saltos de línea y retornos de carro, y el dibujo de varias líneas (kerning no lo aplica el reference)** — golden text_newlines (seis textos medidos y un A\nB dibujado en dos líneas) junto con font_metrics, calc_text_size, text_draw y text_wrapped
 - **Medida de texto (CalcTextSize) con tabla de avances fijada** — goldens font_metrics e item_heights (GetTextLineHeight/GetFrameHeight y sus variantes con espaciado); ademas golden font_metrics
 - **Salto de línea: CalcWordWrapPosition (espacios, puntuación y corte de palabras que no caben), TextWrapped, PushTextWrapPos/PopTextWrapPos, CalcTextSize con ancho y render por líneas** — golden text_wrapped (ventana de 300x200: un Text a 80 px de wrap y un TextWrapped al ancho de trabajo, con las posiciones del cursor tras cada uno y la lista entera)

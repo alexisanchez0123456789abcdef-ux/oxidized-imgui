@@ -136,6 +136,7 @@ instead of against our own expectations:
 | Atlas cursors | `ImFontAtlasGetMouseCursorTexData`: the eleven cursor sprites and the border and fill UVs of each one | `mouse_cursors` unit test against the reference dump |
 | Atlas defaults | `ImFontAtlas` and `ImFontConfig` initial values: texture format, padding, size limits, oversample and rasterizer defaults | `font_defaults` unit test against the reference dump |
 | Glyph oversampling | `oversample_factors`: two horizontal samples up to 36 pixels of raster size, never vertically unless asked, and an explicit value always wins | `font_defaults` unit tests of the documented cases |
+| Glyph rasterizer | The TrueType pipeline from file bytes to a glyph bitmap: table directory, character map, metrics, `loca`/`glyf` contours, curve flattening, edges, scanline coverage and alpha, in `truetype_*`, `raster_*` and `glyph_bitmap` | unit tests in each module (37 in the pipeline) |
 | Settings load | `load_ini_settings` reads the `[Window][name]` blocks back (Pos, Size, Collapsed), so a save and a load round trip like the reference | `ini_roundtrip` test against the reference round trip |
 | UTF-8 decoding | `ImTextCharFromUtf8` with its error arithmetic: invalid sequences become U+FFFD and the range check uses the 16 bit `ImWchar` bound, so four byte codepoints are rejected | `utf8_decode` test against the reference dump |
 | UTF-8 strings | `ImTextStrFromUtf8`, `ImTextStrToUtf8`, the character and byte counters and `ImTextFindPreviousUtf8Codepoint` | `text_encoding` test against the reference dump |

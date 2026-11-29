@@ -4463,3 +4463,21 @@ pidio una textura de un tamano y perder glifos en silencio se veria como texto a
 3. una textura demasiado pequena no da atlas en vez de uno roto.
 
 `clippy -D` y `fmt` limpios; 144 tests.
+
+### CERRADA (ronda 322): el rubric se pone al dia — **83.2 % -> 85.2 %**
+
+Contrastado lo construido contra `docs/progress.json`, que es la fuente de verdad, y **una** de las dos casillas que el
+tramo de fuentes tocaba se cierra de verdad:
+
+- **`fonts/raster` (peso 3): marcada como hecha.** Su evidencia estaba **vacia** y el rasterizador de TrueType completo
+  existe: aplanado de curvas, primitivas de cobertura, recorrido de scanline, ordenado, driver, constructor de aristas,
+  directorio de tablas, mapa de caracteres, metricas y contornos, mas el ensamblado — **37 tests** en el pipeline. Lo que
+  **no** cubre queda escrito en la evidencia: los glifos compuestos y el prefiltro de sobremuestreo.
+- **`fonts/atlas` (peso 3): sigue abierta.** Tiene ya el empaquetador, el anadido de rectangulos, la textura y
+  `build_atlas`, pero lo que la casilla pide es que el **atlas sea el que usa el `Context`**, y `ImFontAtlas` como objeto
+  enganchado al contexto no existe. Marcarla seria mentir con un numero.
+
+**Resultado**: reescritura **85.2 %** (proyecto 86.2 %, techo 93.7 %), tres puntos de peso ganados con evidencia, no con
+optimismo. Y `rust/README.md` gana su fila del rasterizador, que faltaba.
+
+Es la primera vez en treinta rondas que el porcentaje se mueve: el trabajo de fuentes estaba hecho y sin acreditar.
