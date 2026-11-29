@@ -3307,3 +3307,27 @@ Unidad siguiente, con nombre: **memoria de anchos por id de tabla** (como `table
 `table_setup_column` al restaurar `width_request`, y con `TableSetColumnWidth` volviendo a entrar despues.
 
 Se revirtio todo (setter, test y el cambio de `table_setup_column`); arbol limpio.
+
+### MEDIDO (ronda 274): la memoria de anchos no llega a aplicarse
+
+Intento de la unidad: `table_width_memory` por id de tabla (restaurada en `begin_table`, guardada en `end_table`),
+`table_setup_column` respetando el ancho restaurado, y `TableSetColumnWidth` reapareciendo encima. El test sigue viendo
+**60** en el segundo frame, pero el sondeo interno dice otra cosa en el primero:
+
+```
+after setter  Some(100.0)     <- el setter escribe 100
+after headers Some((100.0, 100.0))   <- el layout lo respeta y da 100 de ancho
+```
+
+O sea: **el setter y el reparto funcionan**; lo que no funciona es el puente entre frames. Dos errores de metodo que
+consumieron la ronda:
+
+1. Dos `Replace` sobre anclas que **no** coincidian informaron "exito" en mi cabeza pero no tocaron el fichero: durante
+   media ronda `table_width_memory` estaba **declarada y jamas usada** (lo delato un `grep`: solo dos apariciones, la
+   declaracion y el `Vec::new()`). Hay que **verificar cada parche con un grep** antes de seguir.
+2. Con el presupuesto gastado en eso, no quedaron llamadas para depurar por que la restauracion no llega: el test tenia
+   los `println` puestos y ya no se leyeron.
+
+Todo revertido; arbol limpio. La proxima ronda empieza comprobando **con un grep** que `table_width_memory` aparece en
+cuatro sitios (campo, init, restauracion, guardado) antes de escribir el test, y con las trazas puestas desde el primer
+minuto.
