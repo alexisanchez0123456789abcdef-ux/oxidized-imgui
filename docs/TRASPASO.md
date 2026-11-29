@@ -6072,3 +6072,25 @@ volcaba `rect hov act v ret cursor`, es decir **solo la interaccion**, asi que e
 **La leccion, que ya van dos veces**: un golden puede cubrir **la mitad** de un widget y parecer que lo cubre entero. `checkbox`
 tenia golden de nada; `slider_float` tenia golden **solo de la interaccion**. Antes de dar un widget por verificado, mirar **que
 parte** de su comportamiento compara el golden.
+
+### NADA NUEVO (ronda 389): la auditoria vale, `button_draw` **ya existia**
+
+La **auditoria si es un hallazgo**: de **173 goldens, 24 no contienen `vtx_count`**, es decir no comparan dibujo. Casi todos son
+de comportamiento por diseno (`window_layout`, `item_heights`, `io_*`, `calc_text_size`, `ini_save`, `style_defaults`), y los dos
+sospechosos eran `slider_basic` —ya cubierto por `slider_draw`— y `button`.
+
+**Pero `button_draw` ya existia en master**, con su golden. Lo que hice esta ronda fue recrearlo: las guardas `if (-not
+contains ...)` saltaron el registro **en silencio**, el golden se sobrescribio con contenido identico y el `diff: 0` midio otra
+vez un escenario **contra si mismo**. Es **exactamente** el mismo error de la ronda 196, y por eso mismo lo reconoci.
+
+**La herramienta queda, y es lo unico que cambia**:
+
+```powershell
+# que escenarios comparan DIBUJO y cuales solo comportamiento
+Get-ChildItem tests\golden\*.txt | Where-Object { (Get-Content $_.FullName -Raw) -notmatch 'vtx_count' }
+```
+
+**Y la leccion, ahora con dos casos**: las guardas que evitan duplicar codigo **tambien ocultan** que la unidad ya estaba hecha.
+Cuando una guarda salta, hay que **comprobarlo** (`git log -S`), no suponer.
+
+`report.ps1 -Check` en verde; 199 tests; 173 goldens.
