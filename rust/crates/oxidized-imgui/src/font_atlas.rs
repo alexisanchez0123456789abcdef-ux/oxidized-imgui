@@ -120,6 +120,12 @@ mod tests {
     /// The same two-glyph font the glyph bitmap tests use: an empty glyph zero and a square at one,
     /// mapped from `A`.
     fn square_font() -> Vec<u8> {
+        font_with('A', 10, 0, 10)
+    }
+
+    /// A font of the same shape whose character map, vertical metrics and advance are given, so a test
+    /// can build one that reproduces the reference's numbers.
+    fn font_with(codepoint: char, ascent: i16, descent: i16, advance: i16) -> Vec<u8> {
         let tables: [&[u8; 4]; 8] = [
             b"head", b"hhea", b"hmtx", b"maxp", b"cmap", b"loca", b"glyf", b"name",
         ];
@@ -144,10 +150,10 @@ mod tests {
         );
         data[head + 18..head + 20].copy_from_slice(&10u16.to_be_bytes());
         data[head + 50..head + 52].copy_from_slice(&0u16.to_be_bytes());
-        data[hhea + 4..hhea + 6].copy_from_slice(&10i16.to_be_bytes());
-        data[hhea + 6..hhea + 8].copy_from_slice(&0i16.to_be_bytes());
+        data[hhea + 4..hhea + 6].copy_from_slice(&ascent.to_be_bytes());
+        data[hhea + 6..hhea + 8].copy_from_slice(&descent.to_be_bytes());
         data[hhea + 34..hhea + 36].copy_from_slice(&1u16.to_be_bytes());
-        data[hmtx..hmtx + 2].copy_from_slice(&10i16.to_be_bytes());
+        data[hmtx..hmtx + 2].copy_from_slice(&advance.to_be_bytes());
         data[maxp + 4..maxp + 6].copy_from_slice(&2u16.to_be_bytes());
         data[cmap + 2..cmap + 4].copy_from_slice(&1u16.to_be_bytes());
         data[cmap + 4..cmap + 6].copy_from_slice(&3u16.to_be_bytes());
@@ -156,7 +162,7 @@ mod tests {
         let sub = cmap + 12;
         data[sub..sub + 2].copy_from_slice(&6u16.to_be_bytes());
         data[sub + 2..sub + 4].copy_from_slice(&12u16.to_be_bytes());
-        data[sub + 6..sub + 8].copy_from_slice(&('A' as u16).to_be_bytes());
+        data[sub + 6..sub + 8].copy_from_slice(&(codepoint as u16).to_be_bytes());
         data[sub + 8..sub + 10].copy_from_slice(&1u16.to_be_bytes());
         data[sub + 10..sub + 12].copy_from_slice(&1u16.to_be_bytes());
         data[loca..loca + 2].copy_from_slice(&0u16.to_be_bytes());
@@ -255,5 +261,33 @@ mod tests {
         assert!((built.advance_of('A', 10.0) - 10.0).abs() < 1e-6);
         assert!((built.advance_of('A', 20.0) - 20.0).abs() < 1e-6);
         assert!((built.advance_of('Z', 10.0) - 10.0).abs() < 1e-6);
+    }
+
+    /// The atlas path and the pinned table agree on the same number.
+    ///
+    /// The pinned table in `font` was transcribed from the reference's own output, with `H` advancing
+    /// seven pixels at size thirteen. This builds a font whose metrics make that same seven come out of
+    /// the atlas arithmetic — ascender thirteen, descender zero, so the scale at thirteen pixels is one,
+    /// and an advance of seven units — and checks both paths say the same thing. If they did, replacing
+    /// one with the other would not move a pixel; that is the property the swap needs and this is the
+    /// cheapest place to establish it.
+    #[test]
+    fn the_atlas_agrees_with_the_pinned_table() {
+        let font = font_with('H', 13, 0, 7);
+        let atlas = build_atlas(&font, &['H' as u32], 13.0, 32, 32, 1).expect("an atlas");
+        let from_atlas = crate::font::Font::from_atlas(&atlas, 13.0, 0.0);
+        let pinned = crate::font::Font::reference_default();
+        let atlas_advance = from_atlas.advance_of('H', 13.0);
+        let pinned_advance = pinned.advance_of('H', 13.0);
+        assert!(
+            (atlas_advance - pinned_advance).abs() < 1e-6,
+            "the two paths must agree on H at 13 px: atlas {atlas_advance}, pinned {pinned_advance}"
+        );
+        assert!((atlas_advance - 7.0).abs() < 1e-6, "{atlas_advance}");
+        // And they keep agreeing at another size, which is where a scaling disagreement would show.
+        assert!(
+            (from_atlas.advance_of('H', 26.0) - pinned.advance_of('H', 26.0)).abs() < 1e-6,
+            "and at twice the size"
+        );
     }
 }
