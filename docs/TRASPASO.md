@@ -3916,3 +3916,26 @@ ahi si el huesped esta vacio, y **saltar** el intercambio de L2407 en ese caso.
 **Leccion de esta ronda, y es la cuarta del mismo tipo**: verificar que el codigo que se parchea **se ejecuta**. Una
 impresion de una linea en la funcion lo habria dicho en la ronda 298; las goldens verdes no lo dicen, porque un cambio
 inerte no rompe nada.
+
+### CERRADA (ronda 300): el congelado pasa a UNA lista, y scroll_bar sigue con dos
+
+Aplicada la regla en el sitio correcto, `begin_table_child`:
+
+- `host_is_empty` **antes** de la barra;
+- si el huesped esta vacio, el hijo toma la lista **antes** de dibujar sus decoraciones;
+- el intercambio de despues queda **saltado** en ese caso.
+
+Medido en los dos oraculos:
+
+| escenario | antes | ahora | reference |
+| --- | --- | --- | --- |
+| `tables_freeze` (huesped sin pintar) | **2** listas en los frames con rueda | **1** lista en los tres frames | 1 |
+| `tables_scroll_bar` (huesped con fondo y borde) | 2 listas | **2** listas | 2 |
+
+Las **162 goldens siguen verdes**, `fmt` y `clippy -D warnings` limpios.
+
+Queda en el codigo la guarda inerte que puse en `begin_child` en la ronda 298 (dos bloques con `host_is_empty` que no
+se ejecutan nunca en estos escenarios). Es inocua pero es ruido; se retira en cuanto se toque esa funcion.
+
+**Estado del congelado**: la lista es una, con el nombre correcto. Falta **un comando y cuatro vertices** — la banda que se
+pinta sobre el cuerpo desplazado.
