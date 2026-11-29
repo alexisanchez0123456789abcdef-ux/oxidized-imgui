@@ -3331,3 +3331,27 @@ consumieron la ronda:
 Todo revertido; arbol limpio. La proxima ronda empieza comprobando **con un grep** que `table_width_memory` aparece en
 cuatro sitios (campo, init, restauracion, guardado) antes de escribir el test, y con las trazas puestas desde el primer
 minuto.
+
+### CERRADA (ronda 275): el ancho del arrastre sobrevive al frame
+
+El puente que fallaba, y la causa real de que fallara dos rondas seguidas: **los `Replace` multilinea de PowerShell
+nunca coincidian** (el fichero esta en CRLF y mis cadenas en LF), asi que los bloques "anadidos" no se escribian. Esta vez
+se verifico con grep **antes** de compilar — y a la primera aparecio que solo habia dos apariciones de
+`table_width_memory` en vez de las cuatro esperadas.
+
+Con los bloques puestos de verdad:
+
+- `table_width_memory: Vec<(u32, Vec<f32>)>` por id de tabla.
+- `begin_table` **restaura** los anchos (junto a la memoria del menu contextual).
+- `end_table` los **guarda**.
+- `table_setup_column` respeta el ancho restaurado (`width_request` distinto de cero) en vez de sobrescribirlo con el
+  declarado.
+- `table_set_column_width` escrito encima: el camino preferido de columna fija.
+
+Verificado con `a_resized_column_keeps_its_width_next_frame`: el ancho de 100 escrito en el frame 0 **sigue siendo 100**
+en el frame 1, y la columna vecina conserva sus 80.
+
+La suite entera sigue verde: 69 en la lib + 10 ficheros + 3 + 2.
+
+**Leccion de metodo, la mas importante de todas**: cuando un parche "se aplica" pero el grep dice que no, el parche no se
+aplico. Verificar con grep **despues** de cada edicion, siempre.

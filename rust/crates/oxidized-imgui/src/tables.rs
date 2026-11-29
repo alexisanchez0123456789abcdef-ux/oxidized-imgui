@@ -352,7 +352,11 @@ impl Table {
         self.columns[index] = TableColumn {
             name: label.to_string(),
             flags,
-            width_request: width,
+            width_request: if self.columns[index].width_request != 0.0 {
+                self.columns[index].width_request
+            } else {
+                width
+            },
             init_width: width,
             auto_fit_queue: kept.0,
             cannot_skip_items_queue: kept.1,
