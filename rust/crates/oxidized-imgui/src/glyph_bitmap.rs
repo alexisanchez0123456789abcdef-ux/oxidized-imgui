@@ -201,10 +201,7 @@ mod tests {
         let font = square_font();
         let glyph = glyph_bitmap(&font, 0, 'A' as u32, 10.0).expect("a glyph");
         assert_eq!((glyph.width, glyph.height), (10, 10), "{glyph:?}");
-        assert!(
-            glyph.pixels.contains(&255),
-            "the square covers some pixels"
-        );
+        assert!(glyph.pixels.contains(&255), "the square covers some pixels");
         // The square fills its box, so the middle is opaque and no pixel is left empty.
         assert_eq!(glyph.pixels[5 * glyph.width + 5], 255);
     }
