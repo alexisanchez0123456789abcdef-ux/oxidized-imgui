@@ -225,6 +225,15 @@ pub struct Table {
     pub context_popup_open: bool,
     /// `table->ContextPopupColumn`: the column the context menu was opened for, `-1` for the whole table.
     pub context_popup_column: i32,
+    /// `table->FreezeColumnsRequest` / `FreezeColumnsCount`: the columns asked to stay put and the ones
+    /// that actually do, which stays zero until the inner window is scrolled.
+    pub freeze_columns_request: i32,
+    pub freeze_columns_count: i32,
+    /// `table->FreezeRowsRequest` / `FreezeRowsCount`, same rule as the columns.
+    pub freeze_rows_request: i32,
+    pub freeze_rows_count: i32,
+    /// `table->IsUnfrozenRows`: set before the layout so the clipper can benefit from it.
+    pub is_unfrozen_rows: bool,
     /// `table->SortSpecs.Specs`: the columns the caller should sort by, with their direction.
     pub sort_specs: Vec<(usize, i32)>,
     /// `table->IsSortSpecsDirty`: set when the specs changed and cleared when they are handed out.
