@@ -2696,3 +2696,24 @@ printf(... list->CmdBuffer ...);     // antes de EndFrame
 
 Con eso la comparacion es directa: `CmdBuffer` (clip, `ElemCount`, `IdxOffset`), `IdxBuffer.Size` y
 `VtxBuffer.Size`. El port necesita ademas exponer esos tres contadores, que ya tiene.
+
+### CERRADA (ronda 247): `ImDrawListSplitter`, con sonda dentro de un frame
+
+Cerrado el eslabon que la ronda 244 nombro: `rust/crates/oxidized-imgui/src/draw_list_splitter.rs` con `Split`,
+`SetCurrentChannel`, `Merge` (fusion de comandos por cabecera, renumeracion de `IdxOffset`, recorte del comando vacio
+final) y `Clear`.
+
+- En `DrawList` se anaden las dos piezas que faltaban: `cmd_header()` (clip en efecto, textura del **ultimo comando**
+  porque la lista del port no tiene campo propio, `vtx_offset` 0) y `add_draw_cmd()`.
+- Sonda: `rust/tools/ranges/splitter_probe.cpp`, **dentro de un frame** con `GetWindowDrawList()`, y con los tres
+  buffers vaciados a mano para empezar desde el mismo punto que el port (`CmdBuffer`, `IdxBuffer` y `VtxBuffer` a
+  cero, cabecera fijada, `AddDrawCmd`). Compara cinco instantaneas — `split`, canal 2, canal 1, canal 0 y `merged` —
+  con `CmdBuffer` (clip, `ElemCount`, `IdxOffset`), `IdxBuffer.Size` y `VtxBuffer.Size`.
+
+El golden (`tests/draw_splitter.txt`) acaba en `merged cmds 1 idx 24 vtx 16 [0,0,400,300 e24 o0]`: los cuatro
+rectangulos de tres canales quedan **fundidos en un solo comando**, que es exactamente lo que el splitter debe hacer y
+lo que el port reproduce.
+
+Tres tropiezos resueltos en la misma ronda, todos de andamiaje de la sonda: el atlas de fuentes hay que construirlo
+antes (`Fonts->Build()`) o el assert de `TexIsBuilt` aborta; la lista no se puede construir suelta; y el port arranca
+con un comando ya creado, asi que no hay que anadir otro.

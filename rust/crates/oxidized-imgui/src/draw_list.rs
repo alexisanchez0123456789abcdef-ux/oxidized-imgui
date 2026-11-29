@@ -241,6 +241,27 @@ impl DrawList {
 
     /// `ImDrawList::AddDrawCmd` with an explicit clip: opens a command for the indices that follow,
     /// which is how the draw splitter hands each table column its own command.
+    /// The header a new command would carry (`ImDrawList::_CmdHeader`): the clip in effect, the texture of
+    /// the last command and the vertex offset.
+    pub fn cmd_header(&self) -> ([f32; 4], TexRef, u32) {
+        let tex = self
+            .cmd_buffer
+            .last()
+            .map(|cmd| cmd.tex_ref)
+            .unwrap_or_default();
+        (self.current_clip, tex, 0)
+    }
+
+    /// `ImDrawList::AddDrawCmd`: opens a command with the current header.
+    pub fn add_draw_cmd(&mut self) {
+        let (clip, tex, vtx) = self.cmd_header();
+        self.start_command(clip);
+        if let Some(cmd) = self.cmd_buffer.last_mut() {
+            cmd.tex_ref = tex;
+            cmd.vtx_offset = vtx;
+        }
+    }
+
     pub fn start_command(&mut self, clip: [f32; 4]) {
         let cmd = DrawCmd {
             clip_rect: clip,

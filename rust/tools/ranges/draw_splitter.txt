@@ -1,0 +1,5 @@
+split cmds 1 idx 0 vtx 0 [0,0,400,300 e0 o0]
+channel2 cmds 1 idx 0 vtx 4 [0,0,400,300 e0 o0]
+channel1 cmds 1 idx 0 vtx 8 [0,0,400,300 e0 o0]
+channel0 cmds 1 idx 12 vtx 16 [0,0,400,300 e12 o0]
+merged cmds 1 idx 24 vtx 16 [0,0,400,300 e24 o0]
