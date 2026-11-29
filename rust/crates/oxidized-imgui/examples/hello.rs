@@ -38,9 +38,9 @@ fn main() -> std::process::ExitCode {
             return std::process::ExitCode::from(2);
         }
     };
-    let text = "Hello";
-    let codepoints: Vec<u32> = text.chars().map(u32::from).collect();
-    let Some(atlas) = build_atlas(&ttf, &codepoints, FONT_SIZE, 256, 256, 1) else {
+    // The whole printable range: the labels below are free to say what they like.
+    let codepoints: Vec<u32> = (32u32..127).collect();
+    let Some(atlas) = build_atlas(&ttf, &codepoints, FONT_SIZE, 512, 512, 1) else {
         eprintln!("the atlas build produced nothing");
         return std::process::ExitCode::from(2);
     };
@@ -62,11 +62,11 @@ fn main() -> std::process::ExitCode {
             Some(Vec2 { x: 320.0, y: 220.0 }),
             true,
         );
-        ctx.text("Hello");
-        ctx.checkbox("##off", &mut false);
-        ctx.checkbox("##on", &mut true);
-        ctx.radio_button("##r1", false);
-        ctx.radio_button("##r2", true);
+        ctx.text("Hello from Rust");
+        ctx.checkbox("Off", &mut false);
+        ctx.checkbox("On", &mut true);
+        ctx.radio_button("One", false);
+        ctx.radio_button("Two", true);
         ctx.progress_bar(0.6, None, None);
         // A table: borders and alternating row backgrounds, cells left empty so no font is needed.
         if ctx.begin_table(
@@ -79,14 +79,14 @@ fn main() -> std::process::ExitCode {
             ctx.table_setup_column("b", 0, 0.0);
             ctx.table_next_row();
             ctx.table_next_column();
-            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.text("A");
             ctx.table_next_column();
-            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.text("A");
             ctx.table_next_row();
             ctx.table_next_column();
-            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.text("A");
             ctx.table_next_column();
-            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.text("A");
             ctx.end_table();
         }
         // A plot: the polyline every segment of, which is where the anti-aliased line table shows.

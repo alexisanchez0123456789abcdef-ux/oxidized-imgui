@@ -5973,3 +5973,19 @@ textura con `Image::from_atlas_coverage`, crea la fuente con `Font::from_atlas` 
    mismo commit** que anadio el texto. Corregido: la documentacion que acompana a un cambio hay que cambiarla **con** el cambio.
 
 **195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 384): el ejemplo se lee — etiquetas, celdas con texto y atlas ASCII completo
+
+Con la fuente real, el ejemplo puede **decir** lo que dibuja. Atlas de **todo el ASCII imprimible** (`32..127` en 512x512), y las
+etiquetas que eran `"##off"` pasan a `"Off"`, `"On"`, `"One"`, `"Two"`, el saludo a `"Hello from Rust"` y las celdas de la tabla
+llevan **`"A"`**.
+
+**272 triangulos** (eran 224), **0 callbacks saltados**, **90 valores de byte distintos** (eran 88).
+
+El test del pipeline dibuja lo mismo, para que lo que se ve y lo que se prueba no se separen.
+
+**195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**El ejemplo, en una frase**: arranca un `Context`, construye una fuente TrueType desde el `.ttf` del repo, dibuja texto, dos
+checkboxes, dos radios, una barra de progreso, una tabla con celdas y un plot, lo rasteriza y escribe un PNG que se puede abrir.
+No hay nada ahi que no este verificado por un golden o por un test unitario.
