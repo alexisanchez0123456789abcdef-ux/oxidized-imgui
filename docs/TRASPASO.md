@@ -4955,3 +4955,33 @@ describen el estado**: el golden de dos columnas coincide. Queda anotado para no
 
 **Leccion de metodo**: antes de implementar una entrada de la cola, comprobar si ya esta cubierta. Tres de cinco lo estaban, y
 eso reordena el trabajo mejor que cualquier plan.
+
+### LOCALIZADO (ronda 343): los 163 escenarios estan a pares; lo que falta exige uno NUEVO en los dos lados
+
+Comprobado el arnes C++ (`tools/conformance/driver.cpp`, 163 escenarios) contra el port:
+
+- **los 163 estan en `SCENARIOS` y los 163 tienen golden**; los dos tests de `golden.rs` lo garantizan (uno compara cada
+  escenario con su fichero, el otro impide un golden sin escenario);
+- `tables_scroll_drag` —la entrada (1) de la cola— **ya existe y ya tiene golden**, asi que el arrastre de la barra esta
+  verificado byte a byte contra el reference;
+- el menu contextual de cabecera **no tiene escenario en ningun lado**: los `tables_header_*` que existen son `active`,
+  `hover`, `id` e `inrow`, ninguno abre el menu.
+
+**Conclusion**: la cola no se cierra con mas port, sino **anadiendo un escenario a los dos lados**. Eso no cabe en una ronda
+con el presupuesto agotado, asi que queda **planificado**:
+
+1. **C++** (`driver.cpp`): `void DumpTablesHeaderMenu()` — una tabla de 2 columnas con `BORDERS_OUTER_H|BORDERS_OUTER_V`;
+   frame 0 con `io.MousePos` en la esquina derecha de la cabecera y `io.MouseDown[1]` para abrir el popup; frames 1-3 para
+   el popup y sus items, con el mismo formato de volcado que `DumpPopupClick`. Registro en el dispatch detras de
+   `tables_header_hover`.
+2. **Compilar**: `cl /nologo /std:c++17 /EHsc /DIMGUI_DISABLE_SSE /I"<root>" driver.cpp imgui.cpp imgui_draw.cpp
+   imgui_tables.cpp imgui_widgets.cpp /Fe:driver.exe` desde `rust/tools/conformance/out` (la linea esta en
+   `gen-golden.ps1`, linea 28).
+3. **Capturar el golden** sin ejecutar `gen-golden.ps1` entero: `cmd /c driver.exe tables_header_menu > tests/golden/tables_header_menu.txt`.
+4. **Rust**: `tables_header_menu_dump()` con las mismas tramas e IO, entrada en `SCENARIOS` y en `scene()`, y el test de
+   `golden.rs` lo compara solo.
+
+Si el volumen del popup no coincide, queda medido y se decide si se ajusta el port o se documenta la diferencia: es
+exactamente la clase de unidad que el protocolo quiere **entera o no**.
+
+`report.ps1 -Check` en verde; 178 tests.
