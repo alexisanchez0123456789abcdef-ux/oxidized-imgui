@@ -14,6 +14,9 @@
 use crate::atlas::AtlasTexture;
 use crate::atlas_pack::{AtlasPacker, AtlasRect};
 use crate::glyph_bitmap::glyph_bitmap;
+use crate::truetype_cmap::find_glyph_index;
+use crate::truetype_font::{font_offset_for_index, init_font};
+use crate::truetype_metrics::{horizontal_metrics, scale_for_pixel_height};
 
 /// One glyph's place in the atlas.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -28,6 +31,8 @@ pub struct AtlasGlyph {
     pub x0: i32,
     /// The vertical offset from the baseline to the glyph's top edge, in pixels.
     pub y0: i32,
+    /// How far the pen moves after this glyph, in pixels at the atlas's size.
+    pub advance_x: f32,
 }
 
 /// A built atlas: the texture and where each glyph landed in it.
@@ -67,6 +72,11 @@ pub fn build_atlas(
     if width == 0 || height == 0 {
         return None;
     }
+    // The advance is a layout property, not part of the bitmap, so it is read straight from the font at
+    // the same scale the glyph was rasterized with.
+    let fontstart = font_offset_for_index(data, 0)?;
+    let info = init_font(data, fontstart)?;
+    let scale = scale_for_pixel_height(data, &info, pixel_height);
     let mut texture = AtlasTexture::new(width, height);
     let mut packer = AtlasPacker::new(width as u32, height as u32, padding);
     let mut glyphs = Vec::new();
@@ -82,12 +92,15 @@ pub fn build_atlas(
         if !texture.blit(&rect, &bitmap.pixels, bitmap.width) {
             continue;
         }
+        let index = find_glyph_index(data, &info, codepoint);
+        let advance_x = horizontal_metrics(data, &info, index).advance_width as f32 * scale;
         glyphs.push(AtlasGlyph {
             codepoint,
             rect,
             uv: texture.uv(&rect),
             x0: bitmap.x0,
             y0: bitmap.y0,
+            advance_x,
         });
     }
     if glyphs.is_empty() {
@@ -185,6 +198,8 @@ mod tests {
             Some(255)
         );
         assert_eq!(atlas.texture.pixel(31, 31), Some(0));
+        // The advance comes from the font metrics at the same scale: ten units at scale one is ten.
+        assert!((glyph.advance_x - 10.0).abs() < 1e-6, "{}", glyph.advance_x);
         // And the coordinates point at the same place, normalised.
         assert!((glyph.uv[0] - glyph.rect.x as f32 / 32.0).abs() < 1e-6);
         assert!((glyph.uv[2] - (glyph.rect.x + 10) as f32 / 32.0).abs() < 1e-6);
