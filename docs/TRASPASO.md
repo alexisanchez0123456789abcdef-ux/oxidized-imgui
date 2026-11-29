@@ -261,6 +261,21 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 230): los cursores del atlas y sus UVs
+
+Cuarto eslabon de `atlas` sin rasterizador: `ImFontAtlasGetMouseCursorTexData` y la tabla
+`FONT_ATLAS_DEFAULT_TEX_CURSOR_DATA` que indexa (`imgui_draw.cpp`).
+
+- `rust/crates/oxidized-imgui/src/mouse_cursors.rs`: `CURSOR_DATA` (11 cursores con posicion, tamano y
+  desplazamiento del punto activo), `DEFAULT_TEX_DATA_W` y `mouse_cursor_tex_data(cursor, origen, uv_scale)`, que
+  devuelve los UVs del borde y del relleno (el relleno esta un bloque a la derecha, `+128+1`). **47 tests**.
+- `rust/tools/ranges/{cursor_probe.cpp,build_cursor.bat}` y `mouse_cursors.txt`: la sonda imprime la tabla y los
+  UVs para un bloque en `(10, 20)` de un atlas de 256x256.
+
+Dos detalles aprendidos: la sonda necesita `#define IMGUI_DEFINE_MATH_OPERATORS` antes de `imgui.h` (los
+operadores de `ImVec2` no estan por defecto), y los UVs **hay que imprimirlos con precision fija** (`%.4f` en C,
+`{:.4}` en Rust): con `%g` y `{}` los dos lados no coinciden aunque el valor sea el mismo.
+
 ### CERRADA (ronda 229): las tablas grandes de rangos (japones y chino)
 
 Tercer eslabon de `atlas` cerrado sin rasterizador: `Japanese`, `ChineseFull` y `ChineseSimplifiedCommon`.
