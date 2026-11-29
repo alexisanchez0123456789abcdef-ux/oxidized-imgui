@@ -5811,3 +5811,27 @@ $scen = (Select-String -Path rust\crates\oxidized-imgui-conformance\src\lib.rs -
 y se contrasta con lo que ya hay. Es la misma leccion de siempre: **medir, no recordar**.
 
 `report.ps1 -Check` en verde; 192 tests; 169 escenarios con golden.
+
+### MEDIDO Y REVERTIDO (ronda 375): `TableSetColumnWidth`, tres hechos utiles y ningun golden
+
+Primera unidad elegida **midiendo** el inventario en vez de recordarlo: de 177 funciones publicas del port, **27 no las llama
+ningun escenario**, y entre ellas esta `table_set_column_width`, API de usuario de verdad (no un accesor). Los tres hechos que
+salieron del intento, todos reutilizables:
+
+**1. `TableSetColumnWidth` solo se puede llamar con el layout SIN bloquear.** El reference **aborta** con
+`table != 0 && table->IsLayoutLocked == false` si se llama despues de `TableHeadersRow()`. Hay que llamarlo entre
+`TableSetupColumn` y la primera fila.
+
+**2. El reference da 60 / 120 / 60.** Con tres columnas `WidthFixed` de 60 y `TableSetColumnWidth(1, 120)`, `WidthGiven` queda
+en `0x42700000` (60), `0x42f00000` (120) y `0x42700000` (60), y `TableGetColumnWidthAuto` en **7.0** para las tres. Ese es el
+oraculo a reproducir.
+
+**3. Un volcado tomado DENTRO de `BeginTable` no es comparable con uno tomado despues de `EndTable`.** El volcado de dentro
+solo ve el **canal activo** del `ImDrawListSplitter` (6 indices: la tabla), mientras que el de despues ve la lista **fusionada**
+(36 indices: fondo de ventana + tabla). Por eso los escenarios de tabla del corpus vuelcan **despues** de `EndTable`, y por eso
+este intento no cuadraba.
+
+**Revertido**: el driver, `lib.rs`, el golden y el fixture. La proxima vez el escenario se escribe ya con el volcado **fuera** de
+la tabla, que es una linea.
+
+`report.ps1 -Check` en verde; 192 tests; 169 goldens.
