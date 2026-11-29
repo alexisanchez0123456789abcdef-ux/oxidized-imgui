@@ -5035,3 +5035,32 @@ listas, como `tables_header_menu`), capturar su golden y sustituir la pareja vie
 ronda 344.
 
 `report.ps1 -Check` en verde; 179 tests.
+
+### MEDIDO (ronda 346): la causa raiz del freeze es **1 lista frente a 2**
+
+Capturado un oraculo **nuevo y correcto** del freeze (`docs/reference/tables_freeze_new.txt`, 1207 lineas) recreando el
+escenario en el driver C++ con la forma del volcado actual. Comparado contra el port, la diferencia **no** es de vertices ni
+de clips: es **estructural**.
+
+| | reference | port |
+| --- | --- | --- |
+| listas por frame | **2** (`S` y `S/T_...`) | **1** (`S/T_...`) |
+| contenido de `S` | el fondo de la ventana (66 elementos) | **no existe** |
+
+**La causa raiz**: el escenario del port pide la ventana **sin fondo**
+(`begin_window_ex(..., false)`) mientras el C++ la pide **con** fondo. Sin fondo, el host esta vacio cuando empieza la tabla,
+el port intercambia las listas y la lista del **hijo se traga todo**: el port pierde la lista de la ventana. Con fondo, el
+host no esta vacio y la tabla va a su propia lista, que es lo que el reference hace.
+
+Eso explica de una vez las cuatro rondas anteriores: el clip a ceros, los 24 frente a 30 elementos y los offsets corridos son
+**consecuencia** de que el port esta volcando **una lista donde el reference vuelca dos**, no defectos independientes que
+hubiera que arreglar uno a uno.
+
+**Lo que queda**: hacer que el arnes del port pida la ventana con fondo (el cambio esta localizado en una linea de
+`tables_freeze_dump`) y volver a comparar contra el oraculo nuevo. Si entonces coincide, se promueve a golden y la entrada (1)
+de la cola queda cerrada.
+
+**El oraculo se commitea** porque es el dato que faltaba desde hace cuatro rondas; el escenario C++ que lo produce tambien,
+para poder regenerarlo.
+
+`report.ps1 -Check` en verde; 179 tests.
