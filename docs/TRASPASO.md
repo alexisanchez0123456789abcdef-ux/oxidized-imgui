@@ -261,6 +261,31 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA PARCIAL (ronda 220): la geometria de las columnas coincide; queda la banda a 1 px
+
+Volcados los tres valores del port (con el `eprintln` detras de `OXIDIZED_TABLE_DEBUG`) y comparados con los del
+reference:
+
+| frame 1 | reference | port |
+| --- | --- | --- |
+| col 0 given / maxx | 80 / 157 | 80 / 157 |
+| col 1 given / maxx | 81 / 247 | 81 / 247 |
+| col 2 given / maxx | 81 / 337 | 81 / 337 |
+
+**La geometria de las columnas ya es identica** (el 337 de la columna 2 es tambien el del reference: la lectura de
+la ronda 218 que decia «338» confundia el `MaxX` con el clip del comando). El unico desajuste era el **clip del
+comando del cuerpo**: con barra no se vuelve a encoger por el borde. Portado con
+`has_bar = table.width_removed > 0` (el `width_removed` de la ronda 217), la escena de dos frames pasa de **168 a
+40** lineas y el clip queda exacto en los dos frames.
+
+Lo que queda son **40 lineas de vertices**: la banda de fila, el borde exterior y el borde claro se dibujan hasta
+`x = 337` en el port y hasta `338` en el reference, o sea la banda llega **1 px mas alla** de la ultima columna en
+el reference (hasta el borde del clip) y en el port se queda en el final de la columna. Es `BgClipRect`: en
+`TableEndRow` la banda se recorta con el clip del cuerpo, no con el final de la cadena de columnas.
+
+Siguiente cambio, pequeno y localizado: usar como borde derecho de la banda el mismo valor que el clip del cuerpo
+(`window_clip[2] - if has_bar { 0 } else { border }`) en vez de `inner_clip`, y con eso el golden pasa a dos frames.
+
 ### MEDIDO (ronda 219): las formulas exactas del encadenado, y el pixel es UNA de las tres columnas
 
 Leido el encadenado del reference (`TableUpdateLayout`, imgui_tables.cpp:1153 y 1288):
