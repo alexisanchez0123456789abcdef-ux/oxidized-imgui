@@ -3592,3 +3592,31 @@ comparar cada paso intermedio.
 
 El escenario se revirtio (no hay golden sin coincidencia), pero **el delta esta cuantificado**: 4 vertices y una lista de
 menos son los dos numeros a mover.
+
+### LOCALIZADO (ronda 287): el hijo no comparte la lista de dibujo del padre
+
+Sondeado el port en los dos escenarios de scroll que ya pasan:
+
+```
+tables_scroll_child   frame 0 lists 1  list 0 S/SCROLL_36D1399E  cmd_count 2
+                      frame 1 lists 1  list 0 S/SCROLL_36D1399E  cmd_count 2
+```
+
+Coincide con el golden ✓ — pero **porque el huesped no dibuja nada** en ese escenario. En el del congelado, el port saca lo
+que dibuja el huesped (la **barra de scroll**: 36 vertices, `col 87050505` el fondo del agarre) a una lista `S` aparte,
+mientras el reference lo mete todo en una:
+
+| | reference | port |
+| --- | --- | --- |
+| frame 1 | 1 lista `S/T_93EBA502`, **3** comandos | 2 listas: `S` (barra, 1 comando) + `S/T_93EBA502` (2) |
+
+**La causa es estructural**: en el reference una ventana hija **comparte el `ImDrawList` de su padre** (no hay lista por
+ventana salvo en viewports); en el port, `begin_window` crea una lista nueva para el hijo. Por eso el bucle que busca la
+lista por nombre encuentra **una** sola en el reference (la del hijo, la ultima que coincide) y **dos** en el port.
+
+Eso explica tambien por que las 162 goldens pasan: en todos los escenarios actuales el huesped no dibuja nada propio
+mientras el hijo existe, asi que las dos listas no se manifiestan.
+
+**Unidad siguiente, con nombre**: que las ventanas hijas **compartan la lista del padre**, como el reference. Es un cambio
+estructural (toca `begin_window` para hijos) y las 162 goldens son la red que dice si esta bien hecho. Sin eso, el tercer
+comando del congelado no puede existir.
