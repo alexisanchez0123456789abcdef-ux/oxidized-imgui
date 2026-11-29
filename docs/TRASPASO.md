@@ -4481,3 +4481,23 @@ tramo de fuentes tocaba se cierra de verdad:
 optimismo. Y `rust/README.md` gana su fila del rasterizador, que faltaba.
 
 Es la primera vez en treinta rondas que el porcentaje se mueve: el trabajo de fuentes estaba hecho y sin acreditar.
+
+### CERRADA (ronda 323): el atlas lleva el avance de cada glifo
+
+Paso hacia el enganche del atlas al `Context`, el que falta para cerrar `fonts/atlas`: `AtlasGlyph` gana su **`advance_x`**,
+que es lo que la maquetacion de texto necesita y que el atlas no tenia.
+
+- el avance **no** es parte del bitmap: se lee de `hmtx` con `horizontal_metrics` y se escala con la misma
+  `scale_for_pixel_height` con la que se rasterizo el glifo, asi que las dos cifras vienen de la misma fuente y a la misma
+  escala;
+- `build_atlas` resuelve el indice de glifo una vez mas para leerlo — barato, y deja claro que el avance y los pixeles son
+  propiedades distintas que casualmente se piden juntas.
+
+**Verificado**: con el cuadrado de 10 unidades y escala uno, el avance sale **10.0** exacto, y los otros tres tests del
+atlas siguen verdes.
+
+Lo que **no** se hace esta ronda, y por que: construir un `Font` desde el atlas y ponerlo en el `Context` es el cambio que
+toca la tabla de avances que sostienen **162 goldens**. Merece su propia ronda entera con la suite delante, no el hueco que
+queda al final de esta.
+
+`clippy -D` y `fmt` limpios; 144 tests.
