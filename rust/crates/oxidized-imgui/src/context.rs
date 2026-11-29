@@ -623,6 +623,8 @@ impl Context {
     /// Starts a frame: advances the clock, turns the raw input into events, and (as the reference
     /// also does) leaves the identifier stack untouched.
     pub fn begin_frame(&mut self) {
+        // `UpdateInputEvents` runs first: the platform events become the input state this frame sees.
+        self.io.apply_input_events();
         self.frame_count += 1;
         // A window's draw list is not a bare list: the reference gives it `InitialDrawFlags`,
         // which turn on anti-aliased fills, lines and (textured) corners.

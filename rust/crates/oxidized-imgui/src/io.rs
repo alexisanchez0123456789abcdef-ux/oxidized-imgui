@@ -273,6 +273,8 @@ pub struct Io {
     /// keeps UTF-16 code units; this keeps code points, which is the same thing minus lone
     /// surrogates (a code point above U+FFFF is reported as U+FFFD, exactly as the reference does).
     pub input_queue_characters: Vec<char>,
+    /// `ImGuiContext::InputEventsQueue`: what the platform backend delivered since the last frame.
+    pub input_events: crate::io_events::EventQueue,
     /// The clipboard the platform backend owns. The reference reaches it through
     /// `PlatformIO.Platform_Get/SetClipboardTextFn`; without a backend those are NULL and copy and
     /// paste do nothing, which is why this is an `Option`.
@@ -326,6 +328,7 @@ impl Default for Io {
             keys: [KeyData::default(); Key::COUNT],
             key_queue: Vec::new(),
             input_queue_characters: Vec::new(),
+            input_events: crate::io_events::EventQueue::new(),
             clipboard: None,
             config_input_text_cursor_blink: true,
             key_repeat_delay: 0.275,
@@ -342,6 +345,38 @@ impl Default for Io {
 }
 
 impl Io {
+    /// `UpdateInputEvents`: apply the events the platform queued, as many as trickling allows, so the
+    /// rest wait for the next frame. Called at the top of `begin_frame`, which is where the reference
+    /// drains the queue, before anything reads the input state.
+    ///
+    /// Key events keep their own queue (`add_key_event`) because it carries typed `Key`s rather than
+    /// raw codes; this drain covers the pointer, the wheel, the focus flag and text.
+    pub fn apply_input_events(&mut self) {
+        if self.input_events.is_empty() {
+            return;
+        }
+        let mut state = crate::io_events::InputState {
+            mouse_pos: self.mouse_pos,
+            mouse_down: self.mouse_down,
+            mouse_wheel: Vec2 {
+                x: self.mouse_wheel_h,
+                y: self.mouse_wheel,
+            },
+            ..Default::default()
+        };
+        let consumed = self.input_events.process(&mut state, true);
+        if consumed == 0 {
+            return;
+        }
+        self.mouse_pos = state.mouse_pos;
+        self.mouse_down = state.mouse_down;
+        self.mouse_wheel_h = state.mouse_wheel.x;
+        self.mouse_wheel = state.mouse_wheel.y;
+        for c in state.input_characters {
+            self.input_queue_characters
+                .push(char::from_u32(c).unwrap_or('\u{FFFD}'));
+        }
+    }
     /// `IsMousePosValid`.
     pub fn is_mouse_pos_valid(&self) -> bool {
         self.mouse_pos.is_some()
@@ -598,5 +633,39 @@ mod tests {
         assert!(!repeats[1] && !repeats[5]);
         assert!(repeats[6]); // t = 0.30 > 0.275 with a step that crosses it
         assert!(repeats[13]);
+    }
+}
+
+#[cfg(test)]
+mod input_event_tests {
+    use super::*;
+
+    #[test]
+    fn queued_pointer_events_become_the_input_state() {
+        let mut io = Io::default();
+        io.input_events.push_mouse_pos(10.0, 20.0);
+        io.input_events.push_mouse_button(0, true);
+        io.apply_input_events();
+        assert_eq!(io.mouse_pos, Some(Vec2 { x: 10.0, y: 20.0 }));
+        assert!(io.mouse_down[0]);
+        assert!(io.input_events.is_empty());
+    }
+
+    #[test]
+    fn an_empty_queue_leaves_the_state_alone() {
+        let mut io = Io {
+            mouse_pos: Some(Vec2 { x: 5.0, y: 6.0 }),
+            ..Default::default()
+        };
+        io.apply_input_events();
+        assert_eq!(io.mouse_pos, Some(Vec2 { x: 5.0, y: 6.0 }));
+    }
+
+    #[test]
+    fn queued_text_reaches_the_character_queue() {
+        let mut io = Io::default();
+        io.input_events.push_text('A' as u32);
+        io.apply_input_events();
+        assert_eq!(io.input_queue_characters, vec!['A']);
     }
 }
