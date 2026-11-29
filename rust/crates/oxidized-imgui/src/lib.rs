@@ -21,6 +21,7 @@
 #![forbid(unsafe_op_in_unsafe_fn)]
 #![warn(missing_debug_implementations)]
 
+pub mod atlas_pack;
 pub mod context;
 pub mod draw_list;
 pub mod draw_list_splitter;
