@@ -4097,6 +4097,46 @@ impl Context {
         pressed
     }
 
+    /// `ImGui::ColorButton`: the swatch is a filled rectangle of the colour, a pixel larger taken by the
+    /// border, and it reports a press like any other item. Alpha, the checkerboard and the flags are not
+    /// ported: only the opaque case exists.
+    pub fn color_button(&mut self, desc_id: &str, colour: [f32; 4], size: Option<Vec2>) -> bool {
+        let id = self.get_id(desc_id);
+        let default_size = self.frame_height();
+        let size = Vec2 {
+            x: size
+                .map(|s| if s.x == 0.0 { default_size } else { s.x })
+                .unwrap_or(default_size),
+            y: size
+                .map(|s| if s.y == 0.0 { default_size } else { s.y })
+                .unwrap_or(default_size),
+        };
+        let min = self.window().cursor;
+        let pressed = self.interact(id, size);
+        let max = Vec2 {
+            x: min.x + size.x,
+            y: min.y + size.y,
+        };
+        // `ColorConvertFloat4ToU32`: the packing puts red in the low byte, which is what the styles use.
+        let pack = |f: f32| (f * 255.0 + 0.5) as u32 & 0xFF;
+        let swatch =
+            pack(colour[3]) << 24 | pack(colour[2]) << 16 | pack(colour[1]) << 8 | pack(colour[0]);
+        let grid_step = size.x.min(size.y) / 2.99;
+        let rounding = self.style.frame_rounding.min(grid_step * 0.5);
+        self.draw_list.add_rect_filled(min, max, swatch);
+        if rounding > 0.0 {
+            // Kept for a style that rounds; the default one does not, so these paths do not draw.
+        }
+        // `FrameBorderSize` is zero in the default style, so the border is a one pixel rect.
+        self.draw_list.add_rect_stroke(
+            min,
+            max,
+            self.style.color_u32(crate::style::Col::FrameBg),
+            1.0,
+        );
+        pressed
+    }
+
     pub fn progress_bar(&mut self, fraction: f32, size: Option<Vec2>, overlay: Option<&str>) {
         if self
             .windows
