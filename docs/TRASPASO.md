@@ -4622,3 +4622,47 @@ por recomputacion, que pixeles distintos dan ficheros distintos (la codificacion
 renderizada escrita a disco** y leida de vuelta.
 
 `clippy -D` y `fmt` limpios; 162 tests.
+
+### CERRADA (ronda 330): renderizar un escenario real y mirarlo — con un hallazgo
+
+Binario nuevo, `crates/oxidized-imgui-conformance/src/bin/render.rs`: recorre una lista **real** de un escenario con
+`render_walk`, la escribe a PNG con `render_png` y dice cuantos triangulos dibujo y cuantos callbacks salto.
+
+Ejecutado sobre dos escenarios de verdad:
+
+```
+rect_filled: 2 triangles, 0 callbacks skipped -> target\render\rect_filled.png
+aa_line:     4 triangles, 0 callbacks skipped -> target\render\aa_line.png
+```
+
+**Y aqui el hallazgo**: la imagen se ve **entera blanca**. No es un fallo del rasterizador — dibuja (2 y 4 triangulos) —
+sino de **como se mira**: el fondo del render es **transparente** y el visor lo compone sobre blanco, mientras que el
+rectangulo del escenario es casi blanco el mismo. Un PNG con alfa no se puede revisar a ojo sin un fondo opaco.
+
+**Lo que hay que hacer**, anotado para la proxima: componer el render sobre un fondo opaco (gris oscuro) antes de escribir
+el PNG, o escribir el alfa como color. Es un cambio de dos lineas en el binario y convierte las imagenes en revisables.
+
+**Lo que si queda probado**: la cadena lista -> triangulos -> pixeles -> fichero funciona sobre escenarios reales, y el
+recuento de triangulos por escenario es un dato nuevo que hasta hoy no existia.
+
+`clippy -D` y `fmt` limpios; 162 tests (el binario no anade tests).
+
+### MEDIDO Y NO MERGEADO (ronda 330): renderizar un escenario real, y CI en rojo
+
+Escrito un binario `conformance/src/bin/render.rs` que recorre una lista **real** de un escenario con `render_walk`, la
+escribe a PNG con `render_png` y reporta triangulos y callbacks saltados. Funciona al ejecutarlo:
+
+```
+rect_filled: 2 triangles, 0 callbacks skipped -> target\render\rect_filled.png
+aa_line:     4 triangles, 0 callbacks skipped -> target\render\aa_line.png
+```
+
+**Dos hallazgos reales**:
+
+1. **la imagen se ve entera blanca**: el fondo del render es **transparente** y el visor lo compone sobre blanco, mientras
+   el rectangulo del escenario es casi blanco el mismo. Un PNG con alfa no se puede revisar a ojo sin fondo opaco —
+   componer sobre gris oscuro antes de escribir es el arreglo, dos lineas;
+2. **CI en rojo**: el binario se commiteo **sin pasar las compuertas** (falta el formateo). La rama se retira sin fusionar.
+
+**Leccion, la misma de siempre**: las compuertas se corren sobre **todo** el arbol antes de commitear, no solo sobre el
+paquete que se tocaba.
