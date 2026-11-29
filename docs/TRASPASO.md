@@ -261,6 +261,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 231): los valores por defecto del atlas y de las fuentes
+
+Quinto eslabon de `atlas` sin rasterizador: lo que `ImFontAtlas::ImFontAtlas` e `ImFontConfig::ImFontConfig`
+dejan puesto antes de cargar nada.
+
+- `rust/crates/oxidized-imgui/src/font_defaults.rs`: `FONT_ATLAS_DEFAULTS` (formato RGBA32, `TexGlyphPadding` 1,
+  minimo 512x128, maximo 8192x8192, `TexRef` invalido, `RendererHasTextures` en false porque la aplicacion puede
+  construir el atlas antes de que el backend diga sus flags, ids en 1) y `FONT_CONFIG_DEFAULTS` (datos propiedad del
+  atlas, `OversampleH/V` en 0 = automatico, `ExtraSizeScale` 1, `GlyphMaxAdvanceX` FLT_MAX, `RasterizerMultiply` y
+  `RasterizerDensity` 1, sin `EllipsisChar`). **48 tests**.
+- `rust/tools/ranges/{defaults_probe.cpp,build_defaults.bat}` y `font_defaults.txt`.
+
+Detalle aprendido: **los flotantes hay que compararlos por sus bits** (`to_bits()` en Rust, reinterpretar en C). Ni
+`%g` ni `%.6e` ni `{:e}` coinciden entre los dos lados (`3.402823e+38` frente a `3.4028235e38`); con el patron de
+bits la comparacion es exacta y ademas cubre `FLT_MAX`.
+
 ### CERRADA (ronda 230): los cursores del atlas y sus UVs
 
 Cuarto eslabon de `atlas` sin rasterizador: `ImFontAtlasGetMouseCursorTexData` y la tabla

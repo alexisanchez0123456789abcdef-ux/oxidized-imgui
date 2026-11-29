@@ -1,0 +1,2 @@
+atlas format 0 padding 1 min 512 128 max 8192 8192 texinvalid 1 textures 0 texid 1 fontid 1
+config owned 1 os 0 0 extra 1 advance 2139095039 multiply 1 density 1 ellipsis 0
