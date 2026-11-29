@@ -2439,6 +2439,68 @@ static void DumpMenuItemCheck()
         }
     }
 }
+// ini_save: `SaveIniSettingsToMemory` writes one entry per window with its position, its full size
+// and its collapsed flag, in the order the windows were created, each entry followed by a blank line.
+static void DumpIniSave()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario ini_save\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[1] = { 'A' };
+    baked->FindGlyph((ImWchar)bake_order[0]);
+    WriteGlyphFixture(font, bake_order, 1);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    // The session date is the machine date: excluded from the golden, covered by a unit test instead.
+    io.ConfigIniSettingsSaveLastUsedDate = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
+        ImGuiWindowFlags_NoBackground;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(80.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(200.0f, 100.0f));
+        ImGui::Begin("A", NULL, flags);
+        ImGui::End();
+        ImGui::SetNextWindowPos(ImVec2(140.0f, 120.0f));
+        ImGui::SetNextWindowSize(ImVec2(220.0f, 140.0f));
+        ImGui::Begin("B", NULL, flags);
+        ImGui::End();
+        ImGui::Render();
+        ImGui::EndFrame();
+    }
+    const char* ini = ImGui::SaveIniSettingsToMemory();
+    // The harness leaves a `Debug##Default` window open, which the port does not model: its block is
+    // dropped here and in the port so the golden compares the scene's own windows.
+    printf("ini_start\n");
+    bool skipping = false;
+    for (const char* p = ini; *p;)
+    {
+        const char* line_end = strchr(p, '\n');
+        const int len = line_end ? (int)(line_end - p) : (int)strlen(p);
+        const bool is_debug_header =
+            len == (int)strlen("[Window][Debug##Default]") && strncmp(p, "[Window][Debug##Default]", len) == 0;
+        if (is_debug_header)
+            skipping = true;
+        else if (skipping && len == 0)
+            skipping = false;
+        else if (!skipping)
+            printf("%.*s\n", len, p);
+        p += len + (line_end ? 1 : 0);
+    }
+    printf("ini_end\n");
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -8940,6 +9002,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "menu_item_check") == 0)
     {
         DumpMenuItemCheck();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "ini_save") == 0)
+    {
+        DumpIniSave();
         ImGui::DestroyContext();
         return 0;
     }

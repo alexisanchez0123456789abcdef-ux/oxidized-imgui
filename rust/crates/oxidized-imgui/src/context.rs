@@ -107,6 +107,8 @@ impl WindowFlags {
     pub const TOOLTIP: Self = Self(1 << 6);
     /// `ImGuiWindowFlags_Popup`: draws with the popup background.
     pub const POPUP: Self = Self(1 << 5);
+    /// `ImGuiWindowFlags_NoSavedSettings`: the window writes nothing to the .ini file.
+    pub const NO_SAVED_SETTINGS: Self = Self(1 << 8);
 
     pub fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
@@ -312,6 +314,9 @@ pub struct Context {
     header_active: Option<(String, usize)>,
     /// Per-window state between frames: position, size, scroll, content size and flags.
     memory: Vec<WindowMemory>,
+    /// The date the `.ini` writer stamps on each window (`yyyymmdd`); zero means unknown, which is
+    /// what keeps the save reproducible until the application hands one in.
+    session_date: u32,
     /// `SetNextWindowScroll` for the window about to start.
     next_scroll: Option<Vec2>,
     /// g.ScrollbarClickDeltaToGrabCenter: where inside the grab the seek started.
@@ -467,6 +472,7 @@ impl Default for Context {
             table_bg_indices: Vec::new(),
             cell_index_start: 0,
             memory: Vec::new(),
+            session_date: 0,
             next_scroll: None,
             next_flags: None,
             next_focus: false,
@@ -5884,6 +5890,43 @@ impl Context {
         (wrap - pos.x).max(1.0)
     }
 
+    /// `ImGui::SaveIniSettingsToMemory`, window section: every window that is not
+    /// `NoSavedSettings` writes its position, its full size and whether it is collapsed, in the order
+    /// the windows were created. The table section is not modelled yet.
+    pub fn save_ini_settings(&self) -> String {
+        let mut out = String::new();
+        for memory in &self.memory {
+            if memory.flags.contains(WindowFlags::NO_SAVED_SETTINGS) {
+                continue;
+            }
+            out.push_str(&format!("[Window][{}]\n", memory.name));
+            out.push_str(&format!(
+                "Pos={},{}\n",
+                memory.pos.x as i32, memory.pos.y as i32
+            ));
+            out.push_str(&format!(
+                "Size={},{}\n",
+                memory.size_full.x as i32, memory.size_full.y as i32
+            ));
+            if memory.collapsed {
+                out.push_str("Collapsed=1\n");
+            }
+            // `g.SessionDate` is what the application hands in (`Platform_SessionDate`), so an
+            // unpinned date writes nothing, exactly like the reference's default of 0.
+            if self.io.config_ini_settings_save_last_used_date && self.session_date != 0 {
+                out.push_str(&format!("LastUsed={:08}\n", self.session_date));
+            }
+            out.push('\n');
+        }
+        out
+    }
+
+    /// The date the `.ini` writer stamps on each window, as `Platform_SessionDate` packs it
+    /// (`yyyymmdd`). Zero, the default, means the date is unknown and no `LastUsed` is written.
+    pub fn set_session_date(&mut self, date: u32) {
+        self.session_date = date;
+    }
+
     /// `ImGui::PushTextWrapPos`: the wrap position of the current window, restored by the pop.
     pub fn push_text_wrap_pos(&mut self, wrap_local_pos_x: Option<f32>) {
         let pos = wrap_local_pos_x.unwrap_or(0.0);
@@ -7167,5 +7210,31 @@ mod tests {
             rounded > square,
             "a rounded frame needs the corner arcs: {rounded} vs {square}"
         );
+    }
+    /// The `.ini` writer: the window section with its position and full size, and the session date
+    /// only when the application hands one in and the io flag allows it.
+    #[test]
+    fn ini_settings_write_the_windows_and_the_session_date() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "A",
+            Some(Vec2 { x: 10.0, y: 20.0 }),
+            Some(Vec2 { x: 100.0, y: 50.0 }),
+            false,
+        );
+        ctx.end_window();
+        ctx.end_frame();
+        let plain = ctx.save_ini_settings();
+        assert!(
+            plain.contains("[Window][A]\nPos=10,20\nSize=100,50\n"),
+            "{plain}"
+        );
+        assert!(!plain.contains("LastUsed="), "{plain}");
+        ctx.set_session_date(20261129);
+        assert!(ctx.save_ini_settings().contains("LastUsed=20261129\n"));
+        ctx.io_mut().config_ini_settings_save_last_used_date = false;
+        assert!(!ctx.save_ini_settings().contains("LastUsed="));
     }
 }

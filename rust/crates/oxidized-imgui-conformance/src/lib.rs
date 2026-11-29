@@ -76,6 +76,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_column_enabled",
     "text_wrapped",
     "menu_item_check",
+    "ini_save",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -3958,6 +3959,71 @@ pub fn menu_item_check_dump() -> String {
             }
         }
     }
+    out
+}
+
+/// The `ini_save` scenario: `SaveIniSettingsToMemory` writes one entry per window with its position,
+/// its full size and its collapsed flag, in creation order, each entry followed by a blank line.
+pub fn ini_save_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/ini_save.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("ini save fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario ini_save\n");
+
+    let flags = WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE;
+    for _frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        // The session date is the machine date: excluded from the golden, covered by a unit test.
+        ctx.io_mut().config_ini_settings_save_last_used_date = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(flags);
+        ctx.begin_window_ex(
+            "A",
+            Some(Vec2 { x: 80.0, y: 60.0 }),
+            Some(Vec2 { x: 200.0, y: 100.0 }),
+            false,
+        );
+        ctx.end_window();
+        ctx.set_next_window_flags(flags);
+        ctx.begin_window_ex(
+            "B",
+            Some(Vec2 { x: 140.0, y: 120.0 }),
+            Some(Vec2 { x: 220.0, y: 140.0 }),
+            false,
+        );
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    // The harness leaves a `Debug##Default` window open, which the port does not model: its block is
+    // dropped here and in the driver so the golden compares the scene's own windows.
+    let ini = ctx.save_ini_settings();
+    out.push_str("ini_start\n");
+    let mut skipping = false;
+    for line in ini.split_terminator('\n') {
+        if line == "[Window][Debug##Default]" {
+            skipping = true;
+        } else if skipping && line.is_empty() {
+            skipping = false;
+        } else if !skipping {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out.push_str("ini_end\n");
     out
 }
 
@@ -10149,6 +10215,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_column_enabled" => Some(tables_column_enabled_dump()),
         "text_wrapped" => Some(text_wrapped_dump()),
         "menu_item_check" => Some(menu_item_check_dump()),
+        "ini_save" => Some(ini_save_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),
