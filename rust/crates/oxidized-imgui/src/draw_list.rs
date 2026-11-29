@@ -462,7 +462,7 @@ impl DrawList {
         let cpu_fine_clip = fine_clip.is_some();
         // `IM_TRUNC(pos)`: text is snapped to whole pixels unless the list asks not to.
         let mut x = pos.x.trunc();
-        let y = pos.y.trunc();
+        let mut y = pos.y.trunc();
         if y > clip[3] {
             return;
         }
@@ -471,6 +471,16 @@ impl DrawList {
             return;
         }
         for ch in text.chars() {
+            // RenderText: a newline returns to the pen start one line down, and a carriage return is
+            // skipped, which is what makes a multi-line text draw on several lines.
+            if ch == '\n' {
+                x = pos.x.trunc();
+                y += size;
+                continue;
+            }
+            if ch == '\r' {
+                continue;
+            }
             let Some(glyph) = font.glyph(ch) else {
                 // `FindGlyph` never fails in the reference: a character the atlas does not have
                 // gets the fallback glyph, which draws nothing but still advances the pen.

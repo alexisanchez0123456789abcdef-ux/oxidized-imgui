@@ -261,6 +261,21 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 197): las metricas de un texto con saltos de linea
+
+Golden `text_newlines` (seis textos medidos y un `A\nB` dibujado), **0 lineas de diferencia**. Cierra `metrics`
+(peso 2).
+
+Lo que faltaba y se porto de `ImFontCalcTextSizeEx` / `RenderText`:
+
+- **`CalcTextSize`**: un `\n` cierra la linea (`x = max(x, ancho)`, `y += line_height`, ancho a 0), un `\r` se
+  salta, y al final `y += line_height` solo si quedo algo en la linea o no hubo ninguna: `"A\n"` mide una
+  linea y `"\n"` tambien, mientras `"A\nB"` mide dos. Medido: `(7,13)`, `(7,26)`, `(7,13)`, `(0,13)`.
+- **`RenderText`**: al dibujar, un `\n` devuelve el lapiz a `pos.x` una linea mas abajo, asi que el texto sale
+  en varias lineas. El port dibujaba todo en una sola.
+- El **kerning no cuenta**: el reference no lo aplica (no usa el kerning de stb_truetype), asi que el item
+  queda cubierto con avance, offsets y estas reglas.
+
 ### CERRADA (ronda 196): la seccion de tablas del .ini, y con ella el area core
 
 Golden `table_ini_save` (tabla `Hideable` con la columna B oculta), **0 lineas de diferencia**. Cierra
