@@ -2632,3 +2632,22 @@ fusiona, o el conteo de listas del port cuenta la ventana aunque el reference la
 
 El escenario se **revirtio** (no se puede dejar un golden que falle) y la medicion queda aqui: el siguiente intento
 debe empezar por el numero de listas por frame, no por el pixel.
+
+### LOCALIZADO (ronda 244): la causa de las dos listas es el modelo de canales
+
+Siguiendo la medicion de la ronda 243, encontrado el origen exacto del desvio: el port **abre una lista de dibujo
+propia** para la ventana interior de la tabla (`begin_table_child`, `context.rs`:2380: `let child_list =
+self.new_window_draw_list(); let host_list = mem::replace(&mut self.draw_list, child_list);`) y la cierra en
+`end_table_child`, que la deja en `frame_lists`; `render_lists` la emite como lista aparte.
+
+El reference **no** hace eso: en `TableBeginUpdateColumns` instala la ventana interior pero el contenido se escribe en
+la lista del *host*, usando `table->DrawSplitter` con **canales** (`TABLE_DRAW_CHANNEL_BG0`, `BG2`, `FROZEN`,
+`FROZEN_...`) y `SetWindowClipRectBeforeSetChannel`. Es decir: el port modela la tabla como ventana hija con lista
+propia, y el reference la modela como **canales dentro de una sola lista**.
+
+Consecuencia practica: `w_tables` no se arregla con un pixel, se arregla portando `ImDrawListSplitter`
+(`Split`/`Merge`/`SetCurrentChannel`) y reescribiendo la tabla para escribir en canales del host. Eso explica por que
+el caso de 2 frames da dos listas y por que el pixel de la banda estaba fuera de alcance.
+
+Siguiente unidad propuesta, ya con nombre y alcance: **`ImDrawListSplitter`** con sonda (canales, orden de comandos
+tras `Merge`) como primera pieza, y solo despues la migracion de la tabla a canales.
