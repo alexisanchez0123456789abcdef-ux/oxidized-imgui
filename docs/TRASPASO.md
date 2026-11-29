@@ -2651,3 +2651,22 @@ el caso de 2 frames da dos listas y por que el pixel de la banda estaba fuera de
 
 Siguiente unidad propuesta, ya con nombre y alcance: **`ImDrawListSplitter`** con sonda (canales, orden de comandos
 tras `Merge`) como primera pieza, y solo despues la migracion de la tabla a canales.
+
+### PREPARADO (ronda 245): `ImDrawListSplitter`, con el desajuste de API ya medido
+
+Portado el algoritmo del splitter (`Split`, `SetCurrentChannel`, `Merge` con la fusion de comandos por cabecera,
+`Clear`) y **revertido** al no poder verificarlo en esta ronda. El desajuste concreto, que es lo que hay que resolver
+primero:
+
+- El reference opera sobre `draw_list->CmdBuffer`/`IdxBuffer` y usa `AddDrawCmd()` + `_CmdHeader` (cabecera viva con
+  clip, textura y `VtxOffset`) para decidir si abre comando nuevo.
+- El port **no tiene** `add_draw_cmd()` ni `cmd_header()`: su `DrawList` expone `start_command(clip)`,
+  `current_clip_rect()` y `set_current_clip(rect)`, y la cabecera vive implicita en el ultimo comando.
+
+Adaptacion necesaria antes de reintentar: (1) un `cmd_header()` que devuelva `(clip_rect, tex_ref, vtx_offset)` del
+ultimo comando o del estado actual, (2) un `add_draw_cmd()` que empuje un comando con esa cabecera, y (3) decidir si
+`start_command` ya hace esa comparacion (si la hace, `Merge` debe reutilizarla en vez de duplicarla).
+
+Con eso, la sonda es directa: `ImDrawListSplitter` es publico en `imgui.h`, asi que se puede crear una lista, partir
+en tres canales, dibujar en orden 0/2/1, fusionar e imprimir `CmdBuffer` (clip, `ElemCount`, `IdxOffset`) e
+`IdxBuffer.Size` para comparar con el port.
