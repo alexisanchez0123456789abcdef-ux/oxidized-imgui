@@ -3021,3 +3021,21 @@ La suite entera sigue verde: 61 en la lib + 10 ficheros + 3 + 2.
 
 Lo que queda de (4): los **items por columna** (4c), que usan `TableSetColumnEnabled` y `menu_item_ex_selected`, y el
 "Size all" / "Size column to fit". Con el popup abierto y cerrable, eso ya es cosmetica de menu.
+
+### CERRADA (ronda 262): los items de visibilidad del menu contextual (unidad 4c, primera mitad)
+
+Portada la seccion de **visibilidad** de `TableDrawDefaultContextMenu`:
+
+- `table_draw_context_menu()`: cuando la peticion esta abierta, un `menu_item_ex_selected` marcado con el estado
+  habilitado por cada columna **ocultable**, y al pulsarlo `table_set_column_enabled(n, !enabled)`.
+- Anadida la flag que faltaba, `column_flags::NO_HIDE` (`1 << 7`), que es la que el reference usa para excluir del menu
+  las columnas que no se pueden ocultar.
+
+Verificado con `the_context_menu_lists_the_hideable_columns`: con tres columnas y la tercera `NoHide`, el menu lista
+**dos** y ambas empiezan habilitadas.
+
+La suite entera sigue verde: 62 en la lib + 10 ficheros + 3 + 2.
+
+Lo que queda del punto (4): las dos ordenes de tamano ("Size all" / "Size column to fit"), que necesitan
+`TableSetColumnWidthAutoSingle/All`, y el submenu de reinicio. La maquinaria del menu (apertura, popup, items, toggle)
+ya esta entera.
