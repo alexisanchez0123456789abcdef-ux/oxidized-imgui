@@ -261,6 +261,42 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO Y APLAZADO (ronda 188): el menu contextual de la cabecera aparece 3 frames tarde
+
+Intento de unidad `tables_context_menu` (ventana 300x200, tabla `Hideable` de tres columnas, 6 frames: raton
+sobre la cabecera de la columna 1, clic derecho sobre ella, y el raton quieto), **revertido sin commitear**:
+el reference no dibuja el menu cuando tocaria.
+
+Medicion con el driver (todas las listas por frame):
+
+| frame | raton | listas | `##Popup` |
+| --- | --- | --- | --- |
+| 0 | (0,0) | 1 | no |
+| 1 | (180,76) | 1 | no |
+| 2 | (180,76) + clic derecho | 1 | no |
+| 3 | (180,76) | 1 | no |
+| 4 | (180,76) | 1 | no |
+| 5 | (180,76) | **2** | **si** |
+
+Con el raton quieto y sin mas clics, el popup aparece en el **quinto** frame, tres despues del clic derecho.
+Su ventana esta en **(181,76)**, o sea el raton **+1 px en x** (la politica de no tapar el cursor), y mide
+74x80. Con `menu_item_check` (un popup abierto desde una ventana normal) el segundo frame ya dibuja, asi que
+el retraso es propio de este popup: **no esta explicado** y no se modelo.
+
+Lo que haria falta antes de reabrir la unidad:
+
+1. Instrumentar el reference para imprimir, por frame, `g.OpenPopupStack.Size`, el `OpenFrameCount` del popup
+   y `window->HiddenFramesCannotSkipItems` / `AutoFitFramesX/Y` de su ventana. La hipotesis es que el tamaño
+   del menu cambia con el feedback de `MenuColumns` y eso reengancha el auto-ajuste durante dos frames mas;
+   hasta medirlo, cualquier implementacion del port dibujara antes que el reference y el golden no cuadrara.
+2. Una vez conocido el retraso, la unidad es: abrir el popup en `table_header` con el clic derecho (el
+   `table_id` sigue en la pila de ids), dibujarlo en `end_table` antes de `pop_id` (es el ambito del id de la
+   tabla, que es lo que hace `ImHashStr("##ContextMenu", 0, table->ID)`), y pintar la seccion de columnas con
+   `MenuItemForColumnReorder`: etiqueta dibujada por el propio `Selectable`, columna de marca reservada con
+   `checkmark_width(FontSize) = trunc(1.2*FontSize)`, marca en
+   `text_pos + (OffsetMark + stretch + FontSize*0.40, FontSize*0.134*0.5)` y auto-cierre del popup desactivado.
+   El toggle es `IsUserEnabledNextFrame = !IsUserEnabled`, que ya existe (`TableSetColumnEnabled`, ronda 185).
+
 ### CERRADA (ronda 187): la marca de un ítem de menú seleccionado
 
 El port tenia escrito "Not modelled: ... the check mark of a selected row". Golden `menu_item_check` (un popup
