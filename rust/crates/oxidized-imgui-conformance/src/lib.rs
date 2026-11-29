@@ -60,6 +60,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_rowbg_headers",
     "tables_next_column",
     "tables_header_hover",
+    "tables_freeze",
     "tables_header_menu",
     "tables_header_active",
     "tables_hovered",

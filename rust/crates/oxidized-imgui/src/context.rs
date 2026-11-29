@@ -5259,9 +5259,14 @@ impl Context {
                 if draw_x2 >= table.inner_clip.1.x {
                     continue;
                 }
-                // The right-most column's border belongs to the outer rectangle; with the default
-                // sizing policy the reference skips it here.
-                if column.next_enabled_column == -1 {
+                // The right-most column's border belongs to the outer rectangle and is skipped, unless
+                // the table is resizable: the reference draws it so the last column can be dragged, and
+                // that is the quad a frozen table re-emits over its body.
+                if column.next_enabled_column == -1
+                    && table.flags & crate::tables::table_flags::RESIZABLE == 0
+                    && table.flags & crate::tables::table_flags::SIZING_MASK
+                        != crate::tables::table_flags::SIZING_FIXED_SAME
+                {
                     continue;
                 }
                 if draw_x2 <= column.clip[0] || draw_y2 <= draw_y1 {
