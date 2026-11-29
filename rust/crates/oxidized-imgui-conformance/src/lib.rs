@@ -11033,6 +11033,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_scroll_wheel" => Some(tables_scroll_wheel_dump()),
         "tables_scroll_drag" => Some(tables_scroll_drag_dump()),
         "tables_rowbg_two_columns" => Some(tables_rowbg_two_columns_dump()),
+        "tables_freeze" => Some(tables_freeze_dump()),
         "tables_column_enabled" => Some(tables_column_enabled_dump()),
         "text_wrapped" => Some(text_wrapped_dump()),
         "menu_item_check" => Some(menu_item_check_dump()),
@@ -11144,6 +11145,75 @@ pub fn dump_for(name: &str) -> Option<String> {
 
 fn bits(value: f32) -> u32 {
     value.to_bits()
+}
+
+/// The `tables_freeze` scenario: a scrolling table with one frozen row, the oracle for the freeze
+/// drawing. It is not in `SCENARIOS` yet because the reference paints one more command than the port,
+/// the frozen band itself; it runs from the dump binary to measure that delta.
+pub fn tables_freeze_dump() -> String {
+    use oxidized_imgui::{column_flags, table_flags, Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_freeze.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("tables freeze fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!("header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"));
+    out.push_str("scenario tables_freeze\n");
+
+    for frame in 0..3 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 100.0, y: 200.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_wheel = if frame == 1 { -3.0 } else { 0.0 };
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 40.0, y: 40.0 }),
+            Some(Vec2 { x: 400.0, y: 300.0 }),
+            false,
+        );
+        let began = ctx.begin_table(
+            "T",
+            2,
+            table_flags::ROW_BG | table_flags::RESIZABLE | table_flags::SCROLL_Y,
+            Vec2 { x: 0.0, y: 100.0 },
+        );
+        out.push_str(&format!("frame {frame} table begin {}\n", i32::from(began)));
+        ctx.table_setup_column("A", column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", column_flags::WIDTH_FIXED, 80.0);
+        ctx.table_setup_scroll_freeze(0, 1);
+        ctx.table_headers_row();
+        for _row in 0..6 {
+            ctx.table_next_row_min(20.0);
+            ctx.table_next_column();
+            ctx.text("A");
+            ctx.table_next_column();
+            ctx.text("B");
+        }
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("tables_freeze", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
