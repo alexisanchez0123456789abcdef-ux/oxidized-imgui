@@ -5174,6 +5174,62 @@ impl Context {
         self.table.as_ref().map(|t| t.current_row).unwrap_or(0)
     }
 
+    /// `ImGui::TableSetupScrollFreeze`: asks for the first columns and rows to stay put. The reference
+    /// keeps a request and an effective count, and the effective one is **zero until the inner window is
+    /// actually scrolled**: freezing only pins what the user has already scrolled away.
+    ///
+    /// The columns request is clamped to the column count and only applies with `ScrollX`; the rows one
+    /// only applies with `ScrollY`.
+    pub fn table_setup_scroll_freeze(&mut self, columns: i32, rows: i32) {
+        let Some(mut table) = self.table.take() else {
+            return;
+        };
+        if table.layout_locked {
+            self.table = Some(table);
+            return;
+        }
+        let scroll = if self.table_child_size.is_some() {
+            self.windows.last().map(|w| w.scroll).unwrap_or_default()
+        } else {
+            Vec2 { x: 0.0, y: 0.0 }
+        };
+        let columns_count = table.columns.len() as i32;
+        table.freeze_columns_request = if table.flags & crate::tables::table_flags::SCROLL_X != 0 {
+            columns.min(columns_count)
+        } else {
+            0
+        };
+        table.freeze_columns_count = if scroll.x != 0.0 {
+            table.freeze_columns_request
+        } else {
+            0
+        };
+        table.freeze_rows_request = if table.flags & crate::tables::table_flags::SCROLL_Y != 0 {
+            rows
+        } else {
+            0
+        };
+        table.freeze_rows_count = if scroll.y != 0.0 {
+            table.freeze_rows_request
+        } else {
+            0
+        };
+        table.is_unfrozen_rows = table.freeze_rows_count == 0;
+        self.table = Some(table);
+    }
+
+    /// The four freeze fields plus `IsUnfrozenRows`, for the test that pins `TableSetupScrollFreeze`.
+    pub fn table_freeze_state(&self) -> Option<(i32, i32, i32, i32, bool)> {
+        self.table.as_ref().map(|table| {
+            (
+                table.freeze_columns_request,
+                table.freeze_columns_count,
+                table.freeze_rows_request,
+                table.freeze_rows_count,
+                table.is_unfrozen_rows,
+            )
+        })
+    }
     /// `ImGui::TableGetColumnIndex`, and 0 when no table is open.
     pub fn table_get_column_index(&self) -> i32 {
         self.table.as_ref().map(|t| t.current_column).unwrap_or(0)
@@ -7918,5 +7974,77 @@ mod column_query_tests {
         );
         assert_eq!(past_name, "");
         assert_eq!(past_flags, 0);
+    }
+}
+
+#[cfg(test)]
+mod scroll_freeze_tests {
+    use super::*;
+
+    /// `TableSetupScrollFreeze` keeps a request and an effective count, and the effective one stays zero
+    /// until the inner window is scrolled. The columns request is clamped to the column count and each
+    /// request only applies with its scroll flag.
+    #[test]
+    fn freeze_requests_follow_the_reference() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_table(
+            "T",
+            3,
+            crate::tables::table_flags::SCROLL_Y | crate::tables::table_flags::SCROLL_X,
+            Vec2 { x: 0.0, y: 100.0 },
+        );
+        ctx.table_setup_column("A", 0, 60.0);
+        ctx.table_setup_column("B", 0, 60.0);
+        ctx.table_setup_column("C", 0, 60.0);
+        // Nine columns asked for, three declared: the request is clamped.
+        ctx.table_setup_scroll_freeze(9, 2);
+        let (col_request, col_count, row_request, row_count, unfrozen) =
+            ctx.table_freeze_state().expect("an open table");
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert_eq!(
+            col_request, 3,
+            "the columns request is clamped to the column count"
+        );
+        assert_eq!(
+            col_count, 0,
+            "nothing is frozen until the inner window scrolls"
+        );
+        assert_eq!(row_request, 2);
+        assert_eq!(row_count, 0);
+        assert!(unfrozen, "no frozen rows means the unfrozen flag is set");
+    }
+
+    /// Without the scroll flags neither request applies.
+    #[test]
+    fn freeze_requests_need_their_scroll_flag() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_table("T", 2, 0, Vec2 { x: 0.0, y: 100.0 });
+        ctx.table_setup_column("A", 0, 60.0);
+        ctx.table_setup_column("B", 0, 60.0);
+        ctx.table_setup_scroll_freeze(1, 1);
+        let state = ctx.table_freeze_state().expect("an open table");
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert_eq!(state.0, 0, "no ScrollX means no columns request");
+        assert_eq!(state.2, 0, "no ScrollY means no rows request");
     }
 }

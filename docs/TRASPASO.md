@@ -2901,3 +2901,28 @@ Cerrada la unidad que la ronda 255 dejo acotada: `table_get_column_name` y `tabl
 Nota: el escenario del driver que iba a imprimir esto en el reference **se revirtio** porque tocaba los dos casos que
 en el reference son comportamiento indefinido (fuera de rango y `-1` sin columna actual). La verificacion quedo del lado
 del port, con la semantica citada del reference.
+
+### CERRADA (ronda 257): el primer trozo del congelado — `TableSetupScrollFreeze`
+
+Portada la **peticion** del congelado, que es la pieza que las rondas anteriores no tenian: `Table` gana cinco campos
+(`freeze_columns_request`, `freeze_columns_count`, `freeze_rows_request`, `freeze_rows_count`, `is_unfrozen_rows`) y
+`Context::table_setup_scroll_freeze(columns, rows)` reproduce las cuatro asignaciones del reference:
+
+```cpp
+FreezeColumnsRequest = ScrollX ? ImMin(columns, ColumnsCount) : 0;
+FreezeColumnsCount   = (InnerWindow->Scroll.x != 0) ? FreezeColumnsRequest : 0;
+FreezeRowsRequest    = ScrollY ? rows : 0;
+FreezeRowsCount      = (InnerWindow->Scroll.y != 0) ? FreezeRowsRequest : 0;
+IsUnfrozenRows       = (FreezeRowsCount == 0);
+```
+
+**La regla que da nombre al punto (1) de la cola**: el congelado solo **cuenta** cuando la ventana interior **ya** esta
+desplazada; hasta entonces el request existe pero el count es cero. Esa es la razon de que la nota del traspaso dijera
+"TableSetupScrollFreeze solo cuenta con la ventana interior ya en scroll".
+
+Verificado con dos tests: request de columnas **recortado** al numero de columnas (pedir 9 con 3 declara 3), counts a
+cero sin scroll e `is_unfrozen_rows` verdadero; y sin las flags `ScrollX`/`ScrollY` **ningun** request aplica.
+
+Lo que falta para cerrar el punto entero: el **efecto visual** del congelado (filas fijas fuera del cuerpo que hace
+scroll, columnas ancladas, linea separadora), que es la parte que depende de los canales y del modelo de ventana
+interior. La peticion ya esta portada y verificada.
