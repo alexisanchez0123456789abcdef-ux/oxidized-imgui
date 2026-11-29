@@ -1,0 +1,9 @@
+clip 1 0
+contains 1 0 0
+overlaps2 0 0
+clipped 50 30 100 50
+full 5 5 5 5
+expanded 5 3 105 57
+translated 7 14 97 54
+added 10 10 150 90
+inverted 1 0

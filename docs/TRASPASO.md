@@ -2738,3 +2738,17 @@ ahi, no comandos del hijo que falten en el host.
 Siguiente paso concreto: volcar el frame 1 y ver **que comandos** tiene la lista del host del port; si son la banda y
 los bordes de la tabla (lo que el splitter del reference manda al canal `BG0`), la conclusion es que esos comandos
 deben ir al hijo.
+
+### CERRADA (ronda 249): los ayudantes de `ImRect`
+
+`rust/crates/oxidized-imgui/src/rect_ops.rs` con la semantica exacta del reference: `Contains` con el borde maximo
+**exclusivo** (un rectangulo de tamano cero no contiene nada), `Overlaps` **estricto** (dos rectangulos que se tocan no
+se solapan), `ClipWith` (puede quedar invertido), `ClipWithFull` (colapsa a un punto), `Expand`, `Translate`, `Add` e
+`IsInverted`.
+
+Verificado con una sonda que imprime diez resultados sobre tres rectangulos fijos (`tests/rect_ops.txt`), incluidos
+los casos limite: `contains(100,50)=0`, `overlaps` de rectangulos que se tocan `=0` y `ClipWithFull` contra un
+rectangulo disjunto que da `5 5 5 5`.
+
+De paso, en esta ronda se intento el escenario de dos columnas para el punto (3) de la cola y el script de edicion
+**duplico 806 lineas** del `driver.cpp`; se revirtio de inmediato y por eso la unidad de esta ronda es la de rectangulos.
