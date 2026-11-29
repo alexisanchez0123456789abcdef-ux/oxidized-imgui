@@ -4709,3 +4709,26 @@ reference y no del port — para eso hay que replicar su empaquetado — y la co
 reference.
 
 `clippy -D`, `fmt` y 163 tests, verdes antes del commit.
+
+### MEDIDO (ronda 333): el layout del atlas del port **no** coincide con el del reference
+
+Pregunta de la ronda: si el port empaqueta los glifos como el reference, las UV de los escenarios servirian con la textura del
+port y el texto saldria legible. **La respuesta es que no, y la medida es concreta.**
+
+Construido el atlas de `ProggyClean.ttf` a 13 px con los codepoints **32..127**:
+
+| atlas | glifos | `H` rect | `H` uv0 |
+| --- | --- | --- | --- |
+| 512x128 | 94 | x=222, 6x8 | **0.4336** |
+| 512x512 | 94 | x=222, 6x8 | 0.4336 |
+| 256x256 | 94 | x=222, 6x8 | 0.8672 |
+| **reference** | — | — | **0.9707** |
+
+En un atlas de 512, el reference pone la `H` en x≈**497** y el port en x=**222**: el reference empaqueta los glifos unas
+**2.24 veces mas anchos**. El **avance si coincide** (7.0 px en los dos), asi que no es la escala del texto sino el **tamano
+del bitmap** que se empaqueta — el reference hornea glifos mas grandes, o con otro padding, o en otro orden.
+
+**Lo que esto significa**: para pasarle la textura del port a los escenarios hay que replicar el empaquetado del reference
+(orden de horneado y calculo del tamano), y eso es una ronda de investigacion, no un ajuste. Queda anotado con los numeros.
+
+El binario temporal de comparacion se borro; nada de esto se commitea como codigo.
