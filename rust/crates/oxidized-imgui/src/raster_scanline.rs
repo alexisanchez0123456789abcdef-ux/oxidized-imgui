@@ -203,6 +203,76 @@ pub fn fill_active_edges_new(coverage: &mut Coverage, edges: &[ActiveEdge], y_to
     }
 }
 
+/// The reference's closing loop: turn one scanline's float coverage into bytes.
+///
+/// The fill accumulator runs left to right, so a filled pixel pushes everything to its right up; the
+/// absolute value is what makes a clockwise and a counterclockwise contribution count the same there,
+/// and the half is the rounding the reference applies before clamping to 255.
+pub fn alpha_from_scanline(coverage: &Coverage, out: &mut [u8]) {
+    let mut sum = 0.0f32;
+    for index in 0..coverage.len().min(out.len()) {
+        sum += coverage.fill(index);
+        let k = coverage.scanline(index) + sum;
+        let mut m = (k.abs() * 255.0 + 0.5) as i32;
+        if m > 255 {
+            m = 255;
+        }
+        out[index] = m as u8;
+    }
+}
+
+#[cfg(test)]
+mod alpha_tests {
+    use super::*;
+
+    /// A pixel with no coverage is transparent, one fully covered is opaque, and half covered rounds to
+    /// the middle, which is the whole point of the conversion.
+    #[test]
+    fn coverage_becomes_alpha() {
+        let mut coverage = Coverage::new(3);
+        coverage.buffer[0] = 0.0;
+        coverage.buffer[1] = 1.0;
+        coverage.buffer[2] = 0.5;
+        let mut out = [0u8; 3];
+        alpha_from_scanline(&coverage, &mut out);
+        assert_eq!(out, [0, 255, 128]);
+    }
+
+    /// The fill accumulates to the right: a pixel marked as filled pushes every pixel after it up.
+    #[test]
+    fn the_fill_accumulates_to_the_right() {
+        let mut coverage = Coverage::new(3);
+        // `fill(0)` is `scanline_fill[0]`, the first slot of the fill view.
+        coverage.buffer[3] = 1.0;
+        let mut out = [0u8; 3];
+        alpha_from_scanline(&coverage, &mut out);
+        assert_eq!(out, [255, 255, 255]);
+    }
+
+    /// A negative contribution counts the same as a positive one: the reference folds the sign before
+    /// clamping, which is how a contour hole subtracts from its outer shape.
+    #[test]
+    fn the_sign_is_folded() {
+        let mut coverage = Coverage::new(1);
+        coverage.buffer[0] = -1.0;
+        let mut out = [0u8; 1];
+        alpha_from_scanline(&coverage, &mut out);
+        assert_eq!(out, [255]);
+    }
+
+    /// Coverage beyond one is clamped instead of wrapping, and the output never exceeds the buffer.
+    #[test]
+    fn the_result_is_clamped() {
+        let mut coverage = Coverage::new(2);
+        coverage.buffer[0] = 4.0;
+        coverage.buffer[1] = 0.999;
+        let mut out = [0u8; 2];
+        alpha_from_scanline(&coverage, &mut out);
+        assert_eq!(out[0], 255);
+        assert_eq!(out[1], 255, "0.999 rounds up to opaque");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

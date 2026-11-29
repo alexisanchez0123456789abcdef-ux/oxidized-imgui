@@ -4127,3 +4127,38 @@ el truco del C) y lo rehice con uno contiguo; `clippy` cazo una asignacion de `d
 
 Con esto el rasterizador tiene sus tres piezas (aplanado, primitivas, recorrido). Falta el **ordenado de bordes** y la
 conversion de cobertura a alpha, y despues la mitad restante del atlas.
+
+### CERRADA (ronda 308): ordenado de bordes y conversion a alpha
+
+Cuarta y quinta piezas del rasterizador, con las que el **camino completo** esta portado salvo el driver que las une:
+
+**`sort_edges`** (`stbtt__sort_edges_ins_sort`) en `raster_coverage.rs`, con `Edge` (`stbtt__edge`) y el comparador
+`STBTT__COMPARE` (por `y0`). El reference cambia a heapsort por encima de doce bordes; aqui se queda la insercion, que es
+la que corre para las pocas aristas de una fila, y queda documentado que el orden resultante es el mismo.
+
+**`alpha_from_scanline`** en `raster_scanline.rs`: el bucle de cierre del reference. El acumulador de relleno corre de
+izquierda a derecha (un pixel relleno empuja todo lo que tiene a la derecha), se toma el **valor absoluto** — asi una
+contribucion horaria y una antihoraria cuentan igual — se multiplica por 255, se suma 0.5, se trunca y se limita a 255.
+
+**Siete tests**:
+
+1. bordes ordenados por `y0` (`[3, 1, 2]` -> `[1, 2, 3]`);
+2. bordes con el mismo `y0` **conservan su orden** (la insercion es estable, y el reference cuenta con ello);
+3. arrays vacios o de un elemento no se alteran;
+4. cobertura `0` -> `0`, `1` -> `255`, `0.5` -> `128`;
+5. el relleno **acumula a la derecha** (`fill(0)` ilumina los tres pixeles);
+6. el **signo se pliega** (`-1` -> `255`);
+7. la cobertura por encima de uno **se limita** en vez de desbordar.
+
+**Estado del rasterizador** (todo portado, falta el ensamblado):
+
+| pieza | ronda |
+| --- | --- |
+| aplanado de curvas | 305 |
+| primitivas de cobertura | 306 |
+| recorrido de scanline | 307 |
+| **ordenado de bordes** | **hoy** |
+| **conversion a alpha** | **hoy** |
+| driver (`stbtt_GetGlyphBitmapSubpixel` + prefiltros) | pendiente |
+
+`clippy -D warnings` y `fmt` limpios; 103 tests en la lib.
