@@ -193,6 +193,8 @@ pub struct Table {
     pub row_cell_padding_y: f32,
     /// `table->RowPosY1` / `RowPosY2`: the row being built.
     pub row_pos_y1: f32,
+    /// `width_removed`: what the inner window's scrollbar takes out of the width the columns share.
+    pub width_removed: f32,
     pub row_pos_y2: f32,
     /// `table->CurrentRow`: -1 until the first row starts.
     pub current_row: i32,
@@ -824,7 +826,9 @@ impl Table {
 
         // [Part 4] Final widths: the stretch columns share what the fixed ones leave, once the
         // spacing between columns is taken out.
-        let width_avail = (self.outer_rect.1.x - self.outer_rect.0.x).max(1.0);
+        // `width_avail` comes from the table's work rectangle, which the inner window's scrollbar
+        // narrows: with the bar the columns are laid out over the width that is left, not the full one.
+        let width_avail = (self.outer_rect.1.x - self.outer_rect.0.x - self.width_removed).max(1.0);
         let enabled_count = self.columns.iter().filter(|column| column.enabled).count();
         let width_spacings = self.outer_padding_x * 2.0
             + (self.cell_spacing_x1 + self.cell_spacing_x2)

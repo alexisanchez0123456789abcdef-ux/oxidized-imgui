@@ -261,6 +261,28 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO Y COMMITEADO (ronda 217): el ancho de las columnas si encoge con la barra
+
+La lectura de la ronda 216 (**«`width_avail` sale del ancho completo»**) era **falsa en la practica**: medida la
+verdad con el volcado por columna del reference, en el frame 1 las columnas **se encogen**:
+
+| frame | col 0 request/maxx | col 1 | col 2 |
+| --- | --- | --- | --- |
+| 0 (sin barra) | 85 / 162 | 85 / 256 | 86 / **351** |
+| 1 (con barra) | **80** / 157 | **81** / 247 | **81** / **338** |
+
+O sea: `WorkRect` tambien se encoge con la barra (el reference reparte 268 px en el frame 1 y 283 en el 0), y el
+peso por contenido (`WidthAuto`) da 7 en las tres columnas, con `StretchWeight` 1.0 — no era el peso, era el ancho.
+
+Portado: `Table::width_removed` (lo que la barra quita, calculado en `begin_table` como
+`ancho de la tabla - ancho del clip del child`) restado en `width_avail`. Con eso la escena de dos frames pasa de
+**168 a 42** lineas de diferencia y **las 161 escenas siguen en verde**.
+
+Los 42 que quedan estan localizados en el frame 1: el clip del cuerpo y el borde derecho de la banda de fila salen
+en `x = 338` en el port y un pixel menos en el reference (`vtx 13/14` y `cmd 1 clip`). Es el ultimo pixel del
+mismo borde que ya se arreglo en el frame 0, ahora con la barra presente; la proxima ronda empieza por ahi y, si
+sale, el `tables_borders_scroll` pasa a dos frames y esta zona queda cerrada.
+
 ### MEDIDO (ronda 216): el ancho de las columnas NO debe depender de la barra
 
 Leido el reparto del reference (`TableUpdateLayout`, [Part 4], imgui_tables.cpp:1085):
