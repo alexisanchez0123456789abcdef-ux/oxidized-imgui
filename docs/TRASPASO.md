@@ -3209,3 +3209,25 @@ que es cuando el port la aplica.
 
 Verificado con `a_fixed_column_keeps_its_declared_width` (60 y 80 sobreviven con etiqueta ancha) y con la suite
 entera: 67 en la lib + 10 ficheros + 3 + 2.
+
+### MEDIDO (ronda 270): el ancho ya coincide, quedan 1 px a cada lado
+
+Con el arreglo de la ronda 269, el escenario de la banda ancha da ya los anchos correctos:
+
+| | columna 0 | columna 1 | banda |
+| --- | --- | --- | --- |
+| **reference** | min 43, max 112, width 60 | min 112, max 201, width 80 | 68 de ancho |
+| **port** | min 44, max 112, width 60 | min 112, max 200, width 80 | **68 de ancho** |
+
+Los `width_given` coinciden exactamente (60 y 80) y el ancho de cada celda tambien (68). Quedan **dos diferencias de 1 px**:
+el borde izquierdo de la tabla (44 frente a 43) y el derecho de la ultima columna (200 frente a 201). El conjunto se desplaza
+1 px, pero **el ancho no cambia**.
+
+Eso explica el numero de la cola: "68..132 frente a 68..220" — el **68 es el ancho de la banda en ambos casos**, y lo que
+cambiaba era donde acaba. Hoy acaba en el mismo ancho que el reference.
+
+Queda por localizar ese 1 px de padding exterior en la ruta `Resizable`. Nota: `tables_rowbg_two_columns` (sin
+`Resizable`) **si** coincide byte a byte con el reference, asi que la diferencia aparece solo con `Resizable`.
+
+El escenario se revirtio otra vez (no hay golden sin coincidencia exacta), pero la tabla de arriba deja el estado real:
+**anchos correctos, desplazamiento de 1 px**.
