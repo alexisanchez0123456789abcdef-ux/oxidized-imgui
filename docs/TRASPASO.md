@@ -261,6 +261,39 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 215): la regla exacta del clip de la tabla, y lo que queda son las columnas
+
+Leido `TableUpdateLayout` (imgui_tables.cpp:536) y probado en la escena de dos frames:
+
+```cpp
+    table->InnerClipRect = (inner_window == outer_window) ? table->WorkRect : inner_window->ClipRect;
+    if (inner_window == outer_window)
+        table->InnerClipRect.ShrinkClamp(temp_data->BorderOuterSizes.Min, temp_data->BorderOuterSizes.Max);
+    table->InnerClipRect.ClipWith(table->WorkRect);
+    table->InnerClipRect.ClipWithFull(table->HostClipRect);
+```
+
+Con una tabla con scroll (`inner_window != outer_window`) el clip es **el del child**, sin encoger por el borde. Medido
+en los dos frames del `tables_borders_scroll` de dos frames: el reference da `(69,69)-(351,187)` sin barra y
+`(69,69)-(338,187)` con barra. O sea:
+
+| borde | sin barra | con barra |
+| --- | --- | --- |
+| `min.x`, `min.y` | +1 | +1 |
+| `max.y` | -1 | -1 |
+| `max.x` | -1 (351) | **0 (338)** |
+
+Aplicado eso al port (mas el recorte del fondo de fila al ancho completo de la tabla), los **comandos quedan
+iguales** y las diferencias bajan de **172 a 168**. Las 168 que quedan **no son clips**: son **posiciones de
+columna** — la etiqueta `B` de la primera fila sale en `x = 168` en el port y en otro sitio en el reference, que es
+el reparto de `SizingStretchProp` con 271 px en vez de 284.
+
+Lo que **no** cambio nada (y se revirtio): ensanchar el recorte del fondo de fila (`bg_clip.1.x`) al ancho total.
+
+Siguiente ronda, con el clip ya resuelto: portar las dos mitades del reparto del reference
+(`TableUpdateLayout`: `width_avail`, `TableGetMaxColumnWidth` y el peso por contenido) y medir con esta misma
+escena de dos frames, que es la que expone el frame con barra.
+
 ### MEDIDO (ronda 214): el freeze no se puede verificar antes que el ancho; hay que invertir la cola
 
 Reintento de las filas congeladas con el contrato de la ronda 22 y con los bordes y el fondo de cabecera ya
