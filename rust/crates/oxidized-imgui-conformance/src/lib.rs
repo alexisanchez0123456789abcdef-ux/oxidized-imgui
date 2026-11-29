@@ -72,6 +72,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_scroll_bar",
     "tables_scroll_wheel",
     "tables_scroll_drag",
+    "tables_rowbg_two_columns",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -3660,6 +3661,70 @@ pub fn tables_scroll_drag_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("tables_scroll_drag", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `tables_rowbg_two_columns` scenario: `RowBg` with two fixed columns and a header row. The
+/// alternating band covers the table's whole work width, not only the first column, and the header
+/// keeps its own band.
+pub fn tables_rowbg_two_columns_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags, column_flags, table_flags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_rowbg_two_columns.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("tables rowbg two columns fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario tables_rowbg_two_columns\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 40.0, y: 40.0 }),
+            Some(Vec2 { x: 400.0, y: 300.0 }),
+            false,
+        );
+        let began = ctx.begin_table("T", 2, table_flags::ROW_BG, Vec2 { x: 0.0, y: 0.0 });
+        out.push_str(&format!("frame {frame} table begin {}\n", i32::from(began)));
+        ctx.table_setup_column("A", column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", column_flags::WIDTH_FIXED, 80.0);
+        ctx.table_headers_row();
+        for _row in 0..4 {
+            ctx.table_next_row_min(20.0);
+            ctx.table_next_column();
+            ctx.text("A");
+            ctx.table_next_column();
+            ctx.text("B");
+        }
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("tables_rowbg_two_columns", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -9853,6 +9918,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_scroll_bar" => Some(tables_scroll_bar_dump()),
         "tables_scroll_wheel" => Some(tables_scroll_wheel_dump()),
         "tables_scroll_drag" => Some(tables_scroll_drag_dump()),
+        "tables_rowbg_two_columns" => Some(tables_rowbg_two_columns_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

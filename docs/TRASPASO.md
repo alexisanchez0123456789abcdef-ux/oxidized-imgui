@@ -377,17 +377,21 @@ segundo criterio y la dirección descendente), el **clic** que alterna la direcc
 (`tables_sort_multi`) y la **ventana hija interior de la tabla con scroll** (`tables_scroll_child`). El
 resto del sistema, por orden de coste:
 
-- **Políticas de tamaño**: `SizingStretchSame`, los pesos explícitos y el ancho automático por
-  contenido ya están; falta el peso de `SizingStretchProp` derivado del contenido (no el declarado).
+- ~~**Políticas de tamaño**: falta el peso de `SizingStretchProp` derivado del contenido.~~
+  **Medido (ronda 184): ya estaba.** `tables.rs` lo hace en la parte 3b de `update_layout`
+  (`SizingStretchProp` pesa la columna por el ancho de su contenido, y las demas por 1), asi que la
+  nota era obsoleta. Lo cubre el golden `tables_stretch_prop`.
 
 - **El scroll de la tabla**: la ventana hija interior ya está (`tables_scroll_child`); faltan **su barra**,
   la rueda y el arrastre sobre ella, y con eso **congelar** filas/columnas, porque
   `TableSetupScrollFreeze` sólo cuenta si `InnerWindow->Scroll` no es 0 (`TableSetupScrollFreeze` pone
   `FreezeRowsCount = 0` mientras no haya scroll). Medido: `TableSetupScrollFreeze(0, 1)` en una tabla sin
   scroll deja el volcado **idéntico** al de no usarlo.
-- Abierto: con `RowBg` y **dos** columnas, la banda alterna del volcado de referencia sólo cubre
-  `68..132` (la primera columna) en vez de `68..220`; hace falta medir de dónde sale ese recorte antes
-  de portarlo. Con una columna el golden `tables_rowbg_headers` cuadra.
+- ~~Abierto: con `RowBg` y **dos** columnas la banda alterna sólo cubre la primera columna.~~
+  **Medido (ronda 184): falso.** Golden `tables_rowbg_two_columns` (ventana 400x300 en (40,40), dos
+  columnas fijas de 60 y 80, cabecera y cuatro filas de 20 px): la banda alterna va de **x 48 a 432**,
+  o sea el ancho completo de la tabla, y el port coincide byte a byte. La medicion vieja confundio la
+  banda con algo mas estrecho; con una y con dos columnas la regla es la misma.
 - Abierto: `TableGetHoveredColumn`/`Row` ya están (`tables_hovered`); hover
   (`tables_header_hover`) y pulsado (`tables_header_active`) también: las cabeceras usan
   `AllowOverlap`, así que sólo reportan hover si ya lo tenían el frame anterior y por eso el resalte
