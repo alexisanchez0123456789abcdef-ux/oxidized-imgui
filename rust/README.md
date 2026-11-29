@@ -10,7 +10,8 @@ instead of against our own expectations:
 
 | Area | Check | Where |
 | --- | --- | --- |
-| `ImHashStr` / `ImHashData` | CRC32c, seeding, `###` reset: same 32-bit values as `imgui.cpp` | `id::tests::hashes_match_oracle` |
+| Input event queue | `AddMousePosEvent` and friends with the `UpdateInputEvents` trickling: moves collapse, a button changes once per frame, the wheel accumulates, text waits behind the mouse, focus overwrites | `io_events::tests`, `io::input_event_tests`, golden `io_events` |
+| `PlotLines` | frame plus the polyline, with the segment count clamped to the frame width in pixels and one quad per segment | `context::plot_lines_tests`, golden `plot_lines` || `ImHashStr` / `ImHashData` | CRC32c, seeding, `###` reset: same 32-bit values as `imgui.cpp` | `id::tests::hashes_match_oracle` |
 | `ImDrawVert` / `ImDrawCmd` / `TexRef` | same size and field offsets as the C++ compiler | `draw_list::tests::layouts_match_reference` |
 | Identifier stack | `get_id`, `push_id`, `pop_id` seed like the reference | `context::tests::ids_nest_like_the_reference` |
 | `PrimRectUV` | identical draw-list dump, byte for byte | `oxidized-imgui-conformance/tests/golden.rs` |

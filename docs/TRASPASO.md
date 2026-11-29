@@ -5522,3 +5522,22 @@ y por eso no se commitea.
 **Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture. `plot_lines` sigue completo y verificado.
 
 `report.ps1 -Check` en verde; 192 tests.
+
+### CONSOLIDADO (ronda 365): el README del port recoge la cola de eventos y `plot_lines`
+
+Con el rubric cerrado y las familias nuevas empezando a llegar, el `rust/README.md` —que es la puerta de entrada del que lee—
+no mencionaba ninguna de las dos cosas que mas se han movido estas rondas. Anadidas dos filas a la tabla de "verificado contra el
+reference":
+
+- **cola de eventos de entrada**: `AddMousePosEvent` y compania con la dosificacion de `UpdateInputEvents` —los movimientos se
+  pisan, un boton cambia una vez por trama, la rueda se acumula, el texto espera al raton, el foco sobrescribe— con sus tres
+  sitios de prueba y el golden `io_events`;
+- **`PlotLines`**: marco y polilinea, con el numero de segmentos limitado al ancho en pixeles del marco y un quad por segmento,
+  con sus tests y el golden `plot_lines`.
+
+**Lo que el README ya decia bien, y conviene no tocar**: que nada esta "hecho", que la tabla solo tiene piezas con prueba
+**contra el arbol C++** y no contra nuestras propias expectativas, y el procedimiento para anadir un escenario —con la advertencia
+de que si el port ya produce el golden sin cambios, el escenario prueba menos de lo que parece.
+
+**`plot_histogram` queda aparcado**: las dos hipotesis de la ronda anterior (saltar columnas de altura cero, o un desfase de una
+columna) siguen sin medir, y no se le dedica mas presupuesto mientras haya trabajo con final claro.
