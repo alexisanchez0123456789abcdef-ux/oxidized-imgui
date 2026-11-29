@@ -1,0 +1,9 @@
+[Window][Alpha]
+Pos=10,20
+Size=300,200
+
+[Window][Beta]
+Pos=40,50
+Size=120,80
+Collapsed=1
+

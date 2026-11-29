@@ -129,7 +129,7 @@ impl core::ops::BitOrAssign for WindowFlags {
 }
 
 /// Everything the port remembers about a window between frames, so `Begin` can start from it.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 struct WindowMemory {
     name: String,
     pos: Vec2,
@@ -6123,9 +6123,59 @@ impl Context {
         (wrap - pos.x).max(1.0)
     }
 
-    /// `ImGui::SaveIniSettingsToMemory`, window section: every window that is not
-    /// `NoSavedSettings` writes its position, its full size and whether it is collapsed, in the order
-    /// the windows were created. The table section is not modelled yet.
+    /// `LoadIniSettingsFromMemory`: reads the `[Window][name]` blocks back into the remembered window
+    /// state. Only the fields the writer emits are read, which is what makes a save and load round trip.
+    pub fn load_ini_settings(&mut self, ini: &str) {
+        let mut current: Option<usize> = None;
+        for line in ini.lines() {
+            let line = line.trim_end_matches(['\r', '\n']);
+            if let Some(rest) = line.strip_prefix("[Window][") {
+                let name = rest.strip_suffix(']').unwrap_or(rest);
+                // The loader reuses the entry when the window already exists.
+                if let Some(n) = self.memory.iter().position(|memory| memory.name == name) {
+                    current = Some(n);
+                } else {
+                    self.memory.push(WindowMemory {
+                        name: name.to_owned(),
+                        ..Default::default()
+                    });
+                    current = Some(self.memory.len() - 1);
+                }
+                continue;
+            }
+            if line.starts_with('[') {
+                // A section this loader does not handle.
+                current = None;
+                continue;
+            }
+            let Some(n) = current else { continue };
+            let Some((key, value)) = line.split_once('=') else {
+                continue;
+            };
+            let Some(memory) = self.memory.get_mut(n) else {
+                continue;
+            };
+            match key {
+                "Pos" => {
+                    if let Some((x, y)) = value.split_once(',') {
+                        if let (Ok(x), Ok(y)) = (x.parse(), y.parse()) {
+                            memory.pos = Vec2 { x, y };
+                        }
+                    }
+                }
+                "Size" => {
+                    if let Some((w, h)) = value.split_once(',') {
+                        if let (Ok(w), Ok(h)) = (w.parse(), h.parse()) {
+                            memory.size_full = Vec2 { x: w, y: h };
+                        }
+                    }
+                }
+                "Collapsed" => memory.collapsed = value.trim() != "0",
+                _ => {}
+            }
+        }
+    }
+
     pub fn save_ini_settings(&self) -> String {
         let mut out = String::new();
         for memory in &self.memory {

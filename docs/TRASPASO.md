@@ -261,6 +261,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 233): cargar el `.ini` (ida y vuelta contra el reference)
+
+Hueco real cerrado: el port **guardaba** el `.ini` pero **no sabia leerlo**. Portado
+`LoadIniSettingsFromMemory` para la seccion de ventanas.
+
+- `Context::load_ini_settings(&str)`: lee los bloques `[Window][nombre]` y sus claves `Pos`, `Size` y `Collapsed`
+  (solo `Collapsed=1` cuenta; el writer no escribe los ceros) sobre el estado recordado de cada ventana. Las
+  secciones que no conoce se saltan.
+- Verificacion de **ida y vuelta**: `rust/tools/ranges/ini_probe.cpp` carga un `.ini` con el reference y lo vuelve
+  a escribir; el test `tests/ini_roundtrip.rs` hace lo mismo con el port y compara **byte a byte**. El golden
+  (`ini_roundtrip.txt`, 8 lineas) confirma dos detalles: la seccion `[Table]` de entrada **no** sobrevive (el
+  reference solo guarda tablas que se crearon) y `Collapsed=0` se omite.
+
+Detalle de implementacion: `WindowMemory` ahora deriva `Default` para poder crear la entrada de una ventana que
+viene del `.ini` y no de la aplicacion.
+
 ### CERRADA (ronda 232): el sobremuestreo del horneado, como formula
 
 Sexto eslabon de `atlas` sin rasterizador: `ImFontAtlasBuildGetOversampleFactors` y el tamano en bytes de cada
