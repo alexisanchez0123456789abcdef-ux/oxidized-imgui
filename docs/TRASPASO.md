@@ -6094,3 +6094,24 @@ Get-ChildItem tests\golden\*.txt | Where-Object { (Get-Content $_.FullName -Raw)
 Cuando una guarda salta, hay que **comprobarlo** (`git log -S`), no suponer.
 
 `report.ps1 -Check` en verde; 199 tests; 173 goldens.
+
+### CERRADA (ronda 390): `slider_int`, y el slider refactorizado en un solo cuerpo (174 goldens)
+
+Tras arreglar el dibujo del slider, `slider_int` era el hermano natural. En vez de **duplicar** 120 lineas, el cuerpo se
+parametrizo:
+
+- **`slider_scalar`** (privado) tiene el dibujo y la interaccion, con dos parametros nuevos: `decimals` (el paso de redondeo) y
+  `as_int` (el formato del texto);
+- **`slider_float`** pasa `1000.0` y `false` (tres decimales);
+- **`slider_int`** convierte el valor a `f32`, pasa `1.0` y `true`, y vuelve a `i32` con `round`.
+
+**Los dos goldens anteriores siguen verdes** —`slider_basic` y `slider_draw`—, que es lo que hace seguro el refactor.
+
+**Escenario `slider_int`** en los dos lados: **120 lineas identicas**, **diff cero a la primera**, con el valor `42` dibujado en
+el centro del marco.
+
+**174 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Y un detalle de clippy**: `slider_scalar` tiene 8 argumentos y el crate prohibe mas de 7. Se justifica con
+`#[allow(clippy::too_many_arguments)]` y un comentario: son los de `SliderScalar` mas el paso de redondeo, y agruparlos en una
+estructura solo moveria la misma lista.

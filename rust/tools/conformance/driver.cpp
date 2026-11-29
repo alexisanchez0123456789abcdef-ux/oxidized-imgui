@@ -1809,6 +1809,42 @@ static void DumpSliderDraw()
         ImGui::EndFrame();
     }
 }
+// SliderInt: the same frame and grab as SliderFloat, with the value and the text as whole numbers.
+static void DumpSliderInt()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario slider_int\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[3] = { '4', '2', '0' };
+    for (int i = 0; i < 3; i++) baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 3);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags wflags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, wflags);
+        int value = 42;
+        ImGui::SetNextItemWidth(120.0f);
+        ImGui::SliderInt("##s", &value, 0, 100, "%d");
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
+}
 static void DumpValueHelpers()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -10472,6 +10508,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "slider_draw") == 0)
     {
         DumpSliderDraw();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "slider_int") == 0)
+    {
+        DumpSliderInt();
         ImGui::DestroyContext();
         return 0;
     }
