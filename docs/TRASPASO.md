@@ -261,6 +261,32 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### LOCALIZADO AL INDICE (ronda 226): el nodo nuevo acaba siendo el CENTINELA
+
+Quinto intento, **revertido**, con la traza de la lista antes y despues de cada colocacion (el test imprime
+`indice, x, y, next` de cada nodo). La primera colocacion es correcta y la segunda escribe el nodo **1**, que es el
+**centinela**:
+
+```
+step 0 rect 12 25x24 placed Some((0, 0))
+  before [(0, 0, 0, 1), (1, 64, 1073741824, -1)]
+  after  [(2, 0, 24, 0), (0, 25, 0, 1), (1, 64, 1073741824, -1)]     <- correcto
+step 1 rect 13 4x22 placed Some((25, 0))
+  after  [(2, 0, 24, 1), (1, 29, 22, 1), (1, 29, 22, 1), ...]        <- el nodo nuevo es el 1
+```
+
+O sea: al empezar la segunda colocacion **`free_head` vale 1**, no 3. Como `free_head` solo se asigna en
+`Context::new` (2) y en `pack_rectangle` (desde `next_of(node)` y en el bucle de reciclado), el culpable es una de
+esas dos lineas, y la traza descarta el bucle de reciclado (la condicion `node(1).x (64) <= x + width (25)` es
+falsa). Queda por tanto la linea `self.free_head = self.next_of(node)`: en el port `next_of(2)` devuelve
+`nodes[0].next`, y `nodes[0].next` **no** vale 3 en ese momento — hay que comprobarlo imprimiendolo justo antes.
+
+Sospecha concreta y ultima: `node_mut(n)` para `n >= 2` indexa `nodes[(n - 2)]`, asi que `node_mut(2)` es
+`nodes[0]`, el **primer nodo de la lista de libres**, que en `Context::new` apunta a 3. Si el port escribe antes
+`nodes[0].next` (por ejemplo en `set_link` o al enlazar el nodo 0), la lista de libres se corrompe en silencio; el
+arreglo es **separar los indices**: `extra` en `0` y `1`, nodos en `2..`, y comprobar con un `assert` que
+`free_head` siempre es `>= 2` y que el nodo sacado no esta enlazado en la activa.
+
 ### LOCALIZADO (ronda 225): la lista se cierra sobre si misma en el segundo rectangulo
 
 Cuarto intento, **revertido**, pero el test del invariante (escrito tal como pedia la ronda 224) hace su trabajo en
