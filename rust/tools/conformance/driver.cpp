@@ -1549,6 +1549,50 @@ static void DumpTablesNextColumn()
 // the following ones, which is exactly what the queue exists for.
 // A three-point plot with explicit scale: the frame, then two anti-aliased segments between the
 // lerped points. The fixture carries the glyphs and the atlas line table, which the AA line samples.
+// The legacy value helpers: a formatted text line each, so the dump is three text quads.
+static void DumpValueHelpers()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario value_helpers\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[15] = { 'o', 'n', 'e', ':', ' ', '1', 't', 'r', 'u', 'f', 'a', 'l', 's', '0', '.' };
+    for (int i = 0; i < 15; i++)
+        baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 15);
+
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImGui::Value("one", 1);
+        ImGui::Value("one", true);
+        ImGui::Value("one", 1.0f);
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*dl);
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
+}
 static void DumpPlotLines()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -4697,10 +4741,10 @@ static void DumpInputTextClipboard()
     ImFont* font = io.Fonts->Fonts[0];
     ImFontBaked* baked = font->GetFontBaked(13.0f);
     // Every letter of "Hello world" plus the ones the test types.
-    const char bake_order[12] = { 'H', 'e', 'l', 'o', ' ', 'w', 'r', 'd', 'W', 'X', 'Y', 'Z' };
+    const char bake_order[15] = { 'o', 'n', 'e', ':', ' ', '1', 't', 'r', 'u', 'f', 'a', 'l', 's', '0', '.' };
     for (char c : bake_order)
         baked->FindGlyph((ImWchar)c);
-    WriteGlyphFixture(font, bake_order, 12);
+    WriteGlyphFixture(font, bake_order, 15);
 
     const float ctrl_a_down[4] = { (float)ImGuiMod_Ctrl, 1.0f, (float)ImGuiKey_A, 1.0f };
     const float ctrl_a_up[4] = { (float)ImGuiMod_Ctrl, 0.0f, (float)ImGuiKey_A, 0.0f };
@@ -10136,6 +10180,12 @@ int main(int argc, char** argv)
         return 0;
     }
 
+    if (strcmp(name, "value_helpers") == 0)
+    {
+        DumpValueHelpers();
+        ImGui::DestroyContext();
+        return 0;
+    }
     if (strcmp(name, "plot_lines") == 0)
     {
         DumpPlotLines();

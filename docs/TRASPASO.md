@@ -5541,3 +5541,21 @@ de que si el port ya produce el golden sin cambios, el escenario prueba menos de
 
 **`plot_histogram` queda aparcado**: las dos hipotesis de la ronda anterior (saltar columnas de altura cero, o un desfase de una
 columna) siguen sin medir, y no se le dedica mas presupuesto mientras haya trabajo con final claro.
+
+### CERRADA (ronda 366): `value_bool` / `value_int` / `value_float`, verificados byte a byte
+
+Tercera familia nueva. Los tres `ImGui::Value` del reference son **una linea de texto formateada** cada uno, y el port no los
+tenia: ahora `value_bool` (`"prefix: true"`), `value_int` (`"prefix: 42"`) y `value_float` (`"prefix: 1.000"`, tres decimales).
+
+**Escenario nuevo** `value_helpers` en los dos lados con **272 lineas identicas**: las tres lineas de texto, sus quads y sus UV
+de glifo, vertice a vertice.
+
+**Un tropiezo que costo una vuelta**: el primer fixture horneaba **12 glifos** y el escenario necesita **15** (le faltaban `t`,
+`r`, `f`, `s`, `0` y `.`), asi que el port dibujaba menos texto que el reference y el diff marcaba 122 lineas. Añadidos los
+quince, diff **cero**. La leccion: el fixture tiene que hornear **todo caracter que el escenario escriba**, incluidos los de
+`true`/`false` y los del formato decimal.
+
+**167 escenarios**, los 167 con golden; **192 tests**; `fmt` y `clippy -D` limpios.
+
+**Familias nuevas portadas hasta ahora**: `plot_lines` (completa) y los tres `value_*`. Siguen aparcadas `plot_histogram` (dos
+hipotesis sin medir) y las grandes (`drag_float`, pestanas, colores, arrastrar y soltar).
