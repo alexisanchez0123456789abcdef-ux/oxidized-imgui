@@ -5655,3 +5655,22 @@ quad alpha-0 que el port no modela) y `Image` (el quad coincide; el borde y un c
 **Lo que la documentacion del port dice y sigue siendo cierto**: nada esta "hecho"; cada pieza de la tabla del README tiene una
 prueba **contra el arbol C++**, no contra nuestras expectativas; y un escenario cuyo port ya coincide sin cambios prueba menos
 de lo que parece.
+
+### MEDIDO Y REVERTIDO (ronda 369): el `checkbox` del port era un **stub**, y queda a un color de cuadrar
+
+**El hallazgo**: `checkbox` existe en la API publica del port desde hace muchas rondas y **no dibuja nada** — su cuerpo es
+`interact(id, size)` y el cambio de valor, sin marco, sin marca y sin etiqueta. **Ningun golden lo cubria**, asi que nadie lo
+habia visto. Ese es el valor de buscar huecos de verificacion en lo que ya existe.
+
+**Implementado** (marco `FrameBg`, marca de verificacion como polilinea de tres puntos con `AALINE_ENDS` y grosor `sz/5`,
+etiqueta con `add_text`), **y el escenario nuevo lo lleva a 8 lineas de diferencia** sobre 126:
+
+- la **geometria coincide** entera — marco, marca y etiqueta, vertice a vertice;
+- lo unico que difiere es el **color del marco del checkbox encendido**: el reference emite `ff1a1a1a` (`FrameBg`) y el port
+  `ff3c3228`.
+
+**Por que se revierte**: es una diferencia de color en un solo item y no queda presupuesto para encontrarla y verificarla con
+calma. El escenario, el golden, el fixture y la implementacion van fuera.
+
+**El siguiente intento empieza a un color de distancia**, y sabe exactamente cual: por que el segundo checkbox pinta su marco con
+`3c3228` cuando el codigo del port usa `Col::FrameBg` para los dos.
