@@ -1916,6 +1916,42 @@ static void DumpSliderAngle()
         ImGui::End();
         ImGui::EndFrame();
     }
+}// InputInt: the frame and the number as text, which the reference draws through InputText.
+static void DumpInputInt()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario input_int\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[2] = { '4', '2' };
+    for (int i = 0; i < 2; i++) baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 2);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags wflags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, wflags);
+        int value = 42;
+        ImGui::SetNextItemWidth(120.0f);
+        const bool ret = ImGui::InputInt("##i", &value, 0, 0);
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+            printf("value %d ret %d\n", value, ret ? 1 : 0);
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
 }static void DumpValueHelpers()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -10597,6 +10633,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "slider_angle") == 0)
     {
         DumpSliderAngle();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "input_int") == 0)
+    {
+        DumpInputInt();
         ImGui::DestroyContext();
         return 0;
     }

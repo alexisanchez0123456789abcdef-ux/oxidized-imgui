@@ -6243,3 +6243,25 @@ El PNG pasa a **300 triangulos** (eran 272) y se lee entero: saludo, checkboxes,
 separador y los dos selectables con el resaltado en el segundo.
 
 **176 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 397): `input_int`, envoltorio del campo de texto (177 goldens)
+
+En este arbol, `InputInt` **no dibuja un marco con un valor**: formatea el numero, se lo pasa a `InputText` y **parsea** el texto
+editado de vuelta. Portado igual, que evita una segunda ruta de edicion:
+
+```rust
+let mut buffer = format!("{value}");
+let changed = self.input_text(label, &mut buffer);
+if changed { if let Ok(parsed) = buffer.trim().parse::<i32>() { *value = parsed; } }
+```
+
+**Escenario `input_int`** en los dos lados: **83 lineas identicas** (incluido `value 42 ret 0`), 24 vertices, **diff cero a la
+primera**. Verifica a la vez el **formateo** del numero, el **campo** que lo muestra y el **parseo** de vuelta.
+
+**177 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Lo que no se porta, y se dice**: los botones de paso (`InputInt` con `step != 0` en el reference usa `InputText` mas dos
+`Button` dentro de un grupo) y el camino de edicion con teclado, que el harness no maneja.
+
+**Y otra vez el `$null`**: el escape `2>`$null`` en PowerShell vuelve a crear un fichero literal llamado `$null`. Quitado con
+`git rm --cached` antes de commitear; la forma correcta es `2>$null` **sin** escapar el dolar.

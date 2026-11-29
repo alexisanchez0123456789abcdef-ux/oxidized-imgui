@@ -69,6 +69,7 @@ pub const SCENARIOS: &[&str] = &[
     "slider_int",
     "color_button",
     "slider_angle",
+    "input_int",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11129,6 +11130,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "slider_int" => Some(slider_int_dump()),
         "color_button" => Some(color_button_dump()),
         "slider_angle" => Some(slider_angle_dump()),
+        "input_int" => Some(input_int_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
         "io_events" => Some(io_events_dump()),
@@ -11732,6 +11734,58 @@ pub fn slider_angle_dump() -> String {
                 out.push('\n');
             }
             out.push_str(&format!("radians {:08x}\n", radians.to_bits()));
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `input_int` scenario: the number formatted into the input text and read back unchanged, with
+/// the draw list the text field paints.
+pub fn input_int_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/input_int.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("input_int fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario input_int\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        let mut value = 42i32;
+        ctx.set_next_item_width(120.0);
+        let ret = ctx.input_int("##i", &mut value);
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("input_int", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+            out.push_str(&format!("value {value} ret {}\n", if ret { 1 } else { 0 }));
         }
         ctx.end_window();
         ctx.end_frame();
