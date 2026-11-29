@@ -261,6 +261,38 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 216): el ancho de las columnas NO debe depender de la barra
+
+Leido el reparto del reference (`TableUpdateLayout`, [Part 4], imgui_tables.cpp:1085):
+
+```cpp
+    const ImRect work_rect = table->WorkRect;
+    const float width_removed = (table->HasScrollbarYPrev && !table->InnerWindow->ScrollbarY) ? g.Style.ScrollbarSize : 0.0f;
+    const float width_avail = ImMax(1.0f, (((table->Flags & ImGuiTableFlags_ScrollX) && table->InnerWidth == 0.0f) ? table->InnerClipRect.GetWidth() : work_rect.GetWidth()) - width_removed);
+    const float width_avail_for_stretched_columns = width_avail - width_spacings - sum_width_requests;
+    ...
+            float weight_ratio = column->StretchWeight / stretch_sum_weights;
+            column->WidthRequest = IM_TRUNC(ImMax(width_avail_for_stretched_columns * weight_ratio, table->MinColumnWidth) + 0.01f);
+```
+
+Dos consecuencias que fijan el problema del frame 1:
+
+1. **`width_avail` sale de `WorkRect`, que es el ancho completo de la tabla**: la barra de scroll **no** cambia el
+   ancho de las columnas, solo `InnerRect`/el clip. Por eso el reference mantiene las columnas quietas al aparecer
+   la barra.
+2. `width_removed` solo resta la barra en el caso de sincronizacion entre tablas (`HasScrollbarYPrev` y la ventana
+   actual **sin** barra), que no es este.
+
+El port ya usa el rectangulo exterior para `width_avail` (`tables.rs`: `outer_rect` completo), asi que la mitad del
+problema esta bien. Lo que queda por medir es el **peso por contenido**, que en `StretchProp` es
+`StretchWeight = WidthAuto / stretch_sum_width_auto * count_stretch` y cambia entre frames porque `WidthAuto` sale
+del contenido del frame anterior.
+
+Medicion exacta para la proxima ronda: en la escena de dos frames, volcar por columna `WidthAuto`, `StretchWeight`,
+`WidthRequest` y `WidthGiven` en los dos lados (el reference ya los imprime si se anaden al driver) y comparar; el
+port los puede volcar desde `tables.rs` con un `eprintln` temporal detras de una variable de entorno. Con eso el
+frame 1 deberia caer.
+
 ### MEDIDO (ronda 215): la regla exacta del clip de la tabla, y lo que queda son las columnas
 
 Leido `TableUpdateLayout` (imgui_tables.cpp:536) y probado en la escena de dos frames:
