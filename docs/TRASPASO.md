@@ -261,6 +261,35 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 209): donde dibuja el reference los bordes de una tabla con scroll
+
+Lectura de `TableDrawBorders` (imgui_tables.cpp:2974) para atacar el borde exterior superior que falta:
+
+```cpp
+    ImDrawList* inner_drawlist = inner_window->DrawList;
+    table->DrawSplitter->SetCurrentChannel(inner_drawlist, TABLE_DRAW_CHANNEL_BG0);
+    inner_drawlist->PushClipRect(table->OuterWindow->ClipRect.Min, table->OuterWindow->ClipRect.Max, false);
+    ...
+    const float draw_y2_limit = table->OuterWindow->ClipRect.Max.y + (2.0f * ImMax(border_size_outer_h, inner_drawlist->_FringeScale));
+    if (table->Flags & ImGuiTableFlags_BordersOuter)
+    {
+        ImRect outer_border = table->OuterRect;
+        outer_border.Max.y = ImMin(outer_border.Max.y, draw_y2_limit); // Clamp but keep bottom border non-visible.
+        const ImU32 outer_col = table->BorderColorStrong;
+        if ((table->Flags & ImGuiTableFlags_BordersOuter) == ImGuiTableFlags_BordersOuter)
+            inner_drawlist->AddRect(outer_border.Min, outer_border.Max, outer_col, 0.0f, 0, border_size_outer);
+        ...
+```
+
+Lo que esto fija y el port no hace igual:
+
+1. **El clip con el que se dibujan los bordes es el de la ventana EXTERIOR** (`OuterWindow->ClipRect`), no el de la tabla. El port los manda al canal de fondo y deja que el merge le ponga `bg_clip`: mismo rectangulo en el caso normal, pero **no** cuando la tabla scrollea.
+2. **La y del borde inferior se recorta** a `ClipRect.Max.y + 2*border`: el borde inferior de una tabla con scroll queda fuera y lo que se ve es el recorte. El port usa `outer_rect` sin recortar, de ahi el quad claro de mas en `y = 187..188`.
+3. El borde va al **`TABLE_DRAW_CHANNEL_BG0` del draw list interior**, en el mismo canal que los fondos de fila; el port hace eso bien.
+4. Las verticales interiores usan tres y distintas (`draw_y1`, `draw_y2_body`, `draw_y2_head`) y `draw_y2_head` depende de `LastTopHeadersRowHeight`, que el port aproxima.
+
+Siguiente cambio (pequeno y verificable): recortar `outer_rect.Max.y` a `clip.y + 2` antes de dibujar el borde exterior y usar el clip de la ventana exterior en el comando de fondo. Con `tables_borders_scroll` de testigo, las tres diferencias de la ronda 208 deberian caer.
+
 ### CERRADA (ronda 208): el clip del cuerpo de una tabla con bordes
 
 Se commitea **solo la parte verificada** de la caceria de las ultimas rondas: el comando del cuerpo de una tabla
