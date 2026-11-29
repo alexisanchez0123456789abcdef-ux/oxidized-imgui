@@ -261,6 +261,23 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 239): la algebra de rangos de `ImGuiListClipper`
+
+Primer trozo del recortador de filas, en `rust/crates/oxidized-imgui/src/list_clipper.rs`: `ClipperRange` con
+`FromIndices` y `FromPositions` (que trunca los `float`, como el cast del reference) y el
+`ImGuiListClipper_SortAndFuseRanges` completo (burbuja desde `offset` y fusion de solapados).
+
+Verificado con cinco listas (solapadas, desordenadas, con prefijo que no se toca, una sola y de posiciones) en
+`tests/list_clipper.txt`.
+
+**Como se obtuvo el testigo, y su limite**: `ImGuiListClipper_SortAndFuseRanges` es `static` en `imgui.cpp` y no se
+puede enlazar desde una sonda, asi que la sonda incluye una **copia literal** de esa funcion (estan las dos
+versiones citadas en el fichero). El golden por tanto fija el algoritmo y caza errores de transcripcion en el port,
+pero **no** es un oraculo independiente; el oraculo de verdad seria ejecutar `Begin`/`Step` dentro de una ventana,
+que arrastra el estado de ventana y navegacion y no cabe en una unidad.
+
+Ese es el siguiente mordisco natural del recortador: `Step` sobre una ventana real, con su golden por escenario.
+
 ### CERRADA (ronda 238): `ImGuiTextBuffer` e `ImGuiTextIndex`
 
 El buffer de texto acumulativo y el indice de lineas que usan la consola y el log, en
