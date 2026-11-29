@@ -4001,3 +4001,28 @@ de una ronda.
 **Decision**: no se toca `docs/progress.json` para "marcar" docking; se deja constancia aqui de que es inalcanzable y de
 que el techo es 93.7 %. Las siguientes rondas van a `w_tables` (1, el congelado) y despues a `fonts/atlas` + `fonts/raster`,
 que es el bloque alcanzable mas grande.
+
+### CERRADA (ronda 303): el empaquetador de rectangulos del atlas (`imstb_rectpack.h`)
+
+Primera mitad de `fonts/atlas`: portado el **skyline bottom-left** que el atlas usa para colocar cada glifo dentro de la
+textura. Modulo nuevo `rect_pack.rs`, funcion por funcion contra el reference:
+
+- `PackRect` (`stbrp_rect`), `RectPackContext` (`stbrp_context`) y `skyline_find_min_y`, `find_best_pos`,
+  `pack_rectangle`, `pack_rects`;
+- la lista de nodos como **indices** en vez de punteros, sin `unsafe`;
+- `align = ceil(width / num_nodes)` con `allow_out_of_mem` falso, como el reference;
+- se porta solo la heuristica **bottom-left** porque `ImFontAtlas` nunca llama a `stbrp_setup_heuristic`: la ruta
+  best-fit del reference esta muerta para el atlas.
+
+**Cuatro tests**, todos verdes a la primera:
+
+1. seis rectangulos caben, quedan dentro del destino y **no se solapan** (comprobacion por pares);
+2. dos cuadrados iguales van a `(0,0)` y `(10,0)` — BL llena la fila primero;
+3. un rectangulo mas ancho que el destino **no se empaqueta** y se informa (`MAXVAL`);
+4. un rectangulo vacio no ocupa espacio y aun asi cuenta como empaquetado.
+
+`clippy -D warnings` limpio (tres arreglos: campo sin usar, bloque `if` duplicado, `Debug`).
+
+Lo que falta de `fonts/atlas` es la otra mitad — `FontAtlasBuildWithStbTruetype`: las entradas, el `BuildPackCustomRect`
+con `AddRect` de los glifos y la escritura de los pixeles — y de `fonts/raster` el rasterizador de `imstb_truetype.h`
+(210 KB). El empaquetador era la pieza autocontenida.
