@@ -261,6 +261,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 198): la cola de caracteres de la entrada
+
+Golden `ime_input_queue` (caracteres acentuados encolados antes del frame), **0 lineas de diferencia**. Cierra
+`ime` (peso 1).
+
+- La cola existe desde antes (`io.add_input_character` / `add_input_characters_utf8`) y el `InputText` la leia;
+  lo que faltaba es que la **consuma**: el reference la vacia al usarla, no al final del frame, asi que en el
+  mismo frame en que se escriben ya queda en 0. Se anadio el `clear` tras el clon.
+- Medido: con el cursor al principio, `"áñ"` encolado se inserta **antes** del texto que ya habia (`A` ->
+  `áñA`), y el buffer sobrevive a los frames siguientes.
+- **Hallazgo, pendiente aparte**: en un `InputText` **inactivo y con etiqueta visible**, el port dibuja un quad
+  menos que el reference (20 vertices frente a 24, con el mismo clip y el mismo fondo). Es el marco/label del
+  input y necesita su propia unidad; por eso esta escena **no** vuelca las listas de dibujo, solo el buffer.
+- El candidato IME de la plataforma (`SetPlatformImeData` / `ImGuiPlatformImeData`) queda del lado del backend,
+  como el resto de integraciones.
+
 ### CERRADA (ronda 197): las metricas de un texto con saltos de linea
 
 Golden `text_newlines` (seis textos medidos y un `A\nB` dibujado), **0 lineas de diferencia**. Cierra `metrics`

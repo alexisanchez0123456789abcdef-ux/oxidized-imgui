@@ -1,0 +1,7 @@
+header imgui 1.93.1 WIP 19303
+scenario ime_input_queue
+frame 0 buffer A queue 0
+frame 1 buffer A queue 0
+frame 2 buffer áñA queue 0
+frame 3 buffer áñA queue 0
+frame 4 buffer áñA queue 0
