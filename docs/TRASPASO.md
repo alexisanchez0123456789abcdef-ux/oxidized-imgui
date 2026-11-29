@@ -5989,3 +5989,27 @@ El test del pipeline dibuja lo mismo, para que lo que se ve y lo que se prueba n
 **El ejemplo, en una frase**: arranca un `Context`, construye una fuente TrueType desde el `.ttf` del repo, dibuja texto, dos
 checkboxes, dos radios, una barra de progreso, una tabla con celdas y un plot, lo rasteriza y escribe un PNG que se puede abrir.
 No hay nada ahi que no este verificado por un golden o por un test unitario.
+
+### CERRADA (ronda 385): primera **auditoria visual** del port, y el susto del color que no era
+
+Primera vez en la sesion que se **mira** el resultado en vez de compararlo. El PNG del ejemplo (`target/hello.png`) se lee
+entero: *Hello from Rust*, los dos checkboxes, los dos radios, la barra al **68 %**, la tabla con celdas **A** y el plot.
+
+Y salto una alarma que hubo que **medir** antes de tocar nada: parecia que la marca del checkbox salia naranja cuando su
+constante es `0xFFFA_9642` y el radio salia azul. Los pixeles del PNG:
+
+| punto | valor en el PNG | que es |
+| --- | --- | --- |
+| `(37,118)` centro del radio | `4196FA` | `0xFFFA_9642` descompuesto en **R=0x42, G=0x96, B=0xFA** = **azul** |
+| `(37,86)` marco del checkbox encendido | `28323C` | `CheckboxSelectedBg` = `0xFF3C3228` → **R=0x28, G=0x32, B=0x3C** |
+| `(60,150)` barra de progreso | `E5B200` | el relleno |
+| `(100,86)` fondo de ventana | `262626` | `WindowBg` |
+
+**Conclusion: no hay bug.** El empaquetado de ImGui es `0xAABBGGRR`, asi que `0xFFFA9642` **es** azul claro y el marco
+`0xFF3C3228` es un gris azulado; el rasterizador los descompone **bien** y el PNG es coherente con las constantes. La paleta de
+este arbol tiene acentos azulados, no naranjas, y la alarma era una lectura mia equivocada del order de bytes.
+
+**Y esa es la leccion**: antes de «arreglar» un color, mirar los **bytes** y el empaquetado; el ojo ve naranja donde el
+`ImU32` dice azul. No se toco codigo.
+
+`report.ps1 -Check` en verde; 195 tests; 172 goldens.
