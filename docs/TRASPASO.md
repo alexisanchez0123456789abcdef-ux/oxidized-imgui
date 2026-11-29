@@ -3231,3 +3231,30 @@ Queda por localizar ese 1 px de padding exterior en la ruta `Resizable`. Nota: `
 
 El escenario se revirtio otra vez (no hay golden sin coincidencia exacta), pero la tabla de arriba deja el estado real:
 **anchos correctos, desplazamiento de 1 px**.
+
+### CORREGIDO (ronda 271): el port da los mismos bordes con y sin `Resizable`
+
+Sondeado en Rust, imprimiendo los terminos del borde en las dos configuraciones:
+
+```
+no resizable (outer 48.0, pad 0.0, spacing 4.0, padding 0.0) -> MinX 44.0
+resizable    (outer 48.0, pad 0.0, spacing 4.0, padding 0.0) -> MinX 44.0
+```
+
+**Identicos.** O sea que la conclusion de la ronda 270 ("el 1 px aparece solo con `Resizable`") **era falsa**: lo que
+diferencia es el **reference**, cuyo `MinX` con `Resizable` es 43 mientras el port da 44 en ambos casos. El 1 px esta en
+el camino del reference, no en una rama del port.
+
+Con eso, el estado real del punto (3) queda asi:
+
+- **anchos**: 60 y 80 en ambos lados, correctos. **Banda**: 68 de ancho en ambos lados, correcto.
+- **desplazamiento**: el port empieza en 44 y el reference en 43 con `Resizable`; 1 px.
+
+Y hay un dato que impide seguir a ciegas: `tables_rowbg_two_columns` (sin `Resizable`) coincide **byte a byte** con el
+reference en sus vertices. Si el `MinX` del port fuera 44 y el del reference 43 tambien sin `Resizable`, los vertices no
+podrian coincidir. Luego **sin `Resizable` el reference tambien esta en 44** y el 1 px es exclusivo de su ruta resizable
+(probablemente `TableGetBorderSize` o el ajuste de `OuterPadding` cuando hay bordes de redimensionado).
+
+Siguiente paso, ya con nombre: comparar en el **driver** el `MinX` de la misma tabla con y sin `Resizable` (una sola
+compilacion, dos tablas en el mismo volcado) para ver si el reference cambia 43/44 segun la flag. Eso cierra la duda en
+una ronda en vez de deducirla.
