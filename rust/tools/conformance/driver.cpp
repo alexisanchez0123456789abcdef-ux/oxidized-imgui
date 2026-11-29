@@ -1564,8 +1564,8 @@ static void DumpTablesFreeze()
         baked->FindGlyph((ImWchar)bake_order[i]);
     WriteGlyphFixture(font, bake_order, 2);
 
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
-        ImGuiWindowFlags_NoResize;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
     for (int frame = 0; frame < 3; frame++)
     {
         io.DeltaTime = 0.1f;
