@@ -4234,3 +4234,20 @@ pertenece al duenio de la textura. Aqui un intento que no cabe se informa y deci
 4. el **padding es espacio real**: dos rectangulos que se tocarian sin el quedan separados.
 
 `clippy -D` y `fmt` limpios; 115 tests en la lib.
+
+### CERRADA (ronda 312): la cadena de fuentes, probada de punta a punta
+
+Test de integracion nuevo, `tests/font_pipeline.rs`: recorre la cadena **entera** una vez, porque una pieza puede estar
+bien sola y no componer.
+
+1. **contorno -> pixeles del atlas**: un cuadrado se aplana, se construyen sus aristas, se rasteriza a alpha, el atlas le
+   reserva un rectangulo y el bitmap se copia **en esa posicion**. Se comprueba el pixel del medio (255) y una esquina
+   lejana del atlas (0).
+2. **dos glifos comparten el atlas sin pisarse**: dos rectangulos empaquetados no se solapan y cada uno conserva su valor.
+3. **el layout coincide**: un byte por pixel, filas de arriba abajo — lo mismo que espera la textura del atlas.
+
+Los tres pasan. **Los tres fallos que aparecieron eran de los tests, no del codigo**: un cuadrado que empieza en el origen
+**cubre** su primer pixel, asi que "fuera" exige un bitmap mayor que la figura. Los expectations se corrigieron, no la
+implementacion — la distincion importa: ajustar el codigo para que pase un test mal escrito habria roto el rasterizador.
+
+`clippy -D` y `fmt` limpios; 118 tests contando los de integracion.
