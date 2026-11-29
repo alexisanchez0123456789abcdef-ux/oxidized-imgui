@@ -6009,6 +6009,43 @@ impl Context {
         self.dummy(size);
     }
 
+    /// `ImGui::IsWindowCollapsed`: whether the current window is collapsed.
+    pub fn is_window_collapsed(&self) -> bool {
+        self.windows
+            .last()
+            .map(|window| window.collapsed)
+            .unwrap_or(false)
+    }
+
+    /// `ImGui::IsWindowAppearing`: the window was not submitted on the previous frame, so this is its
+    /// first frame back. The memory still holds the previous frame at this point, which is what
+    /// `window_just_activated_by_user` compares against.
+    pub fn is_window_appearing(&self) -> bool {
+        let Some(window) = self.windows.last() else {
+            return false;
+        };
+        match WindowMemory::find(&self.memory, &window.name) {
+            Some(memory) => memory.last_frame + 1 < self.frame_count,
+            None => true,
+        }
+    }
+
+    /// `ImGui::IsWindowFocused` without its flags: the focused window is the current one.
+    pub fn is_window_focused(&self) -> bool {
+        let Some(window) = self.windows.last() else {
+            return false;
+        };
+        self.focused_window.as_deref() == Some(window.name.as_str())
+    }
+
+    /// `ImGui::IsWindowHovered` without its flags: the hovered window is the current one.
+    pub fn is_window_hovered(&self) -> bool {
+        let Some(window) = self.windows.last() else {
+            return false;
+        };
+        self.hovered_window.as_deref() == Some(window.name.as_str())
+    }
+
     /// `ImGui::PushTextWrapPos`: the wrap position of the current window, restored by the pop.
     pub fn push_text_wrap_pos(&mut self, wrap_local_pos_x: Option<f32>) {
         let pos = wrap_local_pos_x.unwrap_or(0.0);
