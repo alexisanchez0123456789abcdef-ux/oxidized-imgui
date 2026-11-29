@@ -360,6 +360,9 @@ pub struct Context {
     table_popup_memory: Vec<(u32, bool, i32)>,
     /// The widths a resize wrote, by table id: the reference keeps them in its reused table instance.
     table_width_memory: Vec<(u32, Vec<f32>)>,
+    /// The column resize in progress: the table id, the column, the mouse x where the drag started and
+    /// the width the column had then.
+    table_resize: Option<(u32, i32, f32, f32)>,
     /// `BeginGroup`/`EndGroup`: the layout state each open group saved.
     group_stack: Vec<GroupSnapshot>,
     /// `SetNextWindowScroll` for the window about to start.
@@ -529,6 +532,7 @@ impl Default for Context {
             table_ini: Vec::new(),
             table_popup_memory: Vec::new(),
             table_width_memory: Vec::new(),
+            table_resize: None,
             group_stack: Vec::new(),
             next_scroll: None,
             next_flags: None,
@@ -5100,7 +5104,27 @@ impl Context {
                 table.context_popup_column,
             )),
         }
-        // The widths have to outlive the table instance for a resize to stick.
+        // The resize drag: pressing on a border starts it, moving while held writes the width and releasing
+        // ends it. Once started the drag follows the mouse wherever it goes, which is what the reference's
+        // `ResizedColumn` does; it runs at the end of the frame, so the width applies on the next one.
+        let border = table.hovered_column_border;
+        let mouse_x = self.io.mouse_pos.map(|pos| pos.x).unwrap_or(0.0);
+        if let Some((id, column, start_x, start_width)) = self.table_resize {
+            if id == table.id && (column as usize) < table.columns.len() {
+                if self.io.mouse_down[0] {
+                    let delta = mouse_x - start_x;
+                    let n = column as usize;
+                    table.columns[n].width_request = (start_width + delta).max(1.0);
+                } else {
+                    self.table_resize = None;
+                }
+            } else {
+                self.table_resize = None;
+            }
+        } else if border >= 0 && (border as usize) < table.columns.len() && self.io.mouse_down[0] {
+            let n = border as usize;
+            self.table_resize = Some((table.id, border, mouse_x, table.columns[n].width_request));
+        } // The widths have to outlive the table instance for a resize to stick.
         let widths: Vec<f32> = table
             .columns
             .iter()
@@ -8938,6 +8962,61 @@ mod border_hover_tests {
         assert_eq!(
             seen[2], -1,
             "inside a column, away from an edge, there is none, got {seen:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod resize_drag_tests {
+    use super::*;
+
+    /// Pressing on a border starts a drag, moving while held writes the width and releasing ends it. The
+    /// width is written at the end of the frame the drag happened on, so the next layout applies it.
+    #[test]
+    fn dragging_a_border_widens_the_column() {
+        let mut ctx = Context::new();
+        let mut widths = [0.0f32; 3];
+        for frame in 0..4 {
+            ctx.io_mut().delta_time = 0.1;
+            // The border between the columns sits at 112; the drag moves twenty pixels to the right.
+            let x = if frame >= 2 { 132.0 } else { 112.0 };
+            ctx.io_mut().mouse_pos = Some(Vec2 { x, y: 60.0 });
+            ctx.io_mut().mouse_down[0] = frame == 1 || frame == 2;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "S",
+                Some(Vec2 { x: 40.0, y: 40.0 }),
+                Some(Vec2 { x: 400.0, y: 300.0 }),
+                false,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+            ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+            ctx.table_headers_row();
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.text("A");
+            ctx.table_next_column();
+            ctx.text("B");
+            if frame >= 1 {
+                widths[frame - 1] = ctx
+                    .table
+                    .as_ref()
+                    .map(|t| t.columns[0].width_request)
+                    .unwrap_or(-1.0);
+            }
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert!(
+            widths[2] > widths[1],
+            "the drag must widen the column, got {widths:?}"
         );
     }
 }

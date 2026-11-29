@@ -3373,3 +3373,27 @@ Los dos ultimos valores me sorprendieron: mi primera version del test esperaba `
 expectativas no; el test corregido documenta la geometria real.
 
 La suite entera sigue verde: 70 en la lib + 10 ficheros + 3 + 2.
+
+### CERRADA (ronda 277): el lazo del arrastre, y el bug que el test encontro
+
+El arrastre completo: pulsar sobre un borde **inicia** el arrastre (recordando el x inicial y el ancho de partida),
+mover con el boton pulsado **escribe** el ancho, y soltar lo **termina**. Corre al final del frame, asi que el ancho
+aplica en el siguiente, como el `ResizedColumn` del reference.
+
+El test encontro un **bug real** de mi primera version: el arrastre solo escribia mientras el borde estuviera bajo el
+raton, asi que al mover veinte pixeles el borde ya no estaba (`border -1`) y el ancho **nunca cambiaba**:
+
+```
+frame 0 border 0 down false
+frame 1 border 0 down true      <- inicia
+frame 2 border -1 down true     <- ya no hay borde: no escribia
+```
+
+Corregido: una vez iniciado, el arrastre sigue al raton **este donde este**, que es lo que hace el reference con
+`table->ResizedColumn`. Verificado con `dragging_a_border_widens_the_column`: cuatro frames, pulsar en `x=112`, mover a
+`x=132` con el boton pulsado, y el ancho de la columna crece.
+
+La suite entera sigue verde: 71 en la lib + 10 ficheros + 3 + 2.
+
+**El arrastre de columnas queda completo**: setter (r275), memoria de anchos (r275), deteccion del borde (r276) y lazo
+(hoy). Falta solo el cursor de redimensionado, que es cosmetico.
