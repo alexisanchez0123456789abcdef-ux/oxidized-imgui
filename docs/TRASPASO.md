@@ -5456,3 +5456,23 @@ lo que importa no es su valor, es que haya donde muestrear.
 
 **192 tests**, `fmt` y `clippy -D` limpios, 165 goldens intactos. **Lo que falta para cerrar la familia**: el escenario en los dos
 lados y su golden, que es la ronda siguiente.
+
+### MEDIDO Y REVERTIDO (ronda 362): el escenario de `plot_lines` necesita **las UV de linea en el fixture**
+
+Escenario escrito en los dos lados y capturado del reference: **82 lineas**, marco y dos segmentos. El golden no cuadra y se
+revierte. Lo medido:
+
+- el **marco coincide** y los segmentos existen con el color correcto (`ff9c9c9c`);
+- **las UV de los segmentos salen a cero en el port** y en el reference son `3ef68000 3e860000` — valores de la tabla de
+  texturas de linea;
+- las **posiciones** difieren en unas **0.2 decimas de pixel** (`71.78` frente a `71.57`).
+
+**La causa de las UV**: `WriteGlyphFixture` escribe **solo los glifos**; la tabla de UV de linea la escriben los escenarios que
+la necesitan con otra funcion. El fixture de `plot_lines` no la trae, asi que `parse_line_uvs` devuelve ceros y las lineas se
+muestran con UV nula. **El escenario necesita su propio `WriteLineUvs`** (o reutilizar el de `aa_line`).
+
+**La causa de los 0.2 px es la siguiente pregunta**: el marco coincide pero los puntos de la polilinea no, y eso apunta a
+`frame_size.x` (de ahi salen `res_w`, `t_step` y el ancho interno) o al redondeo de `lerp`. Es la primera cosa que hay que mirar.
+
+**Revertido entero**: `lib.rs`, `driver.cpp`, el golden y el fixture, ninguno llega a master. El widget sigue en master con sus
+dos tests; lo que falta es el oraculo, y ahora se sabe exactamente por que fallo.
