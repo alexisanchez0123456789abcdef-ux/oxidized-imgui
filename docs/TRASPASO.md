@@ -2605,3 +2605,16 @@ cd rust; cargo test; cargo clippy --all-targets -- -D warnings  # tests y lints
 ```
 
 Si los tres pasan y `git status` está vacío, el proyecto está sano para empezar.
+
+### CERRADA (ronda 242): `GetStyleColorName`
+
+La tabla de los 61 nombres de estilo, en `rust/crates/oxidized-imgui/src/style_colors.rs`, **generada** desde el
+volcado del reference (`rust/tools/ranges/style_colors.txt`). `style_color_name` devuelve `Unknown` fuera de rango.
+
+Verificado con los 61 indices y un indice fuera de rango contra el volcado.
+
+Nota de direccion, otra vez la misma: el desfase de la banda del caso de 2 frames (`337` frente a `338`) **no** es un
+cambio de una linea. Ya medi que el port calcula la banda igual que el reference (`WorkRect` recortado por
+`BgClipRect`), asi que el pixel que falta viene de que el port **no tiene ventana interior** y fabrica `WorkRect` a
+mano desde `outer_rect`; igualarlo exige decidir que campo hace de `InnerWindow->WorkRect` en el caso con scrollbar.
+Eso es la unidad de `w_tables`, no un arreglo suelto.
