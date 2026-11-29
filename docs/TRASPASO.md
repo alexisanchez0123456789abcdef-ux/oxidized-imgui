@@ -6164,3 +6164,27 @@ mejores, y el primero es el barato:
    movimiento en vez del mismo.
 
 **Revertido**: `context.rs` (campos e implementacion), `lib.rs`, el driver, el golden y el fixture.
+
+### MEDIDO Y REVERTIDO (ronda 393): `drag_float`, la guarda del umbral y el texto del valor
+
+Segundo intento, y esta vez el instrumento dijo **por que** el reference no movia el valor. En `DragBehaviorT`, el delta solo se
+acumula si se cumple:
+
+```c
+if (g.ActiveIdSource == ImGuiInputSource_Mouse && IsMousePosValid()
+    && IsMouseDragPastThreshold(0, g.IO.MouseDragThreshold * DRAG_MOUSE_THRESHOLD_FACTOR))
+```
+
+`MouseDragThreshold` es 6 y el factor 0.6, asi que el puntero tiene que **alejarse 3.6 px del punto donde se pulso**; mi
+escenario movia 2 px por paso y ademas el paso de activacion limpia el acumulador, asi que `DragCurrentAccum` se quedaba en cero
+en los seis pasos. **El escenario era el problema, y ahora esta escrito.**
+
+**Lo implementado** (`drag_float`, 130 lineas) incluye la guarda del umbral y el acumulador con resto. Lo que **no cuadra** es
+el **dibujo**: con el escenario reducido a dos tramas y sin raton, el marco coincide pero el **texto del valor** no —
+**32 vertices en el port frente a 24 en el reference**, es decir **dos glifos de mas**, que apunta a como el port resuelve los
+glifos que el fixture no hornea (`'0'`, `'.'`, `'5'` si, pero `'2'` no) frente a como lo hace el reference.
+
+**Lo que queda escrito para el siguiente intento**: el fixture de este escenario tiene que hornear **los cinco caracteres de
+`"0.250"`** (`0`, `.`, `2`, `5`), que es exactamente la regla 1 del README — la que ya costo una ronda en `value_helpers`.
+
+**Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
