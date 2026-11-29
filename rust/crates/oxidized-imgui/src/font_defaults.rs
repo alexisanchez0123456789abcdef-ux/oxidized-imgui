@@ -99,3 +99,69 @@ texid {} fontid {}\nconfig owned {} os {} {} extra {} advance {} multiply {} den
         assert_eq!(port, golden, "the font defaults must match the reference");
     }
 }
+/// `ImFontAtlasBuildGetOversampleFactors`: how many samples the glyph baker takes on each axis.
+///
+/// The reference disables horizontal oversampling above 36 pixels of raster size and honours an explicit
+/// value when the source asks for one; vertically it always takes one sample unless the source asks for
+/// more, because vertical oversampling is rarely worth the texels.
+pub fn oversample_factors(
+    baked_size: f32,
+    baked_rasterizer_density: f32,
+    source_oversample_h: i32,
+    source_oversample_v: i32,
+    source_pixel_snap_h: bool,
+    source_rasterizer_density: f32,
+) -> (i32, i32) {
+    let raster_size = baked_size * baked_rasterizer_density * source_rasterizer_density;
+    let h = if source_oversample_h != 0 {
+        source_oversample_h
+    } else if raster_size > 36.0 || source_pixel_snap_h {
+        1
+    } else {
+        2
+    };
+    let v = if source_oversample_v != 0 {
+        source_oversample_v
+    } else {
+        1
+    };
+    (h, v)
+}
+
+/// `ImTextureDataGetFormatBytesPerPixel`.
+pub fn texture_format_bytes_per_pixel(format: i32) -> i32 {
+    match format {
+        // ImTextureFormat_Alpha8
+        1 => 1,
+        // ImTextureFormat_RGBA32 is what the atlas builds.
+        _ => 4,
+    }
+}
+
+#[cfg(test)]
+mod oversample_tests {
+    use super::*;
+
+    #[test]
+    fn oversample_follows_the_reference() {
+        // A small size takes two horizontal samples and one vertical.
+        assert_eq!(oversample_factors(13.0, 1.0, 0, 0, false, 1.0), (2, 1));
+        // Above 36 pixels of raster size the horizontal oversampling is dropped.
+        assert_eq!(oversample_factors(36.0, 1.0, 0, 0, false, 1.0), (2, 1));
+        assert_eq!(oversample_factors(37.0, 1.0, 0, 0, false, 1.0), (1, 1));
+        // PixelSnapH also forces one horizontal sample.
+        assert_eq!(oversample_factors(13.0, 1.0, 0, 0, true, 1.0), (1, 1));
+        // An explicit value always wins.
+        assert_eq!(oversample_factors(13.0, 1.0, 3, 2, false, 1.0), (3, 2));
+        // Both densities scale the raster size.
+        assert_eq!(oversample_factors(20.0, 1.0, 0, 0, false, 2.0), (1, 1));
+        assert_eq!(oversample_factors(20.0, 2.0, 0, 0, false, 1.0), (1, 1));
+        assert_eq!(oversample_factors(10.0, 1.0, 0, 0, false, 1.0), (2, 1));
+    }
+
+    #[test]
+    fn texture_formats_have_the_reference_sizes() {
+        assert_eq!(texture_format_bytes_per_pixel(0), 4);
+        assert_eq!(texture_format_bytes_per_pixel(1), 1);
+    }
+}
