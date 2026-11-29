@@ -4603,3 +4603,22 @@ Restaurado el fichero y puesto el recorrido en su propio modulo — que ademas e
 triangulo y recorrer una lista son dos cosas.
 
 `clippy -D` y `fmt` limpios; 158 tests.
+
+### CERRADA (ronda 329): la salida a PNG — tercera pieza de `render`, y lo que permite mirar
+
+`render_png.rs`: el renderizador ya podia producir pixeles y la lista ya se recorria, pero **nadie podia ver** lo que el
+port dibujaba. Un PNG lo permite, y no necesita dependencias.
+
+- `crc32` y `adler32`, las dos de la especificacion;
+- `chunk`: longitud, tipo, datos y CRC;
+- `zlib_stored`: el flujo zlib con bloques deflate **almacenados**, sin comprimir. Cuesta unas decenas de lineas y hace
+  que el fichero sea una **funcion exacta de los pixeles** — que es lo que un test de regresion necesita, porque un PNG
+  comprimido depende de la version del compresor;
+- `encode_png` y `write_png` (RGBA de ocho bits, sin entrelazado ni paletas).
+
+**Cuatro tests**, y el primero es contra los **vectores de prueba de la especificacion**: el CRC de `123456789` da
+`0xCBF43926` y el Adler de `Wikipedia` da `0x11E60398`. Ademas: los trozos de una imagen de un pixel con su CRC verificado
+por recomputacion, que pixeles distintos dan ficheros distintos (la codificacion no pierde nada), y una **lista
+renderizada escrita a disco** y leida de vuelta.
+
+`clippy -D` y `fmt` limpios; 162 tests.
