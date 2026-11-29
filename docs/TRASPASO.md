@@ -4421,3 +4421,21 @@ Con eso:
 
 Y queda anotado el hueco de cobertura: **los tests de `raster_glyph` no prueban una escala negativa**, que es justo lo que
 rompia. Ese es el test que faltaba, y el fallo estaba ahi desde hace nueve rondas.
+
+### CERRADA (ronda 320): el test que faltaba, y comprobado que tiene dientes
+
+Cerrado el hueco de cobertura que dejo el bug de la ronda anterior: `raster_glyph` con **escala vertical negativa**,
+que es como el contorno de una fuente (y hacia arriba) se convierte en un bitmap (y hacia abajo), y que era justo lo que
+ninguno de sus cinco tests probaba.
+
+El test afirma **dos** cosas:
+
+1. **la invariante**: toda arista apunta hacia abajo en el espacio del bitmap (`y0 <= y1`), sea cual sea el signo de la
+   escala. Es la propiedad que el constructor rompia y la que el recorrido de scanline necesita;
+2. **el resultado**: el contorno sigue rellenando (centro 255, esquina 0) con la escala negativa.
+
+**Y se comprobo que el test tiene dientes**: reintroduciendo el bug (volver a comparar la `y` sin transformar) el test
+**falla**, con el mensaje exacto del sintoma — `Edge { x0: 2.0, y0: 6.0, ..., y1: 2.0 }`, el principio por debajo del
+final. Con el arreglo, pasa. Un test de regresion que no se ha visto fallar contra el codigo viejo es solo una suposicion.
+
+`clippy -D` y `fmt` limpios; 141 tests.
