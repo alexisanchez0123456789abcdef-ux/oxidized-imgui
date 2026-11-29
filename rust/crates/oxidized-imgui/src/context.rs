@@ -381,6 +381,9 @@ pub struct Context {
     next_size_constraints: Option<(Vec2, Vec2)>,
     /// `SetNextWindowSize`: the size the next `Begin` takes, in screen pixels.
     next_size: Option<Vec2>,
+    /// `SetNextWindowPos`: the position for the next `Begin`, with `true` when it must only apply
+    /// while the window has no stored state (`ImGuiCond_FirstUseEver`).
+    next_pos: Option<(Vec2, bool)>,
     /// How many `BeginDisabled` are open, and the `Style::Alpha` the outermost one found.
     disabled_depth: u32,
     disabled_alpha_backup: Option<f32>,
@@ -525,6 +528,7 @@ impl Default for Context {
             next_focus: false,
             next_size_constraints: None,
             next_size: None,
+            next_pos: None,
             disabled_depth: 0,
             disabled_alpha_backup: None,
             next_bg_alpha: None,
@@ -822,10 +826,29 @@ impl Context {
         self.next_bg_alpha = Some(alpha);
     }
 
+    /// `ImGui::SetNextWindowPos` with `ImGuiCond_Always`: the next `Begin` places the window here.
+    pub fn set_next_window_pos(&mut self, pos: Vec2) {
+        self.next_pos = Some((pos, false));
+    }
+
+    /// `ImGui::SetNextWindowPos` with `ImGuiCond_FirstUseEver`: the position only applies while the
+    /// window has no stored state, so passing it every frame does not fight the user's drag.
+    pub fn set_next_window_pos_first_use_ever(&mut self, pos: Vec2) {
+        self.next_pos = Some((pos, true));
+    }
+
     /// `ImGui::SetNextWindowSize`: the next `Begin` takes this size, which is what the reference reads
     /// out of its `NextWindowData` before any constructor value.
     pub fn set_next_window_size(&mut self, size: Vec2) {
         self.next_size = Some(size);
+    }
+
+    /// `ImGui::GetWindowPos`: the top-left corner of the window being submitted, title bar included.
+    pub fn window_pos(&self) -> Vec2 {
+        self.windows
+            .last()
+            .map(|window| window.pos)
+            .unwrap_or_default()
     }
 
     /// `ImGui::GetWindowSize`: the displayed size of the window being submitted, the title bar alone
@@ -1279,6 +1302,18 @@ impl Context {
         // request is consumed here whether it is used or not, like every `NextWindowData` entry.
         let size = size.or(self.next_size.take());
         let remembered = WindowMemory::find(&self.memory, name);
+        // `SetNextWindowPos` with a condition: `FirstUseEver` only applies while the window has no
+        // stored state, which is what an application passing it every frame relies on.
+        let pos = match self.next_pos.take() {
+            Some((position, first_use_ever)) => {
+                if first_use_ever && remembered.is_some() {
+                    pos
+                } else {
+                    Some(position)
+                }
+            }
+            None => pos,
+        };
         // A window that has just appeared has no grips yet: the reference only handles them from
         // its second frame on.
         let window_just_created = remembered.is_none();

@@ -261,6 +261,34 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 202): colocar la ventana con condicion
+
+Golden `window_pos_cond`, **0 lineas de diferencia**. Completa `windows_stack` por el otro lado que faltaba:
+la posicion pedida.
+
+- `SetNextWindowPos(pos, cond)`: con `ImGuiCond_Always` se aplica siempre; con `ImGuiCond_FirstUseEver` solo
+  mientras la ventana **no** tiene estado guardado (`FindWindowSettings`/memoria), que es lo que permite a una
+  aplicacion pasarla en cada frame sin pelearse con el arrastre del usuario.
+- Medido: frame 0 pide (100,100) con FirstUseEver → 100,100; frame 1 vuelve a pedir (200,200) con FirstUseEver →
+  **se queda en 100,100**; frame 2 pide (200,200) sin condicion → 200,200; frame 3 pide (30,40) con
+  FirstUseEver → se queda en 200,200.
+- Port: `set_next_window_pos` / `set_next_window_pos_first_use_ever` (el pedido se consume siempre) y
+  `window_pos()`.
+
+### SONDADO Y APLAZADO (ronda 202): el freeze de tablas necesita su propia geometria
+
+Primera sonda de `TableSetupScrollFreeze(1, 1)` con `ScrollY`, `RowBg` y `Borders` sobre una tabla de 6 filas y
+120 px de alto: se imprimen `OuterRect`/`InnerRect`, `FreezeColumnsCount`/`FreezeRowsCount`, el scroll y las
+listas por frame, con una rueda de -5 en el frame 2. Resultado: los contadores salen **0** y el scroll **0**,
+asi que la sonda no confirma que el freeze este activo (probablemente haga falta mirar los campos de *request*
+y no los ya resueltos, o el raton tiene que estar sobre la ventana interior para que la rueda cuente). Antes de
+retomar la unidad:
+
+1. Imprimir `FreezeColumnsRequest`/`FreezeRowsRequest` y el `TableGetColumnCount` del child, y comprobar con
+   `TableGetRowIndex`/`TableGetColumnIndex` que la fila congelada se dibuja en el host y no en el child.
+2. Comparar las **listas** del reference con y sin freeze: el freeze anade canales de dibujo (una lista o unos
+   comandos mas), que es lo que hay que replicar en el port.
+
 ### CERRADA (ronda 201): el tamano pedido y sus restricciones
 
 Golden `window_size_constraints`, **0 lineas de diferencia**. Completa la evidencia de `windows_stack` (ya

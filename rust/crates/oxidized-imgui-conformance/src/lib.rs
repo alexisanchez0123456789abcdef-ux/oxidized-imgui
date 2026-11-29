@@ -87,6 +87,7 @@ pub const SCENARIOS: &[&str] = &[
     "ime_input_queue",
     "input_text_label",
     "window_size_constraints",
+    "window_pos_cond",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4704,6 +4705,66 @@ pub fn window_size_constraints_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("window_size_constraints", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `window_pos_cond` scenario: `set_next_window_pos_first_use_ever` only places the window while it
+/// has no stored state, so asking again on the next frame does not move it, while the unconditional call
+/// moves it every time.
+pub fn window_pos_cond_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/window_pos_cond.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("window pos cond fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario window_pos_cond\n");
+
+    let flags = WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE;
+    for frame in 0..4 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(flags);
+        if frame == 0 {
+            ctx.set_next_window_pos_first_use_ever(Vec2 { x: 100.0, y: 100.0 });
+        } else if frame == 1 {
+            ctx.set_next_window_pos_first_use_ever(Vec2 { x: 200.0, y: 200.0 });
+        } else if frame == 2 {
+            ctx.set_next_window_pos(Vec2 { x: 200.0, y: 200.0 });
+        } else {
+            ctx.set_next_window_pos_first_use_ever(Vec2 { x: 30.0, y: 40.0 });
+        }
+        ctx.begin_window_ex("S", None, Some(Vec2 { x: 120.0, y: 90.0 }), false);
+        let pos = ctx.window_pos();
+        out.push_str(&format!(
+            "frame {frame} pos {:08x} {:08x}\n",
+            pos.x.to_bits(),
+            pos.y.to_bits()
+        ));
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("window_pos_cond", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -10912,6 +10973,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "ime_input_queue" => Some(ime_input_queue_dump()),
         "input_text_label" => Some(input_text_label_dump()),
         "window_size_constraints" => Some(window_size_constraints_dump()),
+        "window_pos_cond" => Some(window_pos_cond_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),
