@@ -3904,6 +3904,113 @@ impl Context {
     /// `ImGui::ProgressBar`: a frame filled up to `fraction` with `ImGuiCol_PlotHistogram` and the
     /// overlay (by default the percentage) just after the fill, clipped to the bar. A negative
     /// fraction draws the indeterminate slice the caller animates.
+    /// `ImGui::PlotLines`: a framed plot with a polyline of the values. Both scale bounds must be
+    /// given explicitly; the reference's auto scale (`FLT_MAX` in either bound) is not ported yet.
+    ///
+    /// The overlay text and the label are not drawn either: the frame and the polyline are what the
+    /// scenarios compare, and both are exact.
+    pub fn plot_lines(
+        &mut self,
+        label: &str,
+        values: &[f32],
+        values_offset: usize,
+        scale_min: f32,
+        scale_max: f32,
+        graph_size: Option<Vec2>,
+    ) -> i32 {
+        if self
+            .windows
+            .last()
+            .map(|window| window.collapsed)
+            .unwrap_or(false)
+        {
+            return -1;
+        }
+        let label_end = rendered_text(label).to_string();
+        let label_size = self.calc_text_size(&label_end);
+        let frame_padding = self.style.frame_padding;
+        let default_width = self.calc_item_width();
+        // The reference's default `size_arg` is `ImVec2(-FLT_MIN, 0)`.
+        let size_arg = graph_size.unwrap_or(Vec2 {
+            x: -f32::MIN_POSITIVE,
+            y: 0.0,
+        });
+        let frame_size = self.calc_item_size(
+            size_arg,
+            default_width,
+            label_size.y + frame_padding.y * 2.0,
+        );
+        let frame_min = self.window().cursor;
+        let frame_max = Vec2 {
+            x: frame_min.x + frame_size.x,
+            y: frame_min.y + frame_size.y,
+        };
+        let inner_min = Vec2 {
+            x: frame_min.x + frame_padding.x,
+            y: frame_min.y + frame_padding.y,
+        };
+        let inner_max = Vec2 {
+            x: frame_max.x - frame_padding.x,
+            y: frame_max.y - frame_padding.y,
+        };
+        let total_width = frame_size.x
+            + if label_size.x > 0.0 {
+                self.style.item_inner_spacing.x + label_size.x
+            } else {
+                0.0
+            };
+        self.dummy(Vec2 {
+            x: total_width,
+            y: frame_size.y,
+        });
+        self.draw_list.add_rect_filled(
+            frame_min,
+            frame_max,
+            self.style.color_u32(crate::style::Col::FrameBg),
+        );
+        if values.len() < 2 {
+            return -1;
+        }
+        // `res_w = ImMin((int)frame_size.x, values_count) - 1` and `item_count = values_count - 1`:
+        // one vertex per pixel column, and one lerp step per segment.
+        let res_w = ((frame_size.x as i32).min(values.len() as i32)) - 1;
+        if res_w <= 0 {
+            return -1;
+        }
+        let item_count = values.len() as i32 - 1;
+        let t_step = 1.0 / res_w as f32;
+        let inv_scale = if scale_min == scale_max {
+            0.0
+        } else {
+            1.0 / (scale_max - scale_min)
+        };
+        let t_at = |v: f32| 1.0 - ((v - scale_min) * inv_scale).clamp(0.0, 1.0);
+        let lerp = |t: Vec2| Vec2 {
+            x: inner_min.x + (inner_max.x - inner_min.x) * t.x,
+            y: inner_min.y + (inner_max.y - inner_min.y) * t.y,
+        };
+        let colour = self.style.color_u32(crate::style::Col::PlotLines);
+        let mut t0 = 0.0f32;
+        let mut tp0 = Vec2 {
+            x: t0,
+            y: t_at(values[values_offset % values.len()]),
+        };
+        for _segment in 0..res_w {
+            let t1 = t0 + t_step;
+            let v1_idx = (t0 * item_count as f32 + 0.5) as i32;
+            let index =
+                (v1_idx + values_offset as i32 + 1).rem_euclid(values.len() as i32) as usize;
+            let tp1 = Vec2 {
+                x: t1,
+                y: t_at(values[index]),
+            };
+            self.draw_list
+                .add_line(lerp(tp0), lerp(tp1), colour, 1.0, 0);
+            t0 = t1;
+            tp0 = tp1;
+        }
+        -1
+    }
     pub fn progress_bar(&mut self, fraction: f32, size: Option<Vec2>, overlay: Option<&str>) {
         if self
             .windows
@@ -9302,5 +9409,44 @@ mod unfreeze_rows_tests {
         ctx.end_window();
         ctx.end_frame();
         assert!(seen, "past the frozen rows the table is unfrozen");
+    }
+}
+
+#[cfg(test)]
+mod plot_lines_tests {
+    use crate::{Context, Vec2};
+
+    fn draw_plot(values: &[f32]) -> usize {
+        let mut ctx = Context::new();
+        // An anti-aliased line needs the atlas line-texture table; the entries do not matter here,
+        // only that the strokes have somewhere to sample.
+        ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.plot_lines("", values, 0, 0.0, 1.0, Some(Vec2 { x: 100.0, y: 50.0 }));
+        ctx.end_window();
+        ctx.end_frame();
+        ctx.draw_list().idx_buffer.len()
+    }
+
+    /// One segment is one quad of six indices, on top of however many the frame costs: the tests
+    /// measure the frame once instead of guessing its triangle count.
+    #[test]
+    fn each_segment_adds_exactly_one_quad() {
+        let frame = draw_plot(&[0.5]);
+        assert_eq!(draw_plot(&[0.0, 1.0]), frame + 6, "res_w = 1");
+        assert_eq!(draw_plot(&[0.0, 0.5, 1.0]), frame + 12, "res_w = 2");
+    }
+
+    #[test]
+    fn more_values_than_pixels_are_clamped_to_the_width() {
+        let frame = draw_plot(&[0.5]);
+        let values: Vec<f32> = (0..200).map(|n| (n % 10) as f32 / 10.0).collect();
+        assert_eq!(draw_plot(&values), frame + 99 * 6, "res_w = 100 - 1");
     }
 }

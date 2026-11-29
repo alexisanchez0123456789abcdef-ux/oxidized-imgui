@@ -5431,3 +5431,28 @@ es exactamente lo que ayer rompio el primer intento. Un test nuevo fija los dos 
 
 **Lo que queda para `plot_lines`**: el widget en si (marco + polilinea, con `PlotEx` ya leido entero) y su escenario en los dos
 lados. Dos piezas de una, y con `Col::PlotLines` ya disponible.
+
+### CERRADA (ronda 361): `plot_lines` en el port — **primera familia nueva**
+
+Implementado el widget, portado de `PlotEx` (`imgui_widgets.cpp`):
+
+1. `label_end` con `FindRenderedTextEnd` y `CalcTextSize`; `frame_size` con `CalcItemSize`;
+2. `frame_bb` e `inner_bb` (marco menos `FramePadding`), `total_bb` con la etiqueta a la derecha;
+3. `ItemSize` + `ItemAdd` (via `dummy`) y `RenderFrame` con `FrameBg`;
+4. la polilinea: `res_w = min((int)frame_size.x, count) - 1`, `item_count = count - 1`, `t_step = 1/res_w`,
+   `inv_scale = 1/(max-min)`, `v1_idx = (int)(t0*item_count + 0.5)`, `tp = (t, 1 - saturate((v-min)*inv_scale))` y
+   `AddLine` entre `lerp(inner, tp0)` y `lerp(inner, tp1)`.
+
+**Dos tests, y el segundo es el que vale**: uno mide el coste del marco dibujando una trama con un solo valor y comprueba que
+cada segmento añade **exactamente un quad (6 indices)** — dos valores dan marco+6, tres dan marco+12 — y otro comprueba que con
+200 valores `res_w` se limita al **ancho en pixeles menos uno** (99 segmentos), no al numero de valores.
+
+**Un tropiezo instructivo**: los tests empezaron petando porque una linea **con antialias necesita la tabla de texturas de linea**
+del atlas (`set_line_uv_lines`), que el arnes de escenarios fija desde un fixture. En el test se fija con 64 entradas sinteticas:
+lo que importa no es su valor, es que haya donde muestrear.
+
+**Lo que el widget NO hace todavia, y esta escrito en su doc**: el autoescalado (los dos limites son obligatorios) y el texto
+—overlay y etiqueta—. El marco y la polilinea son exactos.
+
+**192 tests**, `fmt` y `clippy -D` limpios, 165 goldens intactos. **Lo que falta para cerrar la familia**: el escenario en los dos
+lados y su golden, que es la ronda siguiente.
