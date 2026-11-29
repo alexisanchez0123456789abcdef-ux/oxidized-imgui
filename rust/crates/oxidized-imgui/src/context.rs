@@ -5154,9 +5154,23 @@ impl Context {
         // channel so it merges before the columns.
         if let Some(color) = table.row_bg0 {
             let clip = table.bg_clip;
+            // The row background stops at the outer border, so the header's top edge is one pixel
+            // below the table's top edge.
+            let border_top = if table.flags
+                & (crate::tables::table_flags::BORDERS_OUTER_H
+                    | crate::tables::table_flags::BORDERS_OUTER_V)
+                != 0
+            {
+                1.0
+            } else {
+                0.0
+            };
             let min = Vec2 {
                 x: table.work_rect.0.x.max(clip.0.x),
-                y: table.row_pos_y1.max(clip.0.y),
+                y: table
+                    .row_pos_y1
+                    .max(clip.0.y)
+                    .max(table.inner_clip.0.y + border_top),
             };
             let max = Vec2 {
                 x: table.work_rect.1.x.min(clip.1.x),
@@ -5190,7 +5204,10 @@ impl Context {
         // strong colour when the previous row was a header row.
         if table.current_row > 0 && table.flags & crate::tables::table_flags::BORDERS_INNER_H != 0 {
             let y = table.row_pos_y1;
-            if y >= table.bg_clip.0.y && y < table.bg_clip.1.y {
+            // `draw_y2_body = ImMin(table->InnerRect.Max.y - border_size_outer_h, draw_y2_limit)`: a
+            // line that reaches the bottom of the table is not drawn, it would sit on the outer border.
+            let draw_y2 = table.inner_clip.1.y - 1.0;
+            if y >= table.bg_clip.0.y && y < table.bg_clip.1.y && y < draw_y2 {
                 let colour = if table.last_row_flags & crate::tables::table_flags::ROW_HEADERS != 0
                 {
                     self.style.table_border_strong
