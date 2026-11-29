@@ -1,0 +1,21 @@
+abc | abc -> 1
+abc | xabcx -> 1
+abc | ab -> 0
+ABC | xxabcxx -> 1
+abc def | abc def -> 1
+abc def | abc x -> 0
+abc -def | abc -> 1
+abc -def | abc def -> 0
+-def | anything -> 1
+-def | definitely -> 0
+abc,def | def -> 1
+abc,def | defghi -> 1
+abc def,ghi | ghi -> 1
+abc def,ghi | abc -> 0
+"abc def" | xx abc def yy -> 1
+"abc def" | abc -> 0
+ | anything -> 1
+    | anything -> 1
+abc, | abc -> 1
+a b,c | a b -> 1
+a b,c | c -> 1
