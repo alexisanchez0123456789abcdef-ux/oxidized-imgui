@@ -2717,3 +2717,24 @@ lo que el port reproduce.
 Tres tropiezos resueltos en la misma ronda, todos de andamiaje de la sonda: el atlas de fuentes hay que construirlo
 antes (`Fonts->Build()`) o el assert de `TexIsBuilt` aborta; la lista no se puede construir suelta; y el port arranca
 con un comando ya creado, asi que no hay que anadir otro.
+
+### MEDIDO (ronda 248): el golden corrige el modelo — la lista es la del HIJO
+
+Intento de migracion: en `end_table_child`, en vez de guardar la lista del hijo aparte, **anexarla a la del host**
+(desplazando `IdxOffset` y `VtxOffset`). El intento se **revirtio** porque rompio `tables_scroll_child`, y el diff es
+la leccion:
+
+- Reference: `list 0 S/SCROLL_36D1399E` con `cmd_count 2`.
+- Port con el anexado: `list 0 S` con `cmd_count 3` (y un comando vacio de mas al principio).
+
+O sea: **el reference SI emite la lista del hijo** (una sola, y con el nombre del hijo), no la del host. Mi conclusion
+de la ronda 244 ("el reference escribe en la lista del host por canales") era **incorrecta** para este caso: los
+canales del splitter existen, pero la lista resultante es la del hijo, y el host no aporta ninguno.
+
+Lo que hay que explicar es, por tanto, lo contrario: por que en el **frame 1** el port emite **dos** listas (host `S` +
+hijo) cuando el reference emite **una** (hijo solo). Es decir, hay comandos en la lista del host que no deberian estar
+ahi, no comandos del hijo que falten en el host.
+
+Siguiente paso concreto: volcar el frame 1 y ver **que comandos** tiene la lista del host del port; si son la banda y
+los bordes de la tabla (lo que el splitter del reference manda al canal `BG0`), la conclusion es que esos comandos
+deben ir al hijo.
