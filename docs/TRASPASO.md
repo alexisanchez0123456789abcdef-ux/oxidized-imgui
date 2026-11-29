@@ -261,6 +261,30 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 186): TextWrapped y PushTextWrapPos
+
+Golden `text_wrapped` (ventana de 300x200: un `Text` con `PushTextWrapPos(80)` y un `TextWrapped` al ancho de
+trabajo), **0 lineas de diferencia a la primera**. Lo que se porto, y de donde sale:
+
+- **`ImFontCalcWordWrapPositionEx`** (imgui_draw.cpp:7082) trabaja con avances **sin escalar** y clasifica
+  cada caracter: blanco = espacio y tabulador, puntuacion = `.,;!?"` (`g_CharClassifierIsSeparator_0000_007f`
+  se rellena con `ImTextClassifierSetCharClassFromStr` en la linea 7070, no con una tabla literal). Acumula
+  `span_width`/`blank_width` y devuelve el ultimo punto de corte valido, o el propio caracter cuando no cabe
+  nada.
+- **`ImTextCalcWordWrapNextLineStart`**: al pasar de linea se saltan los blancos de la ruptura (y un `\n`).
+  Por eso los espacios del corte no se dibujan.
+- **`CalcTextSize` con ancho** (la rama de `ImFontCalcTextSizeEx`): el ancho es la linea mas larga, el alto una
+  linea por linea, y un ultimo `+ line_height` si quedo algo en la linea.
+- **`CalcWrapWidthForPos`**: `0` significa `WorkRect.Max.x`; un valor positivo es coordenada de ventana y se
+  pasa a pantalla con `Pos.x - Scroll.x`; el ancho es `max(wrap - pos.x, 1)`.
+- El render (`RenderTextWrapped` -> `AddText` con `wrap_width`) reutiliza el dibujo de una linea por linea: el
+  port llama a `add_text_in` una vez por linea, en `y + n*FontSize`, y no hace falta el bucle grande de
+  `ImFont::RenderText` porque no hay recorte fino ni color por glifo.
+
+En el port: `Font::calc_word_wrap_position`, `calc_text_size_wrapped` y `word_wrap_next_line_start`;
+`Context::push_text_wrap_pos`/`pop_text_wrap_pos`/`text_wrapped` y la rama de `text_with_colour`, con
+`text_wrap_pos` en la `Window` (no en el contexto: es estado del DC de cada ventana).
+
 ### CERRADA (ronda 185): ocultar y mostrar columnas
 
 Golden `tables_column_enabled` (6 frames: la columna del medio se oculta en el frame 2 y vuelve en el 4),

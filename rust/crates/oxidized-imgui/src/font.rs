@@ -196,4 +196,146 @@ impl Font {
             y: size,
         }
     }
+
+    /// The advance `ImFontCalcWordWrapPositionEx` works with: unscaled, so the widths it compares are
+    /// the ones `ImFontBaked::IndexAdvanceX` holds.
+    fn raw_advance(&self, c: char) -> f32 {
+        self.glyph(c)
+            .map(|g| g.advance_x)
+            .unwrap_or(self.fallback_advance)
+    }
+
+    /// `ImFontCalcWordWrapPositionEx`: the byte offset in `text` where the line has to break so that it
+    /// fits `wrap_width`, or `text.len()` when it all fits. Blanks are not counted at the end of a
+    /// span, punctuation ends a break opportunity unless a digit follows, and a word that cannot fit
+    /// at all is cut (it returns at least one character).
+    pub fn calc_word_wrap_position(&self, text: &str, wrap_width: f32) -> usize {
+        #[derive(PartialEq, Clone, Copy)]
+        enum Class {
+            Other,
+            Blank,
+            Punct,
+        }
+        // `g_CharClassifierIsSeparator_0000_007f`: blanks are space and tab, punctuation is the set
+        // the reference registers for the ASCII range.
+        fn class_of(c: char) -> Class {
+            match c {
+                ' ' | '\t' => Class::Blank,
+                '.' | ',' | ';' | '!' | '?' | '"' => Class::Punct,
+                _ => Class::Other,
+            }
+        }
+
+        let mut line_width = 0.0f32;
+        let mut blank_width = 0.0f32;
+        let mut prev_type = Class::Other;
+        let mut span_end = 0usize;
+        let mut span_width = 0.0f32;
+
+        let mut s = 0usize;
+        while s < text.len() {
+            let rest = &text[s..];
+            let c = rest.chars().next().unwrap_or('\0');
+            let next_s = s + c.len_utf8();
+            if (c as u32) < 32 {
+                if c == '\n' {
+                    return s;
+                }
+                if c == '\r' {
+                    s = next_s;
+                    continue;
+                }
+            }
+            let char_width = self.raw_advance(c);
+            let curr_type = class_of(c);
+            if curr_type == Class::Blank {
+                if prev_type != Class::Blank {
+                    span_end = s;
+                    line_width += span_width;
+                    span_width = 0.0;
+                }
+                blank_width += char_width;
+            } else {
+                if prev_type == Class::Punct && curr_type != Class::Punct && !c.is_ascii_digit() {
+                    span_end = s;
+                    line_width += span_width + blank_width;
+                    span_width = 0.0;
+                    blank_width = 0.0;
+                }
+                span_width += char_width;
+            }
+            if span_width + blank_width + line_width > wrap_width {
+                if span_width + blank_width > wrap_width {
+                    break;
+                }
+                return span_end;
+            }
+            prev_type = curr_type;
+            s = next_s;
+        }
+        if s == 0 && !text.is_empty() {
+            return text.chars().next().map(|c| c.len_utf8()).unwrap_or(0);
+        }
+        s
+    }
+
+    /// `ImTextCalcWordWrapNextLineStart`: a wrapped line skips the blanks it broke on, and a newline
+    /// is consumed too.
+    pub fn word_wrap_next_line_start(text: &str, mut s: usize) -> usize {
+        let bytes = text.as_bytes();
+        while s < bytes.len() && (bytes[s] == b' ' || bytes[s] == b'\t') {
+            s += 1;
+        }
+        if s < bytes.len() && bytes[s] == b'\n' {
+            s += 1;
+        }
+        s
+    }
+
+    /// The wrap branch of `ImFontCalcTextSizeEx`: the widest line and one line height per line.
+    pub fn calc_text_size_wrapped(&self, text: &str, size: f32, wrap_width: f32) -> Vec2 {
+        let line_height = size;
+        let mut text_size = Vec2::default();
+        let mut line_width = 0.0f32;
+        let mut word_wrap_eol: Option<usize> = None;
+        let mut s = 0usize;
+        while s < text.len() {
+            if wrap_width > 0.0 {
+                let eol = match word_wrap_eol {
+                    Some(eol) => eol,
+                    None => {
+                        let eol =
+                            s + self.calc_word_wrap_position(&text[s..], wrap_width - line_width);
+                        word_wrap_eol = Some(eol);
+                        eol
+                    }
+                };
+                if s >= eol {
+                    text_size.x = text_size.x.max(line_width);
+                    text_size.y += line_height;
+                    line_width = 0.0;
+                    s = Self::word_wrap_next_line_start(text, s);
+                    word_wrap_eol = None;
+                    continue;
+                }
+            }
+            let c = text[s..].chars().next().unwrap_or('\0');
+            s += c.len_utf8();
+            if c == '\n' {
+                text_size.x = text_size.x.max(line_width);
+                text_size.y += line_height;
+                line_width = 0.0;
+                continue;
+            }
+            if c == '\r' {
+                continue;
+            }
+            line_width += self.advance_of(c, size);
+        }
+        text_size.x = text_size.x.max(line_width);
+        if line_width > 0.0 || text_size.y == 0.0 {
+            text_size.y += line_height;
+        }
+        text_size
+    }
 }
