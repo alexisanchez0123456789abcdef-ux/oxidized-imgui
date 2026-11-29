@@ -5559,3 +5559,19 @@ quince, diff **cero**. La leccion: el fixture tiene que hornear **todo caracter 
 
 **Familias nuevas portadas hasta ahora**: `plot_lines` (completa) y los tres `value_*`. Siguen aparcadas `plot_histogram` (dos
 hipotesis sin medir) y las grandes (`drag_float`, pestanas, colores, arrastrar y soltar).
+
+### MEDIDO Y REVERTIDO (ronda 367): `Image` — el quad coincide, el borde y un comando vacio no
+
+Cuarta familia intentada. Lo que si cuadra y lo que no, medido contra el reference:
+
+- **el quad de la imagen coincide**: los cuatro vertices `(69,69)-(109,99)` con UV `0..1` y blanco, identicos;
+- **el borde no**: el reference dibuja **12 vertices** (un rect AA) y el port **20**;
+- **el reference emite un tercer comando con 0 elementos** que el port no produce.
+
+**Lo que queda claro**: `ImGui::Image` de este arbol no es "un quad" sino `ImageWithBg` — marco de `ImageBorderSize`, relleno opcional, imagen y **borde** — y el port necesita ademas reproducir esa estructura de comandos para que el volcado coincida.
+
+**Revertido**: `context.rs`, `style.rs`, `lib.rs`, el driver, el golden y el fixture. Nada llega a master.
+
+**La cuenta de las familias nuevas**, que ya es un dato: `plot_lines` completo (3 rondas), `value_*` completo (1 ronda), y **tres intentos revertidos** (`plot_histogram`, `plot_histogram` otra vez, `Image`). El patron es constante: la geometria simple entra, y lo que necesita **estructura de comandos o AA fino** cuesta mas de una ronda.
+
+`report.ps1 -Check` en verde; 192 tests.
