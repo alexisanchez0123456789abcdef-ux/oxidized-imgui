@@ -1,0 +1,100 @@
+header imgui 1.93.1 WIP 19303
+scenario group
+frame 0 group 42880000 42aa0000 42960000 42e60000 cursor 41000000 426c0000
+frame 0 after 41000000 42980000
+frame 0 lists 1
+list 0 S
+white_uv 3a800000 3b800000
+cmd_count 1
+cmd 0 clip 42740000 42740000 43b38000 43818000 elems 24 vtxoff 0 idxoff 0
+vtx_count 16
+vtx 0 pos 428a0000 428e0000 uv 3f690000 00000000 col ffffffff
+vtx 1 pos 42960000 428e0000 uv 3f6c0000 00000000 col ffffffff
+vtx 2 pos 42960000 429e0000 uv 3f6c0000 3d800000 col ffffffff
+vtx 3 pos 428a0000 429e0000 uv 3f690000 3d800000 col ffffffff
+vtx 4 pos 428a0000 42b00000 uv 3f6c8000 00000000 col ffffffff
+vtx 5 pos 42960000 42b00000 uv 3f6f8000 00000000 col ffffffff
+vtx 6 pos 42960000 42c00000 uv 3f6f8000 3d800000 col ffffffff
+vtx 7 pos 428a0000 42c00000 uv 3f6c8000 3d800000 col ffffffff
+vtx 8 pos 428a0000 42d20000 uv 3f700000 00000000 col ffffffff
+vtx 9 pos 42960000 42d20000 uv 3f730000 00000000 col ffffffff
+vtx 10 pos 42960000 42e20000 uv 3f730000 3d800000 col ffffffff
+vtx 11 pos 428a0000 42e20000 uv 3f700000 3d800000 col ffffffff
+vtx 12 pos 428a0000 42f40000 uv 3f738000 00000000 col ffffffff
+vtx 13 pos 42960000 42f40000 uv 3f768000 00000000 col ffffffff
+vtx 14 pos 42960000 43020000 uv 3f768000 3d800000 col ffffffff
+vtx 15 pos 428a0000 43020000 uv 3f738000 3d800000 col ffffffff
+idx_count 24
+idx 0
+idx 1
+idx 2
+idx 0
+idx 2
+idx 3
+idx 4
+idx 5
+idx 6
+idx 4
+idx 6
+idx 7
+idx 8
+idx 9
+idx 10
+idx 8
+idx 10
+idx 11
+idx 12
+idx 13
+idx 14
+idx 12
+idx 14
+idx 15
+frame 1 group 42880000 42aa0000 42960000 42e60000 cursor 41000000 426c0000
+frame 1 after 41000000 42980000
+frame 1 lists 1
+list 0 S
+white_uv 3a800000 3b800000
+cmd_count 1
+cmd 0 clip 42740000 42740000 43b38000 43818000 elems 24 vtxoff 0 idxoff 0
+vtx_count 16
+vtx 0 pos 428a0000 428e0000 uv 3f690000 00000000 col ffffffff
+vtx 1 pos 42960000 428e0000 uv 3f6c0000 00000000 col ffffffff
+vtx 2 pos 42960000 429e0000 uv 3f6c0000 3d800000 col ffffffff
+vtx 3 pos 428a0000 429e0000 uv 3f690000 3d800000 col ffffffff
+vtx 4 pos 428a0000 42b00000 uv 3f6c8000 00000000 col ffffffff
+vtx 5 pos 42960000 42b00000 uv 3f6f8000 00000000 col ffffffff
+vtx 6 pos 42960000 42c00000 uv 3f6f8000 3d800000 col ffffffff
+vtx 7 pos 428a0000 42c00000 uv 3f6c8000 3d800000 col ffffffff
+vtx 8 pos 428a0000 42d20000 uv 3f700000 00000000 col ffffffff
+vtx 9 pos 42960000 42d20000 uv 3f730000 00000000 col ffffffff
+vtx 10 pos 42960000 42e20000 uv 3f730000 3d800000 col ffffffff
+vtx 11 pos 428a0000 42e20000 uv 3f700000 3d800000 col ffffffff
+vtx 12 pos 428a0000 42f40000 uv 3f738000 00000000 col ffffffff
+vtx 13 pos 42960000 42f40000 uv 3f768000 00000000 col ffffffff
+vtx 14 pos 42960000 43020000 uv 3f768000 3d800000 col ffffffff
+vtx 15 pos 428a0000 43020000 uv 3f738000 3d800000 col ffffffff
+idx_count 24
+idx 0
+idx 1
+idx 2
+idx 0
+idx 2
+idx 3
+idx 4
+idx 5
+idx 6
+idx 4
+idx 6
+idx 7
+idx 8
+idx 9
+idx 10
+idx 8
+idx 10
+idx 11
+idx 12
+idx 13
+idx 14
+idx 12
+idx 14
+idx 15

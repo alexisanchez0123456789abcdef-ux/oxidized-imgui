@@ -261,6 +261,28 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 190): BeginGroup / EndGroup
+
+Golden `group` (A, un grupo con B y C, y D detras), **0 lineas de diferencia**. Lo que hace el reference
+(imgui.cpp, `BeginGroup`/`EndGroup`) y que quedo modelado:
+
+- **`BeginGroup`** guarda el estado del DC (cursor, `CursorMaxPos`, borde y altura de linea, caja del ultimo
+  item, `Indent`/`GroupOffset`, `CurrLineSize`) y pone `CursorMaxPos = CursorPos`, o sea que el grupo se mide
+  desde su propio arranque y no desde lo que habia antes.
+- **`EndGroup`** construye la caja con `max(CursorMaxPos, last_item.Rect.Max, inicio)`, restaura el estado y
+  metela en el layout como **un solo item** (`ItemSize` + `ItemAdd`): el cursor siguiente cae debajo de todo
+  el grupo, no debajo de su ultima linea.
+- Medido: el grupo va de `(68,85)` a `(150,115)` (B y C con sus 17 px de paso) y el cursor tras el queda en
+  `(8,108)`; D arranca en `(8,110)`.
+
+En el port: `Context::begin_group`/`end_group` con una pila de `GroupSnapshot` (el `ImGuiGroupData`) y el
+`dummy` de siempre para el `ItemSize`+`ItemAdd`; `item_rect_min/max` ya existian.
+
+- **Trampa del arnes**: `WriteGlyphFixture(font, bake_order, N)` lleva el numero de glifos como argumento
+  aparte del array. Un reemplazo global de `N` rompio dos escenarios que hornean cinco letras; el golden no lo
+  caza (el fixture se regenera) pero el port pierde una letra y el volcado cambia en silencio. Al tocar ese
+  numero, comprobar que coincide con el tamano del array en **cada** sitio.
+
 ### CERRADA (ronda 189): la seccion de ventanas del .ini
 
 Golden `ini_save` (dos ventanas con posicion y tamano), **0 lineas de diferencia**, y un test unitario para la
