@@ -3282,3 +3282,28 @@ Arreglo: una linea en `begin_table`. Verificado con `resizable_tables_start_one_
 `BordersInnerV` implicito no cambia ningun vertice existente porque los escenarios con `Resizable` ya median sus bordes.
 
 Con esto el punto (3) queda **cerrado**: anchos iguales (60 y 80), banda igual (68) y bordes iguales (43..112..201).
+
+### LOCALIZADO (ronda 273): `TableSetColumnWidth` necesita que el ancho sobreviva al frame
+
+Portada `TableSetColumnWidth` completa — el camino preferido de columna fija (toma el ancho y desplaza las
+siguientes), el de columna stretch que conserva la suma con su vecina, y el recorte al minimo. El test lo reproduce y
+falla:
+
+```
+assertion failed: the resized width is applied, got [(60.0, 60.0), (4.0, 4.0)]
+```
+
+La columna 1 **si** se recorta al minimo (4), o sea que el setter y el clamp funcionan. La columna 0 sigue en 60 porque
+el ancho escrito en el frame 0 **no llega** al frame 1: `begin_table` construye una `Table` nueva y las columnas
+vuelven a su valor por defecto, asi que la preservacion que anadi en `table_setup_column` no encuentra nada que
+preservar.
+
+Es **el mismo problema de instancia** que el estado del menu contextual (ronda 73) y las colas de auto-fit (ronda 269):
+en el reference la tabla y sus columnas viven en una instancia que sobrevive al frame; en el port se recrean. Para las
+dos cosas anteriores basto una memoria por id de tabla (`table_popup_memory`); aqui hace falta lo mismo para los
+**anchos escritos por el usuario**.
+
+Unidad siguiente, con nombre: **memoria de anchos por id de tabla** (como `table_popup_memory`), consumida por
+`table_setup_column` al restaurar `width_request`, y con `TableSetColumnWidth` volviendo a entrar despues.
+
+Se revirtio todo (setter, test y el cambio de `table_setup_column`); arbol limpio.
