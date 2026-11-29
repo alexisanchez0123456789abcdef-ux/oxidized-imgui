@@ -3397,3 +3397,20 @@ La suite entera sigue verde: 71 en la lib + 10 ficheros + 3 + 2.
 
 **El arrastre de columnas queda completo**: setter (r275), memoria de anchos (r275), deteccion del borde (r276) y lazo
 (hoy). Falta solo el cursor de redimensionado, que es cosmetico.
+
+### CERRADA (ronda 278): el cursor de redimensionado
+
+`TableUpdateBorders` tambien pide el cursor horizontal sobre un borde, que es como el usuario aprende que la columna
+se puede arrastrar. Portado: al pasar por un borde (o mientras un arrastre esta en curso) el cursor pasa a `ResizeEW`;
+lejos de un borde sigue siendo la flecha.
+
+Verificado con `the_border_asks_for_the_resize_cursor`: raton en `x=112` (borde) da `ResizeEW`, en `x=60` da `Arrow`.
+
+Un detalle de implementacion que costo dos intentos: puesto el cursor dentro del calculo del hover del layout, la rama
+**no se ejecutaba** aunque el borde si se calculaba (el `println` no salio nunca). Movido a `table_headers_row`, con el
+borde ya resuelto, funciona a la primera. Cuando una rama no se ejecuta pero su dato si existe, el sitio esta mal: es el
+mismo sintoma que el arrastre de la ronda anterior.
+
+La suite entera sigue verde: 72 en la lib + 10 ficheros + 3 + 2.
+
+**Con esto el redimensionado de columnas queda completo**: setter, memoria, deteccion, lazo y cursor.
