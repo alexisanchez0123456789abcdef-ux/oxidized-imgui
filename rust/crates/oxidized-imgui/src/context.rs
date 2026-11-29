@@ -1497,10 +1497,19 @@ impl Context {
             );
             // The scrollbars go between the title band and the window border, as the reference's
             // decoration pass does. The horizontal one is drawn first, then the vertical.
+            let scrollbar_padding = self.style.window_padding;
+            let scrollbar_border = self.style.window_border_size;
             if scrollbar_x {
-                if let Some(seeked) =
-                    self.draw_scrollbar(name, outer, inner_rect, content, scroll, true)
-                {
+                if let Some(seeked) = self.draw_scrollbar(
+                    name,
+                    outer,
+                    inner_rect,
+                    content,
+                    scroll,
+                    true,
+                    scrollbar_padding,
+                    scrollbar_border,
+                ) {
                     scroll = seeked;
                     content_origin = Vec2 {
                         x: inner_rect.0.x + pad.x - scroll.x,
@@ -1509,9 +1518,16 @@ impl Context {
                 }
             }
             if scrollbar_y {
-                if let Some(seeked) =
-                    self.draw_scrollbar(name, outer, inner_rect, content, scroll, false)
-                {
+                if let Some(seeked) = self.draw_scrollbar(
+                    name,
+                    outer,
+                    inner_rect,
+                    content,
+                    scroll,
+                    false,
+                    scrollbar_padding,
+                    scrollbar_border,
+                ) {
                     scroll = seeked;
                     content_origin = Vec2 {
                         x: inner_rect.0.x + pad.x - scroll.x,
@@ -1991,6 +2007,8 @@ impl Context {
         // bar is still the child's own item, so its id lives under the child.
         let mut scroll = scroll;
         let mut content_origin = content_origin;
+        let child_padding = self.style.window_padding;
+        let child_border = self.style.window_border_size;
         self.push_id(id);
         if scrollbar_y {
             // The hover search names the child Parent/Child_HASH, so that is the name the bar
@@ -2002,6 +2020,8 @@ impl Context {
                 content_before,
                 scroll,
                 false,
+                child_padding,
+                child_border,
             ) {
                 scroll = seeked;
                 content_origin = Vec2 {
@@ -2093,7 +2113,7 @@ impl Context {
         let pos = outer_rect.0;
         // `ImGuiChildFlags_None` with the table's zero padding and border: the child's rectangle is
         // exactly the table's, and the content starts at its top-left corner.
-        let inner_rect = outer_rect;
+        let mut inner_rect = outer_rect;
         let content_before = self
             .child_memory
             .iter()
@@ -2114,11 +2134,39 @@ impl Context {
             x: scroll_before.x.clamp(0.0, scroll_max.x),
             y: scroll_before.y.clamp(0.0, scroll_max.y),
         };
+        // `Begin()` for the inner window: the vertical bar appears once the content of the previous
+        // frame overflows, and its strip is taken out of the inner rect, which is what shrinks the
+        // table's clip by the bar's width.
+        let scrollbar_y = scroll_max.y > 0.0;
+        if scrollbar_y {
+            inner_rect.1.x = (inner_rect.1.x - self.style.scrollbar_size).max(inner_rect.0.x);
+        }
         let content_origin = Vec2 {
             x: inner_rect.0.x - scroll.x,
             y: inner_rect.0.y - scroll.y,
         };
-        let content_size = size;
+        let content_size = Vec2 {
+            x: inner_rect.1.x - inner_rect.0.x,
+            y: inner_rect.1.y - inner_rect.0.y,
+        };
+        if scrollbar_y {
+            // The reference draws a child's scrollbar in the decoration pass, while the host still
+            // owns the draw list: that is why the table's bar lands in the host's list carrying the
+            // host's clip, instead of in the child's list. The child window has no padding, so the
+            // content the grab interpolates against is used as measured.
+            self.push_override_id(table_id);
+            let _ = self.draw_scrollbar(
+                &child_name,
+                outer_rect,
+                outer_rect,
+                content_before,
+                scroll,
+                false,
+                Vec2::default(),
+                0.0,
+            );
+            self.pop_id();
+        }
         let child_list = self.new_window_draw_list();
         let host_list = core::mem::replace(&mut self.draw_list, child_list);
         self.parent_list = Some(host_list);
@@ -2355,6 +2403,9 @@ impl Context {
     /// Only the absolute-seek mode is modelled: `ConfigScrollbarScrollByPage` is off by default, so
     /// a click anywhere goes to the clicked location and holding the grab keeps the offset it was
     /// grabbed with.
+    /// The scrollbar of one window: the nine arguments are the geometry of the window it belongs to
+    /// (the reference reads them off the window, and a table's inner child is not in the style).
+    #[allow(clippy::too_many_arguments)]
     fn draw_scrollbar(
         &mut self,
         name: &str,
@@ -2363,6 +2414,8 @@ impl Context {
         content: Vec2,
         scroll: Vec2,
         horizontal: bool,
+        content_padding: Vec2,
+        border: f32,
     ) -> Option<Vec2> {
         use crate::style::Col;
 
@@ -2371,8 +2424,9 @@ impl Context {
         let get = |v: Vec2| if axis == 0 { v.x } else { v.y };
         let geto = |v: Vec2| if other == 0 { v.x } else { v.y };
 
-        let border = self.style.window_border_size;
-        // `GetWindowScrollbarRect`: a strip along one edge, between the window's inner edges.
+        // `GetWindowScrollbarRect`: a strip along one edge, between the window's inner edges. The
+        // border it leaves out is the one of the window the bar belongs to: the table's inner child
+        // has none, which is why the caller hands it in instead of reading the style's.
         let mut frame_min = Vec2::default();
         let mut frame_max = Vec2::default();
         let (vmin, vmax) = if horizontal {
@@ -2427,7 +2481,9 @@ impl Context {
             return None;
         }
         let visible = get(inner_rect.1) - get(inner_rect.0);
-        let contents = get(content) + get(self.style.window_padding) * 2.0;
+        // The content size the window keeps leaves the padding out, so each caller puts back the
+        // padding of the window it is drawing a bar for (zero for the table's inner child).
+        let contents = get(content) + get(content_padding) * 2.0;
         let win_size_v = contents.max(visible).max(1.0);
         // ImMin(bb.GetSize()[axis], style.GrabMinSize): the minimum is measured *along* the bar,
         // not across it, which only matters once the clamp engages (a very small window).
@@ -4466,6 +4522,10 @@ impl Context {
         let inner_content_max_y = table.row_pos_y2.ceil();
         if self.table_child_size.is_none() {
             table.outer_rect.1.y = table.outer_rect.1.y.max(inner_content_max_y);
+        } else if let Some(window) = self.windows.last_mut() {
+            // `EndTable` writes the inner window's content extent as the ceil of the last row bottom,
+            // which is what sizes its scroll range and therefore its bar's grab.
+            window.cursor_max.y = inner_content_max_y;
         }
         // `TableDrawBorders`: the outer rectangle first, then one vertical line at the right edge of
         // every column but the last, from the top of the content to the bottom of the table. All of

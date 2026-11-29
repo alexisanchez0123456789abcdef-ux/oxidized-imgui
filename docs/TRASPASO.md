@@ -261,6 +261,40 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 181): la barra de scroll de la tabla
+
+Golden `tables_scroll_bar` (ventana `S` de 300x200 con fondo, tabla de una columna `ScrollY` de 80 px de
+alto con 9 filas de "A", tres frames), comparado byte a byte: **0 lineas de diferencia** con el reference.
+
+Lo que hubo que modelar, y que ningun golden anterior cubria porque su contenido cabia:
+
+1. **La barra se dibuja en la lista del host**, no en la de la hija. En el port se dibuja en
+   `begin_table_child` **antes** de cambiar `self.draw_list` a la lista del hijo, con el id de la tabla
+   empujado, que es donde el reference la pinta (su pasada de decoracion corre mientras el host todavia
+   es dueno de la lista). Por eso cae en un comando propio con el clip interior del host.
+2. **El borde de la barra no es el de la ventana**: `draw_scrollbar` leia `style.window_border_size`
+   (1) y la ventana interior de la tabla tiene borde 0. Se le pasa como parametro (y tambien el padding,
+   porque su modelo de contenido deja el padding fuera y la hija tiene padding 0). Con el borde de la
+   ventana la franja salia en (337,69)-(351,147) en vez de (338,68)-(352,148).
+3. **El alto del agarre sale del contenido de la ultima fila**, y ahi estaba el pixel que faltaba:
+   `EndTable` del reference escribe `inner_window->DC.CursorMaxPos.y = ImCeil(RowPosY2)`, asi que el
+   contenido de la hija es 153 (9 filas de 17) y el agarre 39 px. El port dejaba el contenido en 149
+   (el fondo del texto de la ultima fila) y el agarre salia 40: un pixel mas alto y con los arcos
+   desplazados. Se corrige en `end_table` para la hija de la tabla.
+4. `begin_table_child` enciende `scrollbar_y` con el `scroll_max` que ya calculaba del frame anterior y
+   recorta el rectangulo y el clip interiores `style.scrollbar_size` px por la derecha: el clip de la
+   tabla pasa a (68,68)-(338,148), que es lo que el golden fija.
+
+Medicion del golden: host **48 vtx / 174 idx / 2 comandos** (el segundo con clip (61,61)-(359,259) y
+**144 elementos**: fondo de la barra `0x87050505` y agarre `0x4F4F4F` con su anillo de alfa 0), hija
+**20 vtx / 30 idx / 1 comando** con clip (68,68)-(338,148).
+
+Lo que **no** entra y queda en `w_tables`: la rueda y el arrastre sobre esa barra (el `draw_scrollbar`
+compartido ya devuelve el scroll buscado, pero nadie lo aplica a la ventana interior de la tabla) y el
+hover de la barra, que necesita la ventana hija ya empujada cuando se pinta. Y con el scroll de verdad,
+`TableSetupScrollFreeze`, que hoy sigue sin contar porque `FreezeRowsCount` solo se respeta cuando
+`InnerWindow->Scroll` no es 0.
+
 ### CORRECCION (ronda 68-70): la ventana interior de la tabla SI existe
 
 La nota de abajo era **incorrecta** y se deja como registro del error: el port **si** crea la ventana

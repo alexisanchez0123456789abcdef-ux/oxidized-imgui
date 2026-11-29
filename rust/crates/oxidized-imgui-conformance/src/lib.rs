@@ -69,6 +69,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_sort_tristate",
     "tables_reorder",
     "tables_scroll_child",
+    "tables_scroll_bar",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -3447,6 +3448,66 @@ pub fn tables_scroll_child_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("tables_scroll_child", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `tables_scroll_bar` scenario: a `ScrollY` table whose rows overflow the height it asks for,
+/// so the inner child's vertical bar turns on from the second frame. The bar is drawn while the host
+/// still owns the draw list, which is why it lands in the host's list carrying the host's clip and
+/// shrinks the table's inner clip by its width.
+pub fn tables_scroll_bar_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags, table_flags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_scroll_bar.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("tables scroll bar fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario tables_scroll_bar\n");
+
+    for frame in 0..3 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        let began = ctx.begin_table("BAR", 1, table_flags::SCROLL_Y, Vec2 { x: 0.0, y: 80.0 });
+        out.push_str(&format!("frame {frame} table begin {}\n", i32::from(began)));
+        for _row in 0..9 {
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.text("A");
+        }
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("tables_scroll_bar", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -9637,6 +9698,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_sort_tristate" => Some(tables_sort_tristate_dump()),
         "tables_reorder" => Some(tables_reorder_dump()),
         "tables_scroll_child" => Some(tables_scroll_child_dump()),
+        "tables_scroll_bar" => Some(tables_scroll_bar_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

@@ -2,9 +2,9 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **69.9 %**
+## Reescritura a Rust: **70.1 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 71.8 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 72.0 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
@@ -13,7 +13,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 | --- | ---: | ---: |
 | Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 76 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
-| Widgets | 38 | 97 % |
+| Widgets | 39 | 97 % |
 | Fuentes y texto | 13 | 15 % |
 | Docking y viewports | 10 | 0 % |
 | Backends y ejemplos | 8 | 0 % |
@@ -106,6 +106,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Columnas de menú: anchos por columna acumulados en el frame y bloqueados desde el anterior, espaciado solo entre columnas que existen** — menu_columns::tests (6 casos) + golden submenu
 - **Submenús desplegables: ventana hija propia bajo la barra, filas a todo el ancho con etiqueta y atajo en sus columnas, cierre al elegir y foco del anfitrión** — golden submenu (11 frames, lista completa de 72305 bytes)
 - **Tablas, primer corte: columnas fijas, filas que crecen con su contenido o con la altura mínima pedida, relleno y espaciado de celda, índices agrupados por columna como el splitter, cabeceras (banda TableHeaderBg, nombres en sus celdas y su fila contada por TableGetRowIndex), bandas alternas de RowBg, fondo de celda por TableSetBgColor, la rejilla interior de BordersInner, el borde exterior de BordersOuter con el atajo alineado de AddRect las columnas stretch de SizingStretchSame y con pesos explícitos de SizingStretchProp, las celdas direccionadas con TableSetColumnIndex la API pública de columnas (TableGetColumnCount/Name) las etiquetas de cabecera cortadas en ##, el recorte de las celdas a su columna, los comandos por columna de TableMergeDrawChannels el ancho automático por contenido de WidthAuto el fondo de una cabecera fuera de su fila los flags derivados de cada columna (TableGetColumnFlags) las bandas de RowBg tras una fila de cabecera el avance de TableNextColumn, que abre fila al pasar la última columna, el resalte de la cabecera bajo el ratón su estado pulsado (HeaderActive) TableGetHoveredColumn/Row el peso derivado del contenido de SizingStretchProp el fondo de fila explícito de TableSetBgColor TableNextColumn abriendo fila sin TableNextRow el segundo fondo de celda que sustituye al primero el bit IsHovered de la columna bajo el ratón las especificaciones de orden por defecto (TableGetSortSpecs) el caso SortTristate, que empieza ordenado por la primera columna ordenable, el bit IsSorted que apunta a la columna ordenada, la flecha de orden que la cabecera dibuja (triángulo AA con su número de orden y la dirección descendente), el clic de cabecera que alterna la dirección (ascendente, descendente y otra vez ascendente, con SpecsDirty puesto hasta que el llamante lo limpia), el arrastre de una cabecera que reordena las columnas (orden de display, aplicado en el BeginTable siguiente), el Shift+clic que añade una segunda columna al orden (SortMulti, con su número de orden), la ventana hija interior de una tabla con ScrollY (lista de dibujo propia, recorte contra el host y el fondo de fila con el clip del host) y la API de consulta después de cerrar la tabla** — goldens tables_basic, tables_row_height, tables_headers, tables_rowbg, tables_cellbg, tables_borders, tables_borders_outer, tables_stretch, tables_stretch_weights, tables_set_column, tables_names, tables_header_id, tables_clip, tables_auto_width, tables_header_inrow, tables_column_flags, tables_rowbg_headers, tables_next_column, tables_header_hover, tables_header_active, tables_hovered, tables_stretch_prop, tables_row_bg_color, tables_column_bounds, tables_cell_bg_twice, tables_column_hovered_flag, tables_sort_specs, tables_sort_tristate, tables_sort_arrow, tables_sort_click, tables_reorder, tables_sort_multi, tables_scroll_child, tables_column_sorted_flag y tables_after_end
+- **Scroll propio de la tabla: la barra vertical de la ventana interior, dibujada en la lista del host con el clip del host, el ancho que quita al recorte interior de la tabla y el alto del agarre tomado del contenido de la última fila** — golden tables_scroll_bar (3 frames, 9 filas en 80 px: el host pasa a 48 vtx / 174 idx y un comando de 144 elementos con clip (61,61)-(359,259), la hija se queda en 20 vtx / 30 idx con el clip en 338)
 - **UVs de texto con el atlas fijado por fixture** — golden text_draw con UVs + fixture text_draw.glyphs.txt
 - **Medida de texto (CalcTextSize) con tabla de avances fijada** — goldens font_metrics e item_heights (GetTextLineHeight/GetFrameHeight y sus variantes con espaciado); ademas golden font_metrics
 - **Oráculo de constantes y layouts desde el C++** — rust/tools/oracle
