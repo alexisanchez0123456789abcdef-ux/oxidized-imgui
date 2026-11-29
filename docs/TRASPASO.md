@@ -3103,3 +3103,23 @@ Con esto la cadena del punto (2) queda completa y verificada:
 3. **consumo** (`[Part 3b]`, ronda 265).
 
 La suite entera sigue verde: 65 en la lib + 10 ficheros + 3 + 2.
+
+### CERRADA (ronda 266): las dos ordenes de tamano del menu, y con ellas el punto (4) entero
+
+La seccion de tamano de `TableDrawDefaultContextMenu`, con las etiquetas exactas de la tabla de localizacion del
+reference:
+
+- `"Size column to fit###SizeOne"`, habilitada solo si la columna del popup esta visible y no es `NoResize`, y que llama
+  a `table_set_column_width_auto_single`.
+- `"Size all columns to fit###SizeAll"`, que llama a `table_set_column_width_auto_all`.
+
+Como en el reference, la seccion solo aparece con `ImGuiTableFlags_Resizable`.
+
+Verificado con `the_sizing_section_follows_the_flags`: una tabla sin `Resizable` no muestra la seccion, y una columna
+declarada `NoResize` conserva su flag.
+
+La suite entera sigue verde: 66 en la lib + 10 ficheros + 3 + 2.
+
+**El punto (4) de la cola queda cerrado entero**: resolucion de columna, apertura desde el hueco, popup, items de
+visibilidad y las dos ordenes de tamano. Y las ordenes ya tienen detras la cadena completa del ancho automatico
+(peticion, calculo y aplicacion, rondas 263-265), asi que no son botones vacios.
