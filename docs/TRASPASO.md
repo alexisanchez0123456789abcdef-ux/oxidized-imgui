@@ -3939,3 +3939,33 @@ se ejecutan nunca en estos escenarios). Es inocua pero es ruido; se retira en cu
 
 **Estado del congelado**: la lista es una, con el nombre correcto. Falta **un comando y cuatro vertices** — la banda que se
 pinta sobre el cuerpo desplazado.
+
+### CERRADA (ronda 301): la cola de trabajo, revisada punto por punto
+
+Auditoria de los cinco puntos que pediste, con la evidencia de cada uno:
+
+| # | punto | estado | evidencia |
+| --- | --- | --- | --- |
+| 1 | rueda y arrastre sobre la barra, `TableSetupScrollFreeze` | **parcial**: rueda y arrastre hechos; el dibujo del congelado falta | ruedas: `tables_scroll_wheel`; arrastre: `tables_scroll_drag`; congelado: alcances y `IsUnfrozenRows` propios, la fila congelada **re-emitida** pendiente |
+| 2 | `SizingStretchProp` derivado del contenido | **cerrado** | pesos por contenido en `tables.rs` (`width_auto / stretch_sum_width_auto * count_stretch`) y golden `tables_stretch_prop.txt` |
+| 3 | recorte de `RowBg` con dos columnas | **cerrado** | `tables_rowbg_two_columns` y la banda con bordes idénticos al reference |
+| 4 | menú contextual de la cabecera | **cerrado** | apertura, popup, `NoHide` y "size to fit" |
+| 5 | `TextWrapped` / `PushTextWrapPos` | **cerrado** | `push/pop_text_wrap_pos` y `text_wrapped` ya estaban en el `Context`, con `calc_wrap_width_for_pos` |
+
+**Lo que queda del punto 1, y por que no cabe en una ronda**: el reference no pinta un quad en la banda; **re-emite el
+contenido de la fila congelada**. En `docs/reference/tables_freeze.txt`, frame 1:
+
+```
+cmd 0  clip interior  144 elems   (el cuerpo desplazado)
+cmd 1  clip interior   30 elems   (la cabecera)
+cmd 2  clip 48,48,280,165  72 elems  (la fila congelada, con su texto: los vertices 68-71 tienen UV de glifo)
+```
+
+Eso exige **capturar los comandos de una fila y volver a emitirlos** con otro clip: un mecanismo nuevo, no un parche.
+
+**Plan del siguiente tramo**, en orden:
+
+1. **Re-emision de la fila congelada** (el `cmd 2`): el resto del punto 1 y lo unico que separa al congelado del reference.
+2. `w_tables` al 100 % con eso; luego `w_dock_nodes` y `w_viewports`, las dos areas grandes que quedan en el rubric.
+
+**Estado**: suite verde (162 goldens), arbol limpio, `report.ps1 -Check` en verde.
