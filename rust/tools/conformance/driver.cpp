@@ -2026,6 +2026,70 @@ static void DumpTablesScrollBar()
         }
     }
 }
+// tables_scroll_wheel: the wheel over a scrolling table moves its inner window, so the rows and the
+// bar's grab move in the same frame the wheel arrives. The last frame puts the mouse away from the
+// table and checks that the wheel no longer reaches it.
+static void DumpTablesScrollWheel()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tables_scroll_wheel\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[1] = { 'A' };
+    baked->FindGlyph((ImWchar)bake_order[0]);
+    WriteGlyphFixture(font, bake_order, 1);
+
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    static const float xs[6] = { 200.0f, 200.0f, 200.0f, 200.0f, 200.0f, 700.0f };
+    static const float ys[6] = { 100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 500.0f };
+    static const float wheels[6] = { 0.0f, -1.0f, 0.0f, -1.0f, 1.0f, -1.0f };
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    for (int frame = 0; frame < 6; frame++)
+    {
+        io.MousePos = ImVec2(xs[frame], ys[frame]);
+        if (wheels[frame] != 0.0f)
+            io.AddMouseWheelEvent(0.0f, wheels[frame]);
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("S", NULL, flags);
+        const bool began =
+            ImGui::BeginTable("WHEEL", 1, ImGuiTableFlags_ScrollY, ImVec2(0.0f, 80.0f), 0.0f);
+        printf("frame %d table begin %d\n", frame, (int)began);
+        printf("frame %d scroll %08x\n", frame, Bits(ImGui::GetCurrentTable()->InnerWindow->Scroll.y));
+        for (int row = 0; row < 9; row++)
+        {
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::Text("A");
+        }
+        ImGui::EndTable();
+        ImGui::End();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -8485,6 +8549,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "tables_scroll_bar") == 0)
     {
         DumpTablesScrollBar();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "tables_scroll_wheel") == 0)
+    {
+        DumpTablesScrollWheel();
         ImGui::DestroyContext();
         return 0;
     }
