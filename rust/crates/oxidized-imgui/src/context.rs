@@ -2376,6 +2376,15 @@ impl Context {
             x: inner_rect.1.x - inner_rect.0.x,
             y: inner_rect.1.y - inner_rect.0.y,
         };
+        // `render_decorations_in_parent`: the inner window's scrollbar is a decoration of the child and
+        // the reference lends it to the host's list only while the host already has vertices. With an
+        // empty host it stays with the child, which is why a table over an unpainted host has one list.
+        let host_is_empty = self.draw_list.is_empty();
+        if host_is_empty {
+            let child_list = self.new_window_draw_list();
+            let host_list = core::mem::replace(&mut self.draw_list, child_list);
+            self.parent_list = Some(host_list);
+        }
         if scrollbar_y {
             // The reference draws a child's scrollbar in the decoration pass, while the host still
             // owns the draw list: that is why the table's bar lands in the host's list carrying the
@@ -2401,9 +2410,13 @@ impl Context {
             }
             self.pop_id();
         }
-        let child_list = self.new_window_draw_list();
-        let host_list = core::mem::replace(&mut self.draw_list, child_list);
-        self.parent_list = Some(host_list);
+        // The child takes over the current list; the host's list waits until `end_table_child`. When the
+        // host was empty the swap already happened before the decorations, so they went with the child.
+        if !host_is_empty {
+            let child_list = self.new_window_draw_list();
+            let host_list = core::mem::replace(&mut self.draw_list, child_list);
+            self.parent_list = Some(host_list);
+        }
         self.windows.push(Window {
             name: child_name,
             pos,
