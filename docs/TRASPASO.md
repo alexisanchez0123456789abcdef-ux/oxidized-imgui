@@ -5575,3 +5575,25 @@ Cuarta familia intentada. Lo que si cuadra y lo que no, medido contra el referen
 **La cuenta de las familias nuevas**, que ya es un dato: `plot_lines` completo (3 rondas), `value_*` completo (1 ronda), y **tres intentos revertidos** (`plot_histogram`, `plot_histogram` otra vez, `Image`). El patron es constante: la geometria simple entra, y lo que necesita **estructura de comandos o AA fino** cuesta mas de una ronda.
 
 `report.ps1 -Check` en verde; 192 tests.
+
+### DECISIONES (ronda 367): `tab_bar` fuera de alcance, y el histograma necesita otro metodo
+
+**`tab_bar` queda descartado por tamano**: `TabBarLayout` (10112) y `TabItemEx` (10798) suman **686 lineas** en el reference, mas
+`BeginTabBarEx` y `EndTabBar`; es una familia de **4 a 6 rondas** con riesgo de tocar la logica de ventanas e hijos, y con unas 70
+rondas por delante el coste no se justifica frente a consolidar.
+
+**El histograma se estaba midiendo mal**. Las dos rondas anteriores compararon **recuentos** —`idx_count`, `vtx_count`, "una
+barra mas"— y de ahi salieron dos hipotesis que no explican los numeros:
+
+- reference: 32 vertices, cmd 1 = 66 indices;
+- port: 40 vertices, cmd 1 = 96 indices.
+
+Con el marco costando **6 indices** (un quad, como en `plot_lines`, donde el volcado cuadra), 66 − 6 = 60 = **10 barras** de 6
+indices, no 3. Es decir: **el reference dibuja 10 columnas con 3 valores**, lo que solo puede salir de `res_w` o de `item_count`
+— y eso no se ve en los recuentos, se ve **vertice a vertice**.
+
+**El metodo que hay que usar** es el que encontro la causa en `plot_lines` y en el `tables_freeze`: **comparar los vertices uno
+a uno** y mirar donde empieza la primera barra, en vez de contar. Eso es lo primero de la proxima ronda sobre histograma.
+
+**Conclusion de metodo, y es la de estas cinco rondas**: cuando dos hipotesis basadas en recuentos no explican los numeros, el
+problema es **como se esta mirando**, no las hipotesis.
