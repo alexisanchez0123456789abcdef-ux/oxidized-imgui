@@ -1,0 +1,8 @@
+empty size 0
+missing int -1 float -2.5 ptr 0
+size 4 get100 42 get50 8 get75 1.5 ptr10 1
+order 10 50 75 100
+sorted 10 50 75 100
+allint 9 9 9
+boolref 0 1
+cleared size 0 get100 -1
