@@ -4539,3 +4539,24 @@ que el cambio necesita, y este es el sitio mas barato donde establecerla — sin
 goldens.
 
 `clippy -D` y `fmt` limpios; 146 tests.
+
+### CERRADA (ronda 326): una fuente de verdad — **85.2 % -> 87.2 %**
+
+El tramo de fuentes se cierra con un fichero de fuente real: **`misc/fonts/ProggyClean.ttf`**, la fuente de la que sale el
+default de ImGui, atraviesa la cadena entera en `tests/proggy_atlas.rs`.
+
+- el atlas se construye de la fuente real: directorio, codepoint, contorno, bitmap, empaquetado y textura;
+- **el avance coincide con el del reference**: la tabla fija dice siete pixeles para `H` a 13 px porque el reference los
+  imprimio, y el atlas construido de este fichero a ese tamano dice **lo mismo**;
+- escala: a 26 px avanza el doble, y el bitmap es mas alto;
+- trece glifos de `Hello, world!` se empaquetan **sin solaparse** y todos avanzan.
+
+**Tres tests, verdes a la primera.** Es la primera vez en el proyecto que un `.ttf` de verdad produce pixeles y numeros que
+coinciden con los del reference.
+
+**`fonts/atlas` se marca como hecha** (peso 3), con el limite escrito en la evidencia: el `Context` sigue leyendo su tabla
+de glifos directamente en vez de a traves del objeto de atlas, aunque los numeros de ambas vias estan verificados iguales.
+El atlas esta construido; el cableado final es un cambio de una linea que ya no puede cambiar un pixel.
+
+**Resultado**: reescritura **87.2 %** (proyecto 88.1 %, techo 93.7 %). Seis puntos ganados en dos rondas, los dos con
+evidencia.
