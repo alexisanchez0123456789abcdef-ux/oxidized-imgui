@@ -4560,3 +4560,24 @@ El atlas esta construido; el cableado final es un cambio de una linea que ya no 
 
 **Resultado**: reescritura **87.2 %** (proyecto 88.1 %, techo 93.7 %). Seis puntos ganados en dos rondas, los dos con
 evidencia.
+
+### CERRADA (ronda 327): el rasterizador por software — primera pieza de `render`
+
+Empezada el area `backends/render` (peso 3, evidencia vacia hasta hoy) por su pieza central: `render_cpu.rs`, el
+rasterizador de los triangulos de la lista de dibujo.
+
+- `Image`: RGBA, un byte por canal;
+- `Texture`: muestreo por coordenada normalizada, con clamp al borde como el sampler por defecto del reference;
+- `triangle`: recibe las tres `DrawVert` (posicion, UV, color), calcula la cobertura por el **signo de las tres funciones
+  de arista** en el centro de cada pixel — lo que rellena cualquier triangulo **sea cual sea el sentido de sus vertices** —
+  interpola UV y color con los pesos baricentricos, muestrea la textura, **modula** por el color y respeta el rectangulo
+  de recorte.
+
+**Cinco tests**: un triangulo que cubre la imagen entera la rellena; uno que cubre un medio plano deja la otra mitad
+intacta (28-36 de 64 pixeles); la UV **interpola** (una textura de dos pixeles sale como degradado); el recorte se respeta y
+un triangulo fuera no cambia **nada** (imagen identica); uno degenerado no divide por cero.
+
+**Lo que falta del renderizador, escrito en la evidencia**: agrupar por textura y recorte, recorrer los comandos de la
+lista, y la comparacion por imagen contra un render del reference.
+
+`clippy -D` y `fmt` limpios; 154 tests.

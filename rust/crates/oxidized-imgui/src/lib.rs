@@ -46,6 +46,7 @@ pub mod raster_scanline;
 pub mod rasterize;
 pub mod rect_ops;
 pub mod rect_pack;
+pub mod render_cpu;
 pub mod render_data;
 pub mod storage;
 pub mod style;
