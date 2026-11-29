@@ -25,6 +25,7 @@ pub mod context;
 pub mod draw_list;
 pub mod font;
 pub mod glyph_range_tables;
+pub mod glyph_range_tables_big;
 pub mod glyph_ranges;
 pub mod id;
 pub mod input_text;

@@ -261,6 +261,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 229): las tablas grandes de rangos (japones y chino)
+
+Tercer eslabon de `atlas` cerrado sin rasterizador: `Japanese`, `ChineseFull` y `ChineseSimplifiedCommon`.
+
+- `rust/crates/oxidized-imgui/src/glyph_range_tables_big.rs`: **generado** desde el volcado del reference
+  (`rust/tools/ranges/glyph_range_tables_big.txt`, 3 lineas con 3004, 7 y 2506 pares) con un script que emite las
+  constantes, en vez de copiar miles de codepoints a mano.
+- `rust/tools/ranges/{big_probe.cpp,build_big.bat}`: la sonda que produce ese volcado.
+- `rust/crates/oxidized-imgui/tests/glyph_range_tables_big.rs`: compara las tablas con el volcado.
+
+**Hallazgo importante**: la lista del japones **no es canonica**. El reference deja los codepoints sueltos como par
+propio (`19968 19968`, `19969 19969`) en vez de colapsar los adyacentes, asi que **reconstruirla con
+`GlyphRangesBuilder::BuildRanges` la cambia** (mi primer intento lo hacia y fundia `19968 19969` en un rango, ademas
+de perder `0xFF00..0xFFEF`). Por eso estas tres listas se consumen **como datos**, no se reconstruyen, y el test
+comprueba la generacion contra el volcado.
+
 ### CERRADA (ronda 228): las tablas de rangos del atlas
 
 Segundo eslabon cerrado de `atlas`, tambien sin rasterizador: las listas que `ImFontAtlas::GetGlyphRanges*`
