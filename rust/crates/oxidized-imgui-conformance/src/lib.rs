@@ -11253,7 +11253,7 @@ pub fn tables_freeze_dump() -> String {
             "S",
             Some(Vec2 { x: 40.0, y: 40.0 }),
             Some(Vec2 { x: 400.0, y: 300.0 }),
-            false,
+            true,
         );
         let began = ctx.begin_table(
             "T",

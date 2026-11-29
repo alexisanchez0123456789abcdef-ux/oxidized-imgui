@@ -5064,3 +5064,30 @@ de la cola queda cerrada.
 para poder regenerarlo.
 
 `report.ps1 -Check` en verde; 179 tests.
+
+### CERRADA (ronda 347): la lista perdida, arreglada — el `tables_freeze` ya tiene la MISMA estructura que el reference
+
+Aplicada la linea que faltaba: el escenario del port pide la ventana **con fondo** (`begin_window_ex(..., true)`), como el C++.
+
+**Resultado medido**: el port pasa de **1 lista por frame a 2**, exactamente las mismas que el reference —
+
+```
+port:    frame 0 lists 2 / list 0 S / list 1 S/T_93EBA502
+reference: frame 0 lists 2 / list 0 S / list 1 S/T_93EBA502
+```
+
+— y el volcado baja de 1186 lineas de diferencia a **1042**, ahora concentradas en **una sola cosa**: el **fondo de la ventana**.
+
+| | reference | port |
+| --- | --- | --- |
+| elementos del fondo | **30** | **24** |
+| clip del fondo | `00000000 … 44a00000 44340000` = **(0,0,1280,720)** | `42240000 …` = el clip de la ventana |
+
+Es decir: al port le falta **un quad** en el fondo (6 elementos) y lo dibuja **con el clip de la ventana** en vez de con el
+fullscreen, que es lo que `set_current_clip(fullscreen)` deberia darle.
+
+**Nada de esto rompe la suite**: el cambio esta solo en el arnes del escenario, y `fmt`, `clippy -D` y los 179 tests estan en
+verde.
+
+**Lo que queda**, ya sin ambiguedad: el fondo de la ventana con su clip fullscreen y su quad de mas. Eso es lo que separa al
+freeze de tener golden.
