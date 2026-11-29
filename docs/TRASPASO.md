@@ -5388,3 +5388,24 @@ salida dibujada (marco, rejilla y polilinea) y seria la siguiente.
 
 **Lo que NO se hace esta ronda**: empezar `plot_lines` a medias. Son decenas de lineas con aritmetica fina (rejilla, recorte de
 la polilinea, redondeo del marco) y no cabe entera con el presupuesto que queda.
+
+### MEDIDO Y REVERTIDO (ronda 359): `plot_lines` necesita antes sus **dos colores de estilo**, y el intento se revierte
+
+Primer paso hacia `plot_lines` — la familia mas pequena que falta con salida dibujada — y lo que he aprendido en el intento:
+
+1. **`PlotEx` esta leido entero**: marco (`RenderFrame` con `FrameBg`), polilinea de `res_w = min(frame_size.x, count) - 1`
+   segmentos con `t = n/res_w`, `v1_idx = (int)(t0*item_count + 0.5)`, `tp = (t, 1 - saturate((v - min) * inv_scale))` y
+   `AddLine` entre puntos; el texto de overlay y la etiqueta van despues. Con `scale_min/max` **explicitos** no hace falta el
+   autoescalado.
+2. **Faltan dos colores**: el port no tiene `ImGuiCol_PlotLines` ni `PlotLinesHovered`. Sus valores por defecto estan en
+   `imgui_draw.cpp`: `(0.61, 0.61, 0.61, 1.00)` y `(1.00, 0.43, 0.35, 1.00)`, es decir **`0xFF9C9C9C`** y **`0xFFFF6E59`**
+   redondeando a byte como el resto de la tabla.
+3. **El indice es interno, no del reference**: el port lleva su propia numeracion compacta (`PlotHistogram => 31`), asi que los
+   dos nuevos van **al final** (`32`, `33`) **y sus entradas en el array tambien**, porque el array es posicional. Mi primer
+   intento los inserto antes de `PlotHistogram` y **rompio `progress_bar`**, que pinta con `PlotHistogram`: el golden lo cazo al
+   instante.
+4. **Segundo intento, tambien revertido**: al mover las entradas al final la edicion dejo el array mal formado y no quedaba
+   presupuesto para arreglarlo y verificarlo. `git checkout` del fichero: **nada llega a master**.
+
+**El siguiente intento ya sabe las tres cosas**: valores exactos, indices `32`/`33` al final, y que el array es posicional —
+ademas de que `progress_bar` es la prueba de que un indice mal puesto se detecta con el golden.
