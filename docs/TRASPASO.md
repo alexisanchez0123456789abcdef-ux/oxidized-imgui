@@ -261,6 +261,19 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### VERIFICADO (ronda 183): el arrastre de la barra de la tabla
+
+Golden `tables_scroll_drag` (13 frames: cuatro de reposo, hover sobre el agarre, pulsacion, dos arrastres,
+suelte, y un clic en la pista), **0 lineas de diferencia y ningun cambio de codigo**: el arrastre ya
+funcionaba desde la ronda 181 (que aplica el `seeked` que devuelve `draw_scrollbar`) y lo que faltaba era la
+prueba. Medicion: pulsar el agarre **no mueve** nada (es un arrastre, no una busqueda), arrastrar de y 88 a
+110 deja el scroll en **43**, a 130 lo lleva al **tope de 73**, y el clic en la pista (y 140) busca en
+absoluto, que ya estaba en el tope.
+
+Es una unidad de **cobertura**: no mueve el porcentaje, pero convierte en demostrado un comportamiento que
+hasta ahora solo estaba implementado. La barra ocupa x 338..352 y, con el contenido arriba, el agarre cubre
+y 70..109.
+
 ### CERRADA (ronda 182): la rueda mueve el scroll de la tabla
 
 Golden `tables_scroll_wheel` (la misma tabla de 9 filas en 80 px, 6 frames: el raton entra en la tabla, una

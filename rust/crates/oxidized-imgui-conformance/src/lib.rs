@@ -71,6 +71,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_scroll_child",
     "tables_scroll_bar",
     "tables_scroll_wheel",
+    "tables_scroll_drag",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -3579,6 +3580,86 @@ pub fn tables_scroll_wheel_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("tables_scroll_wheel", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `tables_scroll_drag` scenario: pressing the table's scrollbar grab and dragging it moves the
+/// inner window, and a click below the grab seeks straight to that point. The bar spans x 338..352
+/// and, with the content at the top, the grab covers y 70..109.
+pub fn tables_scroll_drag_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags, table_flags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_scroll_drag.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("tables scroll drag fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario tables_scroll_drag\n");
+
+    let frames = [
+        (0.0f32, 0.0f32, false),
+        (0.0, 0.0, false),
+        (0.0, 0.0, false),
+        (0.0, 0.0, false),
+        (345.0, 88.0, false),
+        (345.0, 88.0, true),
+        (345.0, 110.0, true),
+        (345.0, 130.0, true),
+        (345.0, 130.0, false),
+        (0.0, 0.0, false),
+        (345.0, 140.0, true),
+        (345.0, 140.0, false),
+        (0.0, 0.0, false),
+    ];
+    for (mx, my, down) in frames {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: mx, y: my });
+        ctx.io_mut().mouse_down[0] = down;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_table("DRAG", 1, table_flags::SCROLL_Y, Vec2 { x: 0.0, y: 80.0 });
+        ctx.table_next_row();
+        ctx.table_next_column();
+        ctx.text("A");
+        out.push_str(&format!(
+            "frame scroll {:08x}\n",
+            ctx.window().scroll.y.to_bits()
+        ));
+        for _row in 0..8 {
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.text("A");
+        }
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("tables_scroll_drag", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -9771,6 +9852,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_scroll_child" => Some(tables_scroll_child_dump()),
         "tables_scroll_bar" => Some(tables_scroll_bar_dump()),
         "tables_scroll_wheel" => Some(tables_scroll_wheel_dump()),
+        "tables_scroll_drag" => Some(tables_scroll_drag_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),
