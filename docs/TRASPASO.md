@@ -261,6 +261,18 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 240): `ImGuiStorage`
+
+El mapa ordenado clave/valor que los widgets usan para su estado por item, en
+`rust/crates/oxidized-imgui/src/storage.rs`. Los pares se mantienen **ordenados por clave** (busqueda binaria via
+`partition_point`), la insercion va en su sitio y los tres tipos de valor comparten **un solo hueco**, como la union
+del reference: por eso escribir un `float` y leer un `int` de la misma clave da lo que haya en el hueco del `int`, y
+`SetAllInt` sobrescribe solo ese hueco.
+
+Verificado con ocho comprobaciones (mapa vacio y sus valores por defecto, insercion fuera de orden, reasignacion de
+una clave existente, puntero, orden de las claves, `BuildSortByKey`, `SetAllInt` y `GetBoolRef`) contra el volcado
+del reference en `tests/storage.txt`.
+
 ### CERRADA (ronda 239): la algebra de rangos de `ImGuiListClipper`
 
 Primer trozo del recortador de filas, en `rust/crates/oxidized-imgui/src/list_clipper.rs`: `ClipperRange` con
