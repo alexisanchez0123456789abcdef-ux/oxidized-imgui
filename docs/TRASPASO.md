@@ -5283,3 +5283,24 @@ verde (**188 tests**).
 **Lo que este eslabon NO es todavia**: el port sigue leyendo `io.mouse_pos` y compania directamente, asi que la cola **no
 esta cableada** a `Context::begin_frame`. Ese cableado y su escenario comparable contra el reference son los dos pasos que
 faltan para poder acreditar `platform`.
+
+### CERRADA (ronda 355): `platform`, eslabon 2 — la cola **cableada** a la trama
+
+`Io` gana el campo `input_events` (la cola de la ronda anterior) y un metodo `apply_input_events()` que
+`Context::begin_frame` llama **antes que nada**, que es donde el reference drena `InputEventsQueue` en `NewFrame`.
+
+**Que escribe la cola**: el puntero (`mouse_pos`), los botones (`mouse_down`), la rueda (`mouse_wheel` y `mouse_wheel_h`,
+que se **acumulan**) y el **texto** (`input_queue_characters`, con el mismo recorte a U+FFFD que `add_input_character`).
+
+**Que NO escribe, y por que**: las **teclas**. El port las lleva por `io.add_key_event`, que ya tiene su propia cola con la
+misma regla de deduplicacion, y traduce a `Key` tipada; drenar codigos crudos por encima duplicaria el estado. Queda escrito en
+el doc del metodo.
+
+**Tres tests nuevos** sobre el cableado: una posicion y un boton encolados acaban en el estado, una cola vacia **no toca** el
+estado (por eso los 164 escenarios siguen intactos), y el texto encolado llega a `input_queue_characters`.
+
+**Total: 191 tests**, `fmt` y `clippy -D` limpios. Los 164 goldens no se mueven, que era el riesgo de tocar `begin_frame`.
+
+**Lo que falta para acreditar `platform`**: el escenario comparable. El driver C++ tendria que usar `io.AddMousePosEvent(...)`
+en vez de escribir `io.MousePos` directo y volcar el estado resultante; entonces el mismo escenario en el port seria un oraculo
+de verdad. Sin eso, `platform` sigue **abierta**.
