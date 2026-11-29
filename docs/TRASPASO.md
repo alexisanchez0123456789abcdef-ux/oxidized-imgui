@@ -4581,3 +4581,25 @@ un triangulo fuera no cambia **nada** (imagen identica); uno degenerado no divid
 lista, y la comparacion por imagen contra un render del reference.
 
 `clippy -D` y `fmt` limpios; 154 tests.
+
+### CERRADA (ronda 328): el recorrido de la lista — segunda pieza de `render`
+
+`render_walk.rs`: la otra mitad del renderizador. La primera sabe rellenar un triangulo; esta recorre **lo que la lista
+grabo** — un comando por llamada de dibujo, un tiron de los buffers compartidos — y entrega cada triangulo al rasterizador
+bajo el recorte de **su** comando.
+
+- el **orden** importa y el **recorte** importa; lo demas (agrupar por textura, el estado de GPU que un backend real
+  configuraria) no, porque el port dibuja todos los triangulos de la lista en el orden de la lista;
+- los comandos con **callback de usuario se saltan y se cuentan**: el reference ahi llama a la aplicacion, y el port no
+  tiene aplicacion a la que llamar. Contarlos es lo que evita que se pierdan en silencio;
+- los indices fuera de rango se saltan en vez de entrar en panico.
+
+**Cuatro tests**: una lista con un rectangulo relleno dibuja sus dos triangulos y deja vacio el resto; el **recorte del
+comando** confina sus triangulos (un pixel dentro del rectangulo pero fuera del clip queda vacio); un comando con callback
+**no dibuja nada** y se cuenta; y dos comandos se dibujan **uno sobre otro**, cada uno con su recorte.
+
+Un tropiezo, de metodo: el primer intento **añadio** el codigo al final del modulo anterior y duplico tipos e imports.
+Restaurado el fichero y puesto el recorrido en su propio modulo — que ademas es la separacion correcta: rasterizar un
+triangulo y recorrer una lista son dos cosas.
+
+`clippy -D` y `fmt` limpios; 158 tests.
