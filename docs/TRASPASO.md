@@ -261,6 +261,26 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 232): el sobremuestreo del horneado, como formula
+
+Sexto eslabon de `atlas` sin rasterizador: `ImFontAtlasBuildGetOversampleFactors` y el tamano en bytes de cada
+formato de textura, en `font_defaults.rs`.
+
+```cpp
+    const float raster_size = baked->Size * baked->RasterizerDensity * src->RasterizerDensity;
+    *out_oversample_h = (src->OversampleH != 0) ? src->OversampleH : (raster_size > 36.0f || src->PixelSnapH) ? 1 : 2;
+    *out_oversample_v = (src->OversampleV != 0) ? src->OversampleV : 1;
+```
+
+Portado como `oversample_factors(...)` con **tres tests** que cubren los casos documentados: tamano pequeno da
+`(2, 1)`, 36 sigue en `(2, 1)`, 37 ya da `(1, 1)`, `PixelSnapH` fuerza `(1, 1)`, un valor explicito siempre gana, y
+las dos densidades multiplican el tamano de rasterizado. **50 tests**.
+
+Intento previo descartado, y el motivo queda escrito: se probo a volcar los factores con una sonda que llamaba a
+`font->GetFontBaked(size)` y leia `baked->OversampleH/V`, pero **`ImFontBaked` ya no los guarda en 1.93** (sus
+campos son `Size`, `RasterizerDensity`, `Ascent`, `Descent` y `MetricsTotalSurface`); viven en locales del builder.
+Por eso esta unidad va con formula citada y tests de los casos, no con golden.
+
 ### CERRADA (ronda 231): los valores por defecto del atlas y de las fuentes
 
 Quinto eslabon de `atlas` sin rasterizador: lo que `ImFontAtlas::ImFontAtlas` e `ImFontConfig::ImFontConfig`
