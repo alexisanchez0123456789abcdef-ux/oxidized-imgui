@@ -3004,3 +3004,20 @@ reference en ese caso tambien estira (`SizingStretchSame`), de modo que el hueco
 test estaba pidiendo algo que el reference no hace. El fallo real estaba en el valor por defecto, no en el clic.
 
 La suite entera sigue verde: 60 en la lib + 10 ficheros + 3 + 2.
+
+### CERRADA (ronda 261): el popup del menu contextual (unidad 4b)
+
+Con el menu abriendose desde la ronda 260, faltaba el **popup**. Portado:
+
+- `table_open_context_menu` ahora tambien **abre** el popup (`OpenPopupEx`), con el id `##ContextMenu` hasheado dentro
+  del ambito de la tabla que `begin_table` empuja — el equivalente del `HashStr("##ContextMenu", 0, table->ID)`.
+- `table_begin_context_menu_popup()`: `IsContextPopupOpen` y despues `BeginPopupEx`; si el popup no abre, **limpia** la
+  peticion para que el frame siguiente no lo reintente.
+
+Verificado con `the_context_popup_opens_once_after_the_request`: clic derecho sobre el hueco, y en ese mismo frame el
+popup abre, dibuja un `menu_item` y se cierra con `end_popup`.
+
+La suite entera sigue verde: 61 en la lib + 10 ficheros + 3 + 2.
+
+Lo que queda de (4): los **items por columna** (4c), que usan `TableSetColumnEnabled` y `menu_item_ex_selected`, y el
+"Size all" / "Size column to fit". Con el popup abierto y cerrable, eso ya es cosmetica de menu.

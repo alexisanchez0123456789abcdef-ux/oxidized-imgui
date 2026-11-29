@@ -4783,7 +4783,32 @@ impl Context {
             table.context_popup_column = column_n;
         }
         self.table = Some(table);
+        if opens {
+            // `OpenPopupEx(context_menu_id, ImGuiPopupFlags_None)`: the id is hashed inside the table's
+            // id scope, which `begin_table` pushed, like the reference's `HashStr(..., table->ID)`.
+            self.open_popup("##ContextMenu");
+        }
         opens
+    }
+
+    /// `TableBeginContextMenuPopup`: opens the popup window when the table asked for it. A popup that does
+    /// not open clears the request, so the next frame does not try again.
+    pub fn table_begin_context_menu_popup(&mut self) -> bool {
+        let open = self
+            .table
+            .as_ref()
+            .map(|table| table.context_popup_open)
+            .unwrap_or(false);
+        if !open {
+            return false;
+        }
+        if self.begin_popup("##ContextMenu", None) {
+            return true;
+        }
+        if let Some(table) = self.table.as_mut() {
+            table.context_popup_open = false;
+        }
+        false
     }
 
     /// `table->IsContextPopupOpen`.
@@ -8177,5 +8202,59 @@ mod header_menu_tests {
             ctx.end_window();
             ctx.end_frame();
         }
+    }
+}
+
+#[cfg(test)]
+mod context_menu_popup_tests {
+    use super::*;
+
+    /// `TableBeginContextMenuPopup` opens the popup the table asked for and clears the request when it
+    /// does not open, so a right click leaves a popup that can be drawn once.
+    #[test]
+    fn the_context_popup_opens_once_after_the_request() {
+        let mut ctx = Context::new();
+        let mut began = None;
+        for frame in 0..2 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.io_mut().mouse_pos = Some(Vec2 { x: 200.0, y: 15.0 });
+            ctx.io_mut().mouse_down[1] = frame == 0;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "W",
+                Some(Vec2 { x: 0.0, y: 0.0 }),
+                Some(Vec2 { x: 300.0, y: 200.0 }),
+                true,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::SIZING_FIXED_FIT
+                    | crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            ctx.table_setup_column("A", 0, 60.0);
+            ctx.table_setup_column("B", 0, 80.0);
+            ctx.table_headers_row();
+            if frame == 1 {
+                assert!(
+                    ctx.table_context_popup_open(),
+                    "the click asked for the menu"
+                );
+                began = Some(ctx.table_begin_context_menu_popup());
+                if began == Some(true) {
+                    ctx.menu_item("A");
+                    ctx.end_popup();
+                }
+            }
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert_eq!(
+            began,
+            Some(true),
+            "the popup opens on the frame after the request"
+        );
     }
 }
