@@ -4078,3 +4078,27 @@ cuerda) estan tal cual.
 
 Lo que falta de `fonts/raster` es el escaneo de pixeles (`stbtt__rasterize`: `RasterizeSortedEdges`, el buffer de
 cobertura por subpixel y la conversion a alpha).
+
+### CERRADA (ronda 306): las primitivas de cobertura del rasterizador
+
+Segunda pieza de `fonts/raster`: `raster_coverage.rs`, la aritmetica que decide **cuanto de un pixel cubre un borde**.
+Es donde un signo o un divisor convierten un glifo en ruido, asi que se porta funcion por funcion y se prueba caso a caso:
+
+- `ActiveEdge` (`stbtt__active_edge`);
+- `handle_clipped_edge`: recorta el segmento al tramo vertical del borde y clasifica el pixel — a la izquierda cubre
+  todo, a la derecha nada, y cruzandolo `1 - posicion x media`, la aproximacion del reference;
+- `sized_trapezoid_area`, `position_trapezoid_area`, `sized_triangle_area`.
+
+**Seis tests**:
+
+1. un borde vertical por el centro del pixel 2 cubre **la mitad** (`0.5`) y deja 0 los vecinos;
+2. un borde a la izquierda del pixel lo cubre **entero**, uno a la derecha **no lo toca**;
+3. un segmento que sobresale por arriba del tramo del borde aporta **solo la parte dentro** (`0.25`);
+4. un segmento fuera del tramo no aporta **nada**;
+5. la direccion **cambia el signo** (asi un contorno antihorario cancela al horario);
+6. las tres areas coinciden con su geometria.
+
+Lo que falta, y es el siguiente paso: `stbtt__fill_active_edges_new`, que **recorre** la scanline llamando a estas
+primitivas, y el ordenado de bordes que lo alimenta.
+
+`clippy -D warnings` y `fmt` limpios; 92 tests en la lib.
