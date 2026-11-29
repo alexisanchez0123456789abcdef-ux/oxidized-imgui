@@ -2820,3 +2820,26 @@ Unidades en las que se parte, en este orden:
 
 No se empezo (4a) en esta ronda a proposito: entre el escenario (cuatro sedes) y su testigo no cabia con el
 presupuesto restante, y dejarlo a medias habria roto la regla de "una unidad entera por ronda".
+
+### MEDIDO (ronda 253): el reference reutiliza la instancia de tabla entre frames
+
+Preparada la unidad (4a) — campos `IsContextPopupOpen`/`ContextPopupColumn`, `table_open_context_menu` con las dos
+rarezas de resolucion, y el escenario `tables_context_menu` — el volcado del reference dio un resultado que **cambia el
+plan**:
+
+```
+frame 0 requested -1 open 1 column 1     <- -1 resuelve a la columna actual (la ultima cabecera)
+frame 1 requested 2  open 1 column -1    <- ColumnsCount se convierte en -1
+frame 2 requested 1  open 1 column -1    <- SIN flags que permitan el menu... y sigue abierto
+```
+
+El frame 2 es la clave: con `ImGuiTableFlags_None` el reference **no** abre ni actualiza nada, pero imprime
+`open 1 column -1`, que es el estado que dejo el frame 1. O sea: **la instancia de `ImGuiTable` se reutiliza entre
+frames** (viene de un pool y no se destruye), asi que `IsContextPopupOpen` es **pegajoso** de un frame al siguiente.
+
+El port crea la tabla en cada `begin_table` (`Table::new`) y la suelta en `end_table`, asi que en el frame 2 imprimiria
+`open 0 column -1` y no coincidiria. Reproducirlo exige **persistir la instancia de tabla entre frames**, que es una
+unidad por si misma y mas grande que la que cabia.
+
+Se revirtio todo (campos, funcion, escenario y golden) y queda aqui la medicion: la unidad (4a) no es solo "resolver la
+columna", es "resolver la columna **sobre una instancia de tabla que sobrevive al frame**".
