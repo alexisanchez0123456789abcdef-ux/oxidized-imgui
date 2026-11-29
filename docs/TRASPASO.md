@@ -306,6 +306,38 @@ fecha. Lo que fija, leido del reference:
 Queda para otra unidad: la seccion de tablas del `.ini` (`[Table][0x...]` con `RefScale` y `ColumnWidth`) y la
 carga de ajustes.
 
+### MEDIDO Y APLAZADO (ronda 191): el menu contextual necesita dos reglas mas de las previstas
+
+Segundo intento de `tables_context_menu`, **tambien revertido**: con las piezas ya portadas (la marca de la
+ronda 187 y `TableSetColumnEnabled` de la 185) el port dibuja el menu, pero **1180 lineas de diferencia**
+frente al reference. La sonda explica por que.
+
+Sonda (`tables_context_menu_probe` en el driver, no commiteada): raton quieto en la cabecera de la columna 1,
+clic derecho que baja en el frame 2 y sube en el 3, y un `printf` por frame con `g.OpenPopupStack.Size`,
+`OpenFrameCount`, y el estado de la ventana `##Popup_*`:
+
+| frame | boton derecho | tras `TableHeadersRow` | popup en la pila | ventana del popup |
+| --- | --- | --- | --- | --- |
+| 2 | **baja** | 0 | 0 | no |
+| 3 | **sube** | **1** | 1 (`OpenFrameCount` 4) | **no** |
+| 4 | — | 1 | 1 | si, `hidden 1`, `autofit 1/1` |
+| 5 | — | 1 | 1 | si, `hidden 0`, `autofit 0/0` y **dibuja** |
+
+Dos reglas que no estaban escritas, y que hay que modelar para que el golden cuadre:
+
+1. **El menu se abre al SOLTAR el boton derecho**, no al pulsarlo (en el frame 2, con el boton abajo, la pila
+   sigue en 0).
+2. **`EndTable` no ve el popup que su propia cabecera acaba de abrir**: en el frame 3 ya esta en la pila al
+   volver de `TableHeadersRow`, pero al final del frame la ventana del popup **no existe**; se crea en el 4
+   (con un frame oculto de auto-ajuste) y dibuja en el 5. En el port, que aplica el modelo «el popup se mide en
+   el frame en que se abre y dibuja al siguiente», hay que empezar el popup **un frame despues de abrirlo**.
+
+Con esas dos reglas el port dibujaria en el frame correcto. Lo que sigue sin cuadrar es la **geometria** del
+menu: en el volcado el popup del port mide unos 44 px de ancho frente a los 74 del reference, y sus filas
+salen con el fondo de `Selectable` resaltado. Hay que comparar, fila a fila, `DeclColumns`/`OffsetMark` del
+popup antes de reintentar; el codigo esta descrito abajo y las dos piezas de las que depende ya estan en
+`master`.
+
 ### MEDIDO Y APLAZADO (ronda 188): el menu contextual de la cabecera aparece 3 frames tarde
 
 Intento de unidad `tables_context_menu` (ventana 300x200, tabla `Hideable` de tres columnas, 6 frames: raton
