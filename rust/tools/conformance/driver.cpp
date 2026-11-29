@@ -2090,6 +2090,83 @@ static void DumpTablesScrollWheel()
         }
     }
 }
+// One frame of tables_scroll_drag: the mouse at (mx, my) with the left button in `down`, a scrolling
+// table with nine rows in eighty pixels, and the inner window's scroll printed before the lists.
+static void FrameTablesScrollDrag(float mx, float my, bool down)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(mx, my);
+    io.MouseDown[0] = down;
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+    ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    ImGui::Begin("S", NULL, flags);
+    ImGui::BeginTable("DRAG", 1, ImGuiTableFlags_ScrollY, ImVec2(0.0f, 80.0f), 0.0f);
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::Text("A");
+    printf("frame scroll %08x\n", Bits(ImGui::GetCurrentTable()->InnerWindow->Scroll.y));
+    for (int row = 0; row < 8; row++)
+    {
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::Text("A");
+    }
+    ImGui::EndTable();
+    ImGui::End();
+    ImGui::Render();
+    ImDrawData* dd = ImGui::GetDrawData();
+    ImGuiContext& g = *GImGui;
+    printf("frame lists %d\n", dd->CmdListsCount);
+    for (int i = 0; i < dd->CmdListsCount; i++)
+    {
+        const ImDrawList* list = dd->CmdLists[i];
+        const char* name = "?";
+        for (int w = 0; w < g.Windows.Size; w++)
+            if (g.Windows[w]->DrawList == list)
+                name = g.Windows[w]->Name;
+        printf("list %d %s\n", i, name);
+        DumpDrawListBody(*list);
+    }
+    ImGui::EndFrame();
+}
+
+// tables_scroll_drag: pressing the table's scrollbar grab and dragging it moves the inner window.
+// The bar spans x 338..352 and, with the content at the top, the grab covers y 70..109.
+static void DumpTablesScrollDrag()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tables_scroll_drag\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[1] = { 'A' };
+    baked->FindGlyph((ImWchar)bake_order[0]);
+    WriteGlyphFixture(font, bake_order, 1);
+
+    for (int i = 0; i < 4; i++)
+        FrameTablesScrollDrag(0.0f, 0.0f, false);
+    FrameTablesScrollDrag(345.0f, 88.0f, false);  // hovered over the grab
+    FrameTablesScrollDrag(345.0f, 88.0f, true);   // held
+    FrameTablesScrollDrag(345.0f, 110.0f, true);  // dragged down
+    FrameTablesScrollDrag(345.0f, 130.0f, true);
+    FrameTablesScrollDrag(345.0f, 130.0f, false); // released
+    FrameTablesScrollDrag(0.0f, 0.0f, false);
+    // A click below the grab seeks straight to that point.
+    FrameTablesScrollDrag(345.0f, 140.0f, true);
+    FrameTablesScrollDrag(345.0f, 140.0f, false);
+    FrameTablesScrollDrag(0.0f, 0.0f, false);
+}
+
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -8556,6 +8633,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "tables_scroll_wheel") == 0)
     {
         DumpTablesScrollWheel();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "tables_scroll_drag") == 0)
+    {
+        DumpTablesScrollDrag();
         ImGui::DestroyContext();
         return 0;
     }
