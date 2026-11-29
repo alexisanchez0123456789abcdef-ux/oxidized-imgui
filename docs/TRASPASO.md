@@ -261,6 +261,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 200): la etiqueta del InputText inactivo
+
+Golden `input_text_label` (campo inactivo con valor `A` y etiqueta visible `T`), **0 lineas de diferencia**. La
+deuda de las rondas 198 y 199 queda saldada.
+
+- El marco, el valor y la etiqueta de un `InputText` se dibujan **siempre**, tambien sin estado: el valor sale
+  del buffer del llamador y la etiqueta a `frame_bb.Max.x + ItemInnerSpacing.x` (266 con este estilo), en la
+  linea de texto del marco (`y = frame_bb.Min.y + FramePadding.y`) y con el color de texto.
+- La leccion de la ronda 199: el recuento de vertices se me fue de las manos. Con el volcado delante,
+  frame 0 = 12 vertices en el reference (marco 4 + valor 4 + **etiqueta 4**) frente a 8 en el port, o sea que
+  faltaba **una** cosa, no dos; el desglose anterior («fondo, borde, relleno, valor, etiqueta») contaba quads
+  que en esta escena no existen porque la ventana va sin fondo ni borde. Regla: antes de repartir vertices por
+  concepto, mirar el volcado, no el dibujo mental.
+- Dibujar la etiqueta con `add_text_in(..., None, None)` (el clip de la lista) funciono; pasandole el clip de
+  la ventana como `base_clip` no salia, y no quedo averiguado por que. Anotado por si reaparece.
+
 ### MEDIDO Y APLAZADO (ronda 199): el InputText inactivo no dibuja ni el valor ni la etiqueta
 
 Sonda sobre un `InputText` con etiqueta visible `"T"`, buffer `"A"` y el raton fuera (frame 0, campo inactivo),
