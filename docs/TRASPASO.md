@@ -215,6 +215,52 @@ empuja va sobre la lista del hijo, mientras que el reference lo deja tambien en 
 - Trampa de la sonda: `begin_window_ex(.., false)` significa **sin fondo**; con `false` el port no emite la lista
   del host y la comparacion parece 1 contra 2 listas. Con `true` las dos listas aparecen y la diferencia real
   queda aislada en un solo comando.
+
+### CORRECCION (ronda 180): el comando que falta en el host es la BARRA, no un comando de tabla
+
+La sonda anterior dejo escrito que faltaba "el comando de la tabla en la lista del HOST, no una llamada a la
+barra". **Es falso.** Medido con una sonda nueva (`probe-tablescrolllists.cpp` en
+`rust/tools/conformance/out/`, no commiteada): ventana `S` de 300x200 en (60,60) **con fondo** (sin
+`NoBackground`), `BeginTable("T", 1, ScrollY, (0,80))` con 9 filas de "A", 3 frames, y en el tercero el volcado
+de **todas** las listas con, por comando, su clip, su `IdxOffset`/`VtxOffset` y sus vertices.
+
+| | frame 0 (sin barra) | frame 2 (con barra) |
+| --- | --- | --- |
+| `InnerWindow->ScrollbarY` | 0 | **1** |
+| `table->InnerClipRect` | (68,68)-(352,148) | **(68,68)-(338,148)** |
+| `ScrollbarSizes.x` | 0 | **14** |
+| lista `S` (host) | 12 vtx / 30 idx / 1 cmd | **48 vtx / 174 idx / 2 cmds** |
+| host `cmd 0` | clip del viewport (0,0)-(1280,720), 30 elems | igual |
+| host `cmd 1` | — | clip **(61,61)-(359,259)**, **144 elems** |
+| lista `S/T_93EBA502` (hija) | 20 vtx / 30 idx / 1 cmd | 20 vtx / 30 idx / 1 cmd |
+
+El `cmd 1` del host **es la barra vertical de la tabla**, no un comando de tabla: aparece solo cuando
+`ScrollbarY` pasa a 1, su geometria cae en x **338..350** (el borde derecho del area interior, 352-14) e y
+**68..110** para el agarre, y sus colores son los de la barra: fondo `ScrollbarBg` **0x87050505** y agarre
+`ScrollbarGrab` **0x4F4F4F** con el anillo de alfa 0 del relleno AA. Su clip es el **clip interior del host**
+(61,61)-(359,259), no el de la tabla (68,68)-(338,148). La lista de la hija no cambia de tamano: 20 vtx y 30
+idx (cinco filas visibles de "A"), solo cambia su clip.
+
+Lo que hay que hacer, con las tres piezas ya localizadas:
+
+1. `begin_table_child`: `scrollbar_y = scroll_max.y > 0` (el `scroll_max` que ya calcula con el contenido del
+   frame anterior) y encoger 14 px por la derecha (`style.scrollbar_size`) el rectangulo y el clip interiores,
+   que es lo que lleva `InnerClipRect` a (68,68)-(338,148). Hoy fija `scrollbar_y: false` y
+   `scrollbar_x: false`.
+2. Dibujar la barra en la lista del **host** (`parent_list`) con el **clip interior del host**, no en la hija:
+   franja x 338..352 (y 68..148) y relleno redondeado (`ScrollbarRounding` = 9).
+3. `draw_scrollbar` sirve de base, pero hay que revisar su padding: el traspaso anota que suma
+   `style.window_padding * 2` a `contents` y la ventana interior de la tabla tiene padding 0.
+
+Objetivo numerico del golden: host **48 vtx / 174 idx** con `cmd 1` de **144 elems** y clip (61,61)-(359,259);
+hija **20 vtx / 30 idx** con clip (68,68)-(338,148).
+
+Riesgo acotado: el unico punto que puede no cuadrar a la primera es el relleno AA redondeado, que es el mismo
+camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no sale, el problema esta ahi y no
+en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
+camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
+radio 6 de un marco de 15x19.
+
 ### CORRECCION (ronda 68-70): la ventana interior de la tabla SI existe
 
 La nota de abajo era **incorrecta** y se deja como registro del error: el port **si** crea la ventana
