@@ -21,6 +21,9 @@ fn build_frame() -> (Context, Image) {
     let ttf = std::fs::read(font_path).expect("the shipped font");
     let codepoints: Vec<u32> = (32u32..127).collect();
     let atlas = build_atlas(&ttf, &codepoints, 13.0, 512, 512, 1).expect("an atlas");
+    // The chain that matters is invisible in a draw list: the outlines have to reach the texture.
+    let covered = atlas.texture.pixels().iter().filter(|&&p| p > 0).count();
+    assert!(covered > 500, "the atlas has only {covered} covered pixels");
     let font = Font::from_atlas(&atlas, 10.0, -4.0);
 
     let mut ctx = Context::new();

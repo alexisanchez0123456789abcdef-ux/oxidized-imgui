@@ -6013,3 +6013,24 @@ este arbol tiene acentos azulados, no naranjas, y la alarma era una lectura mia 
 `ImU32` dice azul. No se toco codigo.
 
 `report.ps1 -Check` en verde; 195 tests; 172 goldens.
+
+### CERRADA (ronda 386): el **atlas** se mira, y el pipeline TrueType esta bien
+
+El atlas que construye el port **no se habia mirado nunca**. Ahora el ejemplo escribe **`target/hello-atlas.png`** y en el se lee
+la fila completa del ASCII imprimible:
+
+```
+!"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvw...
+```
+
+Es decir: **contornos del `.ttf` → aplanado → rasterizado → empaquetado → textura** funciona de punta a punta y produce glifos
+legibles.
+
+**Y un detalle que costo una vuelta**: el primer atlas escrito salia **blanco entero**. La causa es la misma que documenta el
+binario `render`: `from_atlas_coverage` da **blanco con la cobertura en el alfa**, y un PNG con alfa lo compone el visor sobre
+**blanco**, asi que desaparece. La solucion es **componerlo sobre el gris del fondo** antes de escribirlo, y queda en el ejemplo.
+
+**Test nuevo en el pipeline**: el atlas tiene que tener **mas de 500 pixeles con cobertura** — la parte de la cadena que un
+volcado de dibujo no puede ver.
+
+**195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
