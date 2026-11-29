@@ -2866,3 +2866,21 @@ frame 2 requested 1  open 1 column -1     <- flags sin permisos: el estado sigue
 
 **La suite entera sigue verde** (54 en la lib + 10 ficheros + 3 + 2): restaurar solo esos dos campos no altera ningun
 golden existente.
+
+### MEDIDO (ronda 255): `TableGetColumnWidth` no existe en 1.93, y la API con `-1` es el hueco
+
+Intento de unidad: portar `TableGetColumnWidth` con un escenario que imprime el ancho de cada columna. La sonda **no
+compila** porque en esta version el metodo **no existe** en `imgui.h`: lo que hay es `TableGetColumnCount`,
+`TableGetColumnIndex`, `TableGetColumnName`, `TableGetColumnFlags` y `TableGetHoveredColumn`. Revertido el getter y el
+escenario.
+
+Lo que si queda medido, y es el hueco real de API:
+
+- El reference declara `TableGetColumnName(int column_n = -1)` y `TableGetColumnFlags(int column_n = -1)`, y en ambos
+  **`-1` significa la columna actual**.
+- El port expone `table_get_column_name(&self, column: usize)` y `table_get_column_flags(&self, column: usize)`: con
+  `usize` **no se puede expresar `-1`**, asi que la llamada por defecto del reference no es representable.
+
+Unidad siguiente, ya acotada: cambiar ambas firmas a `i32` con `-1` = columna actual (y fuera de rango devolviendo
+`""` / `0`), arreglar los puntos de llamada que el compilador senale, y un escenario que imprima nombre y flags para
+`-1`, `0`, `1` y un indice fuera de rango, con el mismo patron que `tables_column_enabled`.
