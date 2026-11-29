@@ -261,6 +261,23 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 236): el analizador de formatos `printf`
+
+`ImParseFormat*` (`imgui_widgets.cpp`), la pieza que busca la conversion dentro de un formato decorado y la
+sanea para imprimir o para escanear, en `rust/crates/oxidized-imgui/src/text_format.rs`: `find_start`, `find_end`,
+`trim_decorations`, `sanitize_for_printing`, `sanitize_for_scanning`, `precision` y el `atoi` interno.
+
+Verificado con once formatos (con decoracion delante y detras, `%%` literal, `%+3.7f`, `%07I64d`, `%g`, `%.4e`,
+`%'d` y una cadena sin conversion) contra el volcado del reference en `tests/text_format.txt`.
+
+**Dos rarezas del reference que el port reproduce a proposito**:
+
+1. `SanitizeForPrinting` y `SanitizeForScanning` llaman a `FindEnd` sobre el **inicio de la cadena entera**, no
+   sobre el `%`: por eso `"hello %.2f world"` produce una cadena **vacia** en lugar de `"%.2f"`. Es el
+   comportamiento real, no un fallo del port.
+2. La sonda hay que **inicializar los buffers a cero** y imprimir el puntero **devuelto** (no el buffer): cuando
+   `TrimDecorations` no copia, el buffer queda intacto y con basura de la iteracion anterior.
+
 ### CERRADA (ronda 235): los ayudantes de cadenas UTF-8
 
 Hermano del decodificador de la ronda 234: `ImTextStrFromUtf8`, `ImTextStrToUtf8`, los tres contadores y
