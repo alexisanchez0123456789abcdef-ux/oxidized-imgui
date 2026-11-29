@@ -355,6 +355,9 @@ pub struct Context {
     session_date: u32,
     /// The table section of the `.ini`: one entry per table, in the order they were created.
     table_ini: Vec<(u32, TableIniSettings)>,
+    /// The context popup state of each table, by table id. The reference gets this for free because it
+    /// reuses the `ImGuiTable` instance across frames; the port restores it here.
+    table_popup_memory: Vec<(u32, bool, i32)>,
     /// `BeginGroup`/`EndGroup`: the layout state each open group saved.
     group_stack: Vec<GroupSnapshot>,
     /// `SetNextWindowScroll` for the window about to start.
@@ -522,6 +525,7 @@ impl Default for Context {
             memory: Vec::new(),
             session_date: 0,
             table_ini: Vec::new(),
+            table_popup_memory: Vec::new(),
             group_stack: Vec::new(),
             next_scroll: None,
             next_flags: None,
@@ -4224,6 +4228,17 @@ impl Context {
         self.table_indices = vec![Vec::new(); columns];
         self.table_bg_indices.clear();
         let mut table = crate::tables::Table::new(flags, columns, outer_rect);
+        table.id = self.get_id(id);
+        // The reference reuses its table instance across frames, so the context popup state survives. The
+        // port builds a fresh table each time and restores just that state from memory keyed by table id.
+        if let Some((_, open, column)) = self
+            .table_popup_memory
+            .iter()
+            .find(|(id, _, _)| *id == table.id)
+        {
+            table.context_popup_open = *open;
+            table.context_popup_column = *column;
+        }
         // `TableUpdateLayout` starts the rows at the inner window's cursor, which the scroll has
         // already moved, while the table's own rectangle stays on the window.
         if use_child {
@@ -4705,6 +4720,52 @@ impl Context {
         }
     }
 
+    /// `ImGui::TableOpenContextMenu`: resolves the column the context menu is for and records it. The two
+    /// quirks are the reference's: a `-1` column falls back to the current one, and the column count (what
+    /// `TableGetHoveredColumn` returns for the space past the last column) becomes `-1`.
+    ///
+    /// The state is sticky across frames, exactly like the reference's table instance: calling this with
+    /// flags that do not allow the menu leaves what the previous frame set.
+    pub fn table_open_context_menu(&mut self, column_n: i32) -> bool {
+        let Some(mut table) = self.table.take() else {
+            return false;
+        };
+        let mut column_n = column_n;
+        if column_n == -1 && table.current_column != -1 {
+            column_n = table.current_column;
+        }
+        if column_n == table.columns.len() as i32 {
+            column_n = -1;
+        }
+        let opens = table.flags
+            & (crate::tables::table_flags::RESIZABLE
+                | crate::tables::table_flags::REORDERABLE
+                | crate::tables::table_flags::HIDEABLE)
+            != 0;
+        if opens && (column_n >= -1 && column_n < table.columns.len() as i32) {
+            table.context_popup_open = true;
+            table.context_popup_column = column_n;
+        }
+        self.table = Some(table);
+        opens
+    }
+
+    /// `table->IsContextPopupOpen`.
+    pub fn table_context_popup_open(&self) -> bool {
+        self.table
+            .as_ref()
+            .map(|table| table.context_popup_open)
+            .unwrap_or(false)
+    }
+
+    /// `table->ContextPopupColumn`.
+    pub fn table_context_popup_column(&self) -> i32 {
+        self.table
+            .as_ref()
+            .map(|table| table.context_popup_column)
+            .unwrap_or(-1)
+    }
+
     /// `ImGui::TableGetHoveredColumn`: the column under the mouse, `-1` when the table is not
     /// hovered and the column count in the unused space after the last column.
     pub fn table_get_hovered_column(&self) -> i32 {
@@ -4782,6 +4843,22 @@ impl Context {
         let Some(mut table) = self.table.take() else {
             return;
         };
+        // Keep the sticky context popup state for the next frame's table with the same id.
+        match self
+            .table_popup_memory
+            .iter_mut()
+            .find(|(id, _, _)| *id == table.id)
+        {
+            Some(slot) => {
+                slot.1 = table.context_popup_open;
+                slot.2 = table.context_popup_column;
+            }
+            None => self.table_popup_memory.push((
+                table.id,
+                table.context_popup_open,
+                table.context_popup_column,
+            )),
+        }
         self.table_lock_layout(&mut table);
         if table.is_inside_row {
             self.table_end_row(&mut table);
@@ -7703,5 +7780,69 @@ mod tests {
         assert!(ctx.save_ini_settings().contains("LastUsed=20261129\n"));
         ctx.io_mut().config_ini_settings_save_last_used_date = false;
         assert!(!ctx.save_ini_settings().contains("LastUsed="));
+    }
+}
+
+#[cfg(test)]
+mod context_menu_tests {
+    use super::*;
+
+    /// The reference keeps its table instance across frames, so the popup state is sticky. Three frames
+    /// reproduce what the reference dump of `tables_context_menu` showed: `-1` resolves to the current
+    /// column, the column count becomes `-1`, and a frame whose flags forbid the menu leaves the previous
+    /// state alone.
+    #[test]
+    fn context_menu_state_is_sticky() {
+        let mut ctx = Context::new();
+        let mut seen = Vec::new();
+        for frame in 0..3 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.begin_frame();
+            ctx.set_next_window_flags(
+                WindowFlags::NO_MOVE | WindowFlags::NO_RESIZE | WindowFlags::NO_SCROLLBAR,
+            );
+            ctx.begin_window_ex(
+                "W",
+                Some(Vec2 { x: 60.0, y: 60.0 }),
+                Some(Vec2 { x: 300.0, y: 200.0 }),
+                true,
+            );
+            let flags = if frame == 2 {
+                0
+            } else {
+                crate::tables::table_flags::RESIZABLE
+            };
+            ctx.begin_table("T", 2, flags, Vec2 { x: 0.0, y: 0.0 });
+            ctx.table_setup_column("A", 0, 60.0);
+            ctx.table_setup_column("B", 0, 80.0);
+            ctx.table_headers_row();
+            let requested = if frame == 0 {
+                -1
+            } else if frame == 1 {
+                2
+            } else {
+                1
+            };
+            ctx.table_open_context_menu(requested);
+            seen.push((
+                requested,
+                ctx.table_context_popup_open(),
+                ctx.table_context_popup_column(),
+            ));
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert_eq!(
+            seen[0],
+            (-1, true, 1),
+            "a -1 column resolves to the current one"
+        );
+        assert_eq!(seen[1], (2, true, -1), "the column count becomes -1");
+        assert_eq!(
+            seen[2],
+            (1, true, -1),
+            "flags that forbid it leave the state as it was"
+        );
     }
 }
