@@ -4521,3 +4521,21 @@ Lo que **no** cambia: la tabla fija sigue siendo la que usa el `Context`, y los 
 interruptor esta puesto; no hay nadie en el.
 
 `clippy -D` y `fmt` limpios; 145 tests.
+
+### CERRADA (ronda 325): las dos vias coinciden en el mismo numero
+
+La prueba que hace seguro el intercambio: **el atlas y la tabla fija dicen lo mismo** para el mismo glifo.
+
+El fixture gana parametros (codepoint, ascender, descender, avance) para poder construir una fuente cuyas metricas
+produzcan justo las cifras del reference. Con `H`, ascender **13**, descender **0** y avance **7** unidades:
+
+- la escala a 13 px es **1** (altura = 13 - 0), asi que el avance del atlas sale **7.0** — exactamente lo que la tabla
+  fija tiene transcrito del output del reference;
+- el test afirma que `Font::from_atlas(...).advance_of('H', 13.0)` y `Font::reference_default().advance_of('H', 13.0)`
+  **coinciden**, y que siguen coincidiendo a **26 px**, que es donde una discrepancia de escalado se veria.
+
+**Por que importa**: si las dos vias dan el mismo numero, sustituir una por la otra no mueve un pixel. Esa es la propiedad
+que el cambio necesita, y este es el sitio mas barato donde establecerla — sin tocar todavia la tabla que usan los 162
+goldens.
+
+`clippy -D` y `fmt` limpios; 146 tests.
