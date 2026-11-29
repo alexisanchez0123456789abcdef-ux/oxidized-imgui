@@ -11766,6 +11766,31 @@ pub fn tables_freeze_dump() -> String {
 mod tests {
     use super::*;
 
+    /// The other direction: a golden file with no scenario behind it would never be compared, and
+    /// would sit there looking like coverage. Only `.txt` counts, so `.gitattributes` is ignored.
+    #[test]
+    fn every_golden_has_a_scenario() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden");
+        let mut orphans = Vec::new();
+        for entry in std::fs::read_dir(dir).expect("golden dir") {
+            let path = entry.expect("entry").path();
+            if path.extension().and_then(|e| e.to_str()) != Some("txt") {
+                continue;
+            }
+            let name = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .expect("golden stem");
+            if !SCENARIOS.contains(&name) {
+                orphans.push(name.to_string());
+            }
+        }
+        assert!(
+            orphans.is_empty(),
+            "goldens without a scenario: {orphans:?}"
+        );
+    }
+
     #[test]
     fn every_scenario_has_a_dump() {
         for name in SCENARIOS {

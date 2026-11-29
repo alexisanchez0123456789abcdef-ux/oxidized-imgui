@@ -5884,3 +5884,19 @@ de `EndTable`.
 
 **Del inventario de 27 funciones sin escenario quedan 24**, casi todas accesores; las de API real que quedan son
 `set_mouse_cursor`/`mouse_cursor`, `table_clear_sort_specs_dirty` y los tres accesores de decoracion de tabla.
+
+### CERRADO (ronda 379): el **inventario se agota**, y en su lugar un test contra goldens huerfanos
+
+Las **24 funciones publicas** que quedaban sin escenario son todas **accesores o setters de una linea** (`set_mouse_cursor` /
+`mouse_cursor`, `frame_count`, `display_order`, `table_deco_inner_size_*`). Verificarlas con un escenario seria **tautologico**:
+imprimir un valor que se acaba de escribir y comprobar que es el mismo. **No se anaden**, y queda escrito por que.
+
+**Lo que si faltaba**, y era un hueco real: el test `every_scenario_has_a_dump` garantiza que **cada escenario tiene golden**,
+pero **no al reves** — un golden **huerfano** (un `.txt` sin escenario detras) nunca se compararia y ahi seguiria pareciendo
+cobertura. Es exactamente la clase de error que me mordio en la ronda 196.
+
+**Test nuevo `every_golden_has_a_scenario`**: recorre `tests/golden/`, cuenta solo los `.txt` (para no tropezar con
+`.gitattributes`, que es lo que hay ademas) y falla si alguno no esta en `SCENARIOS`.
+
+**193 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Ningun huerfano: el corpus esta completo en
+las dos direcciones.
