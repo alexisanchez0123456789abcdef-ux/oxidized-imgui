@@ -4026,3 +4026,28 @@ textura. Modulo nuevo `rect_pack.rs`, funcion por funcion contra el reference:
 Lo que falta de `fonts/atlas` es la otra mitad — `FontAtlasBuildWithStbTruetype`: las entradas, el `BuildPackCustomRect`
 con `AddRect` de los glifos y la escritura de los pixeles — y de `fonts/raster` el rasterizador de `imstb_truetype.h`
 (210 KB). El empaquetador era la pieza autocontenida.
+
+### CERRADA (ronda 304): el ensamblado de `ImDrawData` (`backends/render`, primera pieza)
+
+Modulo nuevo `render_data.rs`: aplana las listas de un frame en **un solo flujo** de vertices e indices, que es lo que
+necesita una ruta de render sin GPU (a la que no se le puede pasar un vertice base).
+
+- `RenderData { vertices, indices, commands }` y `RenderCommand { clip_rect, tex_id, elem_start, elem_count }`;
+- `from_lists` recorre las listas en el orden en que `render_lists` las presenta — el mismo del reference — y **rebasa los
+  indices** sobre el flujo combinado;
+- los comandos con **callback de usuario** y los **vacios** (el que toda lista mantiene listo al final) no producen draw,
+  igual que en un backend;
+- `min_index_of` da el vertice base que un backend de GPU pasaria en su lugar.
+
+**Tres tests**:
+
+1. dos listas se concatenan y los indices de la segunda se rebasan por los vertices de la primera (`[0,1,2]` -> `[4,5,6]`);
+2. un comando vacio y otro con callback **no** cuentan como draws;
+3. un comando que empieza a mitad del flujo informa su vertice base (`Some(0)` y `Some(4)`).
+
+Claro lo que **no** hace, y esta escrito en el modulo: no registra backend, no crea texturas, no sube buffers.
+
+**Bug encontrado y corregido en el propio test**: el limite de `command_of` comparaba contra la longitud de la lista en vez
+de la del flujo combinado, asi que la segunda lista desaparecia. Los tests lo cazaron en la primera corrida.
+
+Lo que queda de `backends`: `platform` (ventana/entrada) y `examples`, los dos atados a una plataforma concreta.
