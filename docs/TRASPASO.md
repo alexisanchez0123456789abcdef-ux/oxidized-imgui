@@ -3435,3 +3435,31 @@ La mitad de las **filas** (`DecoInnerSizeY1 = LastFrozenHeight`) queda para cuan
 es la parte que necesita la geometria de canales.
 
 La suite entera sigue verde: 73 en la lib + 10 ficheros + 3 + 2.
+
+### MEDIDO (ronda 280): las filas congeladas usan la peticion, no el contador
+
+Intento de la mitad de las filas del `[Part 13]`: acumular `LastFrozenHeight` al cerrar la ultima fila congelada y
+exponerlo como `DecoInnerSizeY1`. El test lo rechazo de la forma mas util posible:
+
+```
+two frozen rows must record a height, got (0.0, 0.0, 48.0)
+```
+
+Cero. Y la causa es una distincion que ya habia medido en la ronda 76 y volvi a olvidar: **`freeze_rows_count` solo deja
+de ser cero cuando la ventana interior ya esta desplazada**; mis filas congeladas se dibujan desde el primer frame, sin
+scroll, asi que el contador era cero. El reference usa `FreezeRowsRequest` para esto (`unfreeze_rows_request`), no el
+contador:
+
+```cpp
+const bool unfreeze_rows_request = table->FreezeRowsRequest > 0 && (table->CurrentRow + 1 == table->FreezeRowsRequest);
+...
+table_instance->LastFrozenHeight = y0 - table->OuterRect.Min.y;
+```
+
+El parche final con `freeze_rows_request` **rompio el fichero** (un `Replace` multilinea mas, esta vez con llaves
+desbalanceadas) y se revirtio todo: campos, calculo, accesor y test. Arbol limpio.
+
+La leccion se repite y ya van cuatro veces en esta serie: **`Replace` multilinea sobre estos ficheros es una trampa**;
+`edit` o nada, y `grep` despues de cada edicion.
+
+La proxima ronda empieza con el `edit` del bloque entero de una vez, sobre `table_end_row`, usando `freeze_rows_request`.
