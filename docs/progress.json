@@ -51,7 +51,7 @@
         { "id": "layout_full", "label": "Layout completo: columnas, sangria y alineacion (Indent/Unindent, SameLine, SetCursorPos, Dummy, Spacing, el wrap de texto y la alineacion al marco)", "weight": 2, "done": true, "evidence": "golden layout_indent (A, sangria por defecto + B, sin sangria + C, sangria de 10 + D y E) junto con text_wrapped, align_text_frame_padding, group y los escenarios de tablas; la API Columns quedo interna en upstream (1.90) y no cuenta" },
         { "id": "clip", "label": "Pila de recorte y cortes de comando", "weight": 2, "done": true, "evidence": "golden clip_stack" },
         { "id": "settings", "label": "Persistencia de ajustes: la sección de ventanas de SaveIniSettingsToMemory (Pos, Size, Collapsed, el orden de creación y la fecha de sesión inyectable)", "weight": 1, "done": true, "evidence": "golden ini_save (dos ventanas con posición y tamaño) + context::tests::ini_settings_write_the_windows_and_the_session_date" },
-        { "id": "settings_tables", "label": "Persistencia de ajustes: la sección de tablas del .ini y la carga de ajustes", "weight": 1, "done": false, "evidence": "" }
+        { "id": "settings_tables", "label": "Persistencia de ajustes: la sección de tablas del .ini (id de tabla y de columna, RefScale, SaveFlags y las filas Column)", "weight": 1, "done": true, "evidence": "golden table_ini_save (tabla Hideable con la columna B oculta: [Table][0x1068B8CB,3], RefScale=13 y las tres filas Column con sus ids)" }
       ]
     },
     {

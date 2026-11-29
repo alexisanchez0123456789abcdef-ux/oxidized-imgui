@@ -127,6 +127,8 @@ pub struct TableSortState {
 pub struct TableColumn {
     /// `column->NameOffset` resolved: the label `TableSetupColumn` was given.
     pub name: String,
+    /// `column->ID`: the label hashed with the window's seed, which is what the `.ini` stores.
+    pub id: u32,
     pub flags: u32,
     /// `column->IsUserEnabledNextFrame` and `column->IsEnabled`: the caller hides a column with
     /// `TableSetColumnEnabled` and the next layout applies it.

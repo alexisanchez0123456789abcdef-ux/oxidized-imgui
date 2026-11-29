@@ -2812,6 +2812,76 @@ static void DumpFrameCapture()
         }
     }
 }
+// table_ini_save: the .ini section of a table. A `Hideable` table hides its second column, which is
+// what makes the block carry the Visible flags besides the id and the column count.
+static void DumpTableIniSave()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario table_ini_save\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[1] = { 'A' };
+    baked->FindGlyph((ImWchar)bake_order[0]);
+    WriteGlyphFixture(font, bake_order, 1);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    io.ConfigIniSettingsSaveLastUsedDate = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoBackground;
+    for (int frame = 0; frame < 3; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("S", NULL, flags);
+        ImGui::BeginTable("CTX", 3, ImGuiTableFlags_Hideable, ImVec2(0.0f, 0.0f), 0.0f);
+        ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+        ImGui::TableSetupColumn("C", ImGuiTableColumnFlags_WidthFixed, 100.0f);
+        if (frame == 1)
+            ImGui::TableSetColumnEnabled(1, false);
+        ImGui::TableHeadersRow();
+        ImGui::TableNextRow(ImGuiTableRowFlags_None, 20.0f);
+        ImGui::TableNextColumn();
+        ImGui::Text("A");
+        ImGui::TableNextColumn();
+        ImGui::Text("A");
+        ImGui::TableNextColumn();
+        ImGui::Text("A");
+        ImGui::EndTable();
+        ImGui::End();
+        ImGui::Render();
+        ImGui::EndFrame();
+    }
+    const char* ini = ImGui::SaveIniSettingsToMemory();
+    printf("ini_start\n");
+    bool skipping = false;
+    for (const char* p = ini; *p;)
+    {
+        const char* line_end = strchr(p, '\n');
+        const int len = line_end ? (int)(line_end - p) : (int)strlen(p);
+        const bool is_debug_header = len == (int)strlen("[Window][Debug##Default]") &&
+            strncmp(p, "[Window][Debug##Default]", len) == 0;
+        if (is_debug_header)
+            skipping = true;
+        else if (skipping && len == 0)
+            skipping = false;
+        else if (!skipping)
+            printf("%.*s\n", len, p);
+        p += len + (line_end ? 1 : 0);
+    }
+    printf("ini_end\n");
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -9355,6 +9425,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "frame_capture") == 0)
     {
         DumpFrameCapture();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "table_ini_save") == 0)
+    {
+        DumpTableIniSave();
         ImGui::DestroyContext();
         return 0;
     }

@@ -252,8 +252,29 @@ pub enum StyleVar {
     ItemInnerSpacing,
 }
 /// Frame state, identifier stack, style, input state and the open window stack.
-/// The layout state `BeginGroup` saves and `EndGroup` restores: the reference keeps the same fields in
-/// `ImGuiGroupData`, and the group then enters the layout as a single item of its whole extent.
+/// One column of a table as the `.ini` stores it (`ImGuiTableColumnSettings`).
+#[derive(Clone, Debug, Default)]
+struct TableIniColumn {
+    id: u32,
+    width_or_weight: f32,
+    is_stretch: bool,
+    display_order: i32,
+    sort_order: i32,
+    sort_direction: i32,
+    is_user_enabled: bool,
+    init_width: f32,
+    default_hide: bool,
+}
+
+/// A table as the `.ini` stores it (`ImGuiTableSettings`), kept from the last frame it was drawn on.
+#[derive(Clone, Debug, Default)]
+struct TableIniSettings {
+    columns: Vec<TableIniColumn>,
+    ref_scale: f32,
+    flags: u32,
+}
+
+/// The layout state `BeginGroup` saves and `EndGroup` restores: the reference keeps the same fields in/// `ImGuiGroupData`, and the group then enters the layout as a single item of its whole extent.
 #[derive(Clone, Copy, Debug, Default)]
 struct GroupSnapshot {
     cursor: Vec2,
@@ -332,6 +353,8 @@ pub struct Context {
     /// The date the `.ini` writer stamps on each window (`yyyymmdd`); zero means unknown, which is
     /// what keeps the save reproducible until the application hands one in.
     session_date: u32,
+    /// The table section of the `.ini`: one entry per table, in the order they were created.
+    table_ini: Vec<(u32, TableIniSettings)>,
     /// `BeginGroup`/`EndGroup`: the layout state each open group saved.
     group_stack: Vec<GroupSnapshot>,
     /// `SetNextWindowScroll` for the window about to start.
@@ -490,6 +513,7 @@ impl Default for Context {
             cell_index_start: 0,
             memory: Vec::new(),
             session_date: 0,
+            table_ini: Vec::new(),
             group_stack: Vec::new(),
             next_scroll: None,
             next_flags: None,
@@ -4171,10 +4195,13 @@ impl Context {
             .as_ref()
             .and_then(|id| self.table_content_max_x.get(id))
             .cloned();
+        // `column->ID = ImHashStr(label)`: the label hashed with no seed, unlike the table id.
+        let column_id = crate::id::hash_str_utf8(label, 0);
         if let Some(table) = self.table.as_mut() {
             let index = table.decl_columns;
             table.setup_column(label, flags, width);
             if let Some(column) = table.columns.get_mut(index) {
+                column.id = column_id;
                 if let Some(extent) = extents.and_then(|e| e.get(index).copied()) {
                     column.content_width = extent;
                 }
@@ -4847,6 +4874,8 @@ impl Context {
         if needs_trailing {
             self.draw_list.start_command(window_clip);
         }
+        // The table's numeric id, still on the stack: the .ini section is keyed by it.
+        let table_numeric_id = self.current_id();
         self.pop_id();
         // The content extents are what sizes the columns on the next frame, so they outlive the
         // table instance; the reference keeps them in the `ImGuiTable` it reuses.
@@ -4873,6 +4902,46 @@ impl Context {
                     table.reorder_column_dst_order,
                 ),
             );
+            // `TableSaveSettings`: the column state the `.ini` writer reads, taken from this frame.
+            let sort_state = table.sort_state();
+            let mut columns = Vec::with_capacity(table.columns.len());
+            let mut any_fixed = false;
+            for (n, column) in table.columns.iter().enumerate() {
+                let is_stretch = column.flags & crate::tables::column_flags::WIDTH_STRETCH != 0;
+                if !is_stretch {
+                    any_fixed = true;
+                }
+                columns.push(TableIniColumn {
+                    id: column.id,
+                    width_or_weight: if is_stretch {
+                        column.stretch_weight
+                    } else {
+                        column.width_request
+                    },
+                    is_stretch,
+                    display_order: table.display_orders.get(n).copied().unwrap_or(n as i32),
+                    sort_order: sort_state.orders.get(n).copied().unwrap_or(-1),
+                    sort_direction: sort_state.directions.get(n).copied().unwrap_or(0),
+                    is_user_enabled: column.enabled,
+                    init_width: column.init_width,
+                    default_hide: column.flags & crate::tables::column_flags::DEFAULT_HIDE != 0,
+                });
+            }
+            // `settings->RefScale`: the font size the widths were measured with, kept only when the
+            // table has a fixed column.
+            let settings = TableIniSettings {
+                columns,
+                ref_scale: if any_fixed { self.font.size } else { 0.0 },
+                flags: table.flags,
+            };
+            match self
+                .table_ini
+                .iter_mut()
+                .find(|(known, _)| *known == table_numeric_id)
+            {
+                Some((_, slot)) => *slot = settings,
+                None => self.table_ini.push((table_numeric_id, settings)),
+            }
         }
         // Back at the table's top-left and at the host's line start, then laid out as one item.
         if self.table_child_size.is_some() {
@@ -5964,6 +6033,73 @@ impl Context {
             // unpinned date writes nothing, exactly like the reference's default of 0.
             if self.io.config_ini_settings_save_last_used_date && self.session_date != 0 {
                 out.push_str(&format!("LastUsed={:08}\n", self.session_date));
+            }
+            out.push('\n');
+        }
+        // `TableSettingsHandler_WriteAll`: one block per table, after the windows. The entry is
+        // written even when nothing deviates, because it records the column count.
+        for (id, settings) in &self.table_ini {
+            // `TableSaveSettings`: a flag only survives when the data actually deviates from what
+            // `TableSetupColumn` asked for.
+            let mut save_flags = 0u32;
+            for (n, column) in settings.columns.iter().enumerate() {
+                if column.width_or_weight != column.init_width {
+                    save_flags |= crate::tables::table_flags::RESIZABLE;
+                }
+                if column.display_order != n as i32 {
+                    save_flags |= crate::tables::table_flags::REORDERABLE;
+                }
+                if column.sort_order != -1 {
+                    save_flags |= crate::tables::table_flags::SORTABLE
+                        | crate::tables::table_flags::REORDERABLE;
+                }
+                if column.is_user_enabled == column.default_hide {
+                    save_flags |= crate::tables::table_flags::HIDEABLE;
+                }
+            }
+            save_flags &= settings.flags;
+            let save_size = save_flags & crate::tables::table_flags::RESIZABLE != 0;
+            let save_visible = save_flags & crate::tables::table_flags::HIDEABLE != 0;
+            let save_order = save_flags & crate::tables::table_flags::REORDERABLE != 0;
+            let save_sort = save_flags & crate::tables::table_flags::SORTABLE != 0;
+            out.push_str(&format!(
+                "[Table][0x{:08X},{}]\n",
+                id,
+                settings.columns.len()
+            ));
+            if settings.ref_scale != 0.0 {
+                out.push_str(&format!("RefScale={}\n", settings.ref_scale));
+            }
+            for (n, column) in settings.columns.iter().enumerate() {
+                let save_column = save_size
+                    || save_visible
+                    || save_order
+                    || (save_sort && column.sort_order != -1);
+                if !save_column {
+                    continue;
+                }
+                out.push_str(&format!("Column {n:<2}"));
+                if save_size {
+                    if column.is_stretch {
+                        out.push_str(&format!(" Weight={:.4}", column.width_or_weight));
+                    } else {
+                        out.push_str(&format!(" Width={}", column.width_or_weight as i32));
+                    }
+                }
+                if save_visible {
+                    out.push_str(&format!(" Visible={}", i32::from(column.is_user_enabled)));
+                }
+                if save_order {
+                    out.push_str(&format!(" Order={}", column.display_order));
+                }
+                if save_sort && column.sort_order != -1 {
+                    let direction = if column.sort_direction == 1 { 'v' } else { '^' };
+                    out.push_str(&format!(" Sort={}{}", column.sort_order, direction));
+                }
+                if column.id != 0 {
+                    out.push_str(&format!(" ID=0x{:08X}", column.id));
+                }
+                out.push('\n');
             }
             out.push('\n');
         }
