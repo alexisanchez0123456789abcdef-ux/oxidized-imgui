@@ -5091,3 +5091,28 @@ verde.
 
 **Lo que queda**, ya sin ambiguedad: el fondo de la ventana con su clip fullscreen y su quad de mas. Eso es lo que separa al
 freeze de tener golden.
+
+### MEDIDO (ronda 348): el fondo ya lleva el clip correcto; lo que falta es la BARRA DE TITULO
+
+Con el arreglo de la ronda anterior (ventana con fondo), la lista `S` del port ya sale con el **clip fullscreen correcto**:
+
+```
+port:      cmd 0 clip 00000000 00000000 44a00000 44340000 elems 30 vtx_count 12
+reference: cmd 0 clip 00000000 00000000 44a00000 44340000 elems 66 vtx_count 30
+```
+
+**El clip coincide**, y el port dibuja 30 elementos donde el reference dibuja 66. La diferencia de vertices: el primer vertice
+del port esta en **y=40** (el borde superior de la ventana) y el del reference en **y=59**: hay **19 pixeles** entre ellos.
+
+**Conclusion**: en este escenario el reference dibuja una **barra de titulo** de 19 px y el port **no**. El fondo del port cubre
+la ventana entera; el del reference empieza debajo de la barra. Los 36 indices de diferencia (6 quads) son la barra: fondo,
+banda y borde.
+
+**Lo que descarta el ruido**: el escenario `tables_header_menu` no dibuja fondo en ninguno de los dos lados (42 elementos y
+primer vertice de texto en ambos), asi que ahi la barra de titulo nunca entra en juego; la diferencia es **especifica de este
+escenario**, no del motor.
+
+**El siguiente paso, concreto**: por que `title_height` es cero en la ventana del freeze en el port cuando los flags son los
+mismos que en `header_menu`. Con eso arreglado, la lista `S` deberia cuadrar y el freeze estaria a un golden de distancia.
+
+`report.ps1 -Check` en verde; 179 tests.
