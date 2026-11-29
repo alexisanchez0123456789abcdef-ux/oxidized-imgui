@@ -4227,6 +4227,23 @@ impl Context {
         self.table_outer_clip = Some(host_clip);
         self.table_indices = vec![Vec::new(); columns];
         self.table_bg_indices.clear();
+        // `BeginTableEx` fills in the sizing policy when the caller gives none: `SizingFixedFit` for a
+        // horizontal scroll or an auto-resizing window, `SizingStretchSame` otherwise. Without it every
+        // column with no width flag became a stretch column and the last one filled the table, leaving no
+        // leftover space at all.
+        let mut flags = flags;
+        if flags & crate::tables::table_flags::SIZING_MASK == 0 {
+            let auto_resize = self
+                .windows
+                .last()
+                .map(|window| window.flags.contains(WindowFlags::ALWAYS_AUTO_RESIZE))
+                .unwrap_or(false);
+            flags |= if flags & crate::tables::table_flags::SCROLL_X != 0 || auto_resize {
+                crate::tables::table_flags::SIZING_FIXED_FIT
+            } else {
+                crate::tables::table_flags::SIZING_STRETCH_SAME
+            };
+        }
         let mut table = crate::tables::Table::new(flags, columns, outer_rect);
         table.id = self.get_id(id);
         // The reference reuses its table instance across frames, so the context popup state survives. The
@@ -4436,6 +4453,25 @@ impl Context {
                 continue;
             }
             self.table_header(name);
+        }
+        // `TableHeadersRow` also lets a right click on the space past the last column open the table-wide
+        // context menu: it passes the column count, which the resolution turns into -1.
+        let hovered = self.table_get_hovered_column();
+        let columns_count = self
+            .table
+            .as_ref()
+            .map(|t| t.columns.len() as i32)
+            .unwrap_or(0);
+        if self.mouse_released(1) && hovered == columns_count {
+            let (row_y1, row_y2) = match self.table.as_ref() {
+                Some(table) => (table.row_pos_y1, table.row_pos_y2),
+                None => (0.0, 0.0),
+            };
+            if let Some(mouse) = self.io.mouse_pos {
+                if mouse.y >= row_y1 && mouse.y < row_y2 {
+                    self.table_open_context_menu(columns_count);
+                }
+            }
         }
     }
 
@@ -5230,6 +5266,11 @@ impl Context {
             )
         })
     }
+    /// `IsMouseReleased(1)` for the header: the port keeps the release state on `io`.
+    fn mouse_released(&self, button: usize) -> bool {
+        self.io.mouse_released[button]
+    }
+
     /// `ImGui::TableGetColumnIndex`, and 0 when no table is open.
     pub fn table_get_column_index(&self) -> i32 {
         self.table.as_ref().map(|t| t.current_column).unwrap_or(0)
@@ -8046,5 +8087,95 @@ mod scroll_freeze_tests {
         ctx.end_frame();
         assert_eq!(state.0, 0, "no ScrollX means no columns request");
         assert_eq!(state.2, 0, "no ScrollY means no rows request");
+    }
+}
+
+#[cfg(test)]
+mod leftover_space_tests {
+    use super::*;
+
+    /// Without a sizing flag the reference fills in `SizingStretchSame`, so a column declared with no
+    /// width flag stretches. The leftover space appears when the caller asks for `SizingFixedFit`, which
+    /// is what the header context menu and `TableGetHoveredColumn` rely on.
+    #[test]
+    fn fixed_fit_leaves_the_space_past_the_last_column() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_table(
+            "T",
+            2,
+            crate::tables::table_flags::SIZING_FIXED_FIT | crate::tables::table_flags::RESIZABLE,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        ctx.table_setup_column("A", 0, 60.0);
+        ctx.table_setup_column("B", 0, 80.0);
+        ctx.table_headers_row();
+        let (last_max_x, inner_max_x) = match ctx.table.as_ref() {
+            Some(table) => (table.columns[1].max_x, table.inner_clip.1.x),
+            None => (0.0, 0.0),
+        };
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert!(
+            last_max_x < inner_max_x - 20.0,
+            "the two fixed columns (60 + 80) must leave a wide leftover space, got {last_max_x} against {inner_max_x}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod header_menu_tests {
+    use super::*;
+
+    /// A right click on the space past the last column opens the table-wide menu. The space only exists
+    /// with `SizingFixedFit`, which is the policy the reference fills in for a horizontally scrolling or
+    /// auto-resizing window; here it is asked for explicitly.
+    #[test]
+    fn right_click_past_the_last_column_opens_the_table_menu() {
+        let mut ctx = Context::new();
+        for frame in 0..2 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.io_mut().mouse_pos = Some(Vec2 { x: 200.0, y: 15.0 });
+            ctx.io_mut().mouse_down[1] = frame == 0;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "W",
+                Some(Vec2 { x: 0.0, y: 0.0 }),
+                Some(Vec2 { x: 300.0, y: 200.0 }),
+                true,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::SIZING_FIXED_FIT
+                    | crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            ctx.table_setup_column("A", 0, 60.0);
+            ctx.table_setup_column("B", 0, 80.0);
+            ctx.table_headers_row();
+            if frame == 1 {
+                assert!(
+                    ctx.table_context_popup_open(),
+                    "the release over the unused header space opens the menu"
+                );
+                assert_eq!(
+                    ctx.table_context_popup_column(),
+                    -1,
+                    "the whole table, not a column"
+                );
+            }
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
     }
 }
