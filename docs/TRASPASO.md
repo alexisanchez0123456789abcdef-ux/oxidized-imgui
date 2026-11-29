@@ -261,6 +261,39 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 219): las formulas exactas del encadenado, y el pixel es UNA de las tres columnas
+
+Leido el encadenado del reference (`TableUpdateLayout`, imgui_tables.cpp:1153 y 1288):
+
+```cpp
+    float offset_x = ((table->FreezeColumnsCount > 0) ? table->OuterRect.Min.x : work_rect.Min.x) + table->OuterPaddingX - table->CellSpacingX1;
+    ...
+    column->MinX = offset_x;
+    column->MaxX = offset_x + column->WidthGiven + table->CellSpacingX1 + table->CellSpacingX2 + table->CellPaddingX * 2.0f;
+    column->ClipRect.Max.x = column->MaxX;
+    column->ClipRect.ClipWithFull(host_clip_rect);
+    offset_x += column->WidthGiven + table->CellSpacingX1 + table->CellSpacingX2 + table->CellPaddingX * 2.0f;
+```
+
+Detalles que el port **ya** hace igual: el arranque (`work_rect.Min.x + OuterPaddingX - CellSpacingX1`), el avance
+con `padding*2` y el `ClipWithFull(host_clip_rect)` (no con `inner_clip`). Ademas `table->WorkRect` es el
+`InnerWindow->WorkRect` (imgui_tables.cpp:434), asi que en el frame 0 los dos coinciden — y de hecho el frame 0
+cuadra.
+
+Lo que falta es **un pixel en una de las tres columnas** del frame 1. Numeros del reference medidos en la ronda 36:
+
+| col | request | MaxX |
+| --- | --- | --- |
+| 0 | 80 | 157 |
+| 1 | 81 | 247 |
+| 2 | 81 | **338** |
+
+El port acaba en 337. Como el arranque y el avance son identicos, la diferencia esta en el `WidthGiven` de una de
+las tres (probablemente la ultima, por el clamp final) o en el `+1` del reparto a la derecha
+(`width_remaining_for_stretched_columns >= 1`, imgui_tables.cpp:1113), que reparte los pixeles sobrantes **de
+derecha a izquierda**. Comprobacion exacta para la proxima ronda: volcar `WidthGiven` y `MaxX` de las tres columnas
+en el port (el `eprintln` detras de variable de entorno esta prototipado) y comparar con la tabla de arriba.
+
 ### MEDIDO (ronda 218): los 42 que quedan son UN pixel de la ultima columna
 
 Perseguido el resto de la escena de dos frames. Estado exacto:
