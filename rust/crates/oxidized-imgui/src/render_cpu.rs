@@ -62,7 +62,8 @@ impl Image {
         ])
     }
 
-    fn set(&mut self, x: usize, y: usize, value: [u8; 4]) {
+    /// Write one pixel, for tests and for the renderer itself.
+    pub fn set(&mut self, x: usize, y: usize, value: [u8; 4]) {
         let at = (y * self.width + x) * 4;
         self.pixels[at..at + 4].copy_from_slice(&value);
     }
