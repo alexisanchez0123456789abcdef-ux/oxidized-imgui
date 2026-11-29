@@ -261,6 +261,33 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### LOCALIZADO (ronda 225): la lista se cierra sobre si misma en el segundo rectangulo
+
+Cuarto intento, **revertido**, pero el test del invariante (escrito tal como pedia la ronda 224) hace su trabajo en
+un solo paso:
+
+```
+step 1 rect 13 placed true: skyline [(0, 24), (29, 22), (29, 22), (29, 22), ...]
+```
+
+La lista activa, despues de colocar el **segundo** rectangulo, es un **ciclo**: un nodo con `x = 29`, `y = 22` que
+apunta a si mismo, repetido hasta la cota. Eso identifica la rama exacta: en la costura de `pack_rectangle`, el
+nodo nuevo acaba siendo **el mismo** que `cur`, de modo que se cumplen a la vez
+
+```rust
+self.node_mut(node).next = cur;      // node.next = node  -> ciclo
+if self.node(cur).x < x + width { self.node_mut(cur).x = x + width; }   // y ademas su x pasa a x+width
+```
+
+que es exactamente lo que muestra el volcado (`x = 29 = 25 + 4`, `y = 22`). O sea: **`cur == node`**, y eso solo
+puede pasar si el nodo que se acaba de sacar de `free_head` **ya estaba en la lista activa**. Sospecha concreta,
+para la primera linea del siguiente intento: afirmar `free_head >= 2` (nunca el nodo de ancho completo ni el
+centinela) al entrar en `pack_rectangle`, y afirmar que el nodo sacado **no** esta en la lista activa. Si salta en
+el primer rectangulo, el fallo esta en `Context::new`; si salta en el segundo, esta en el reciclado del primero.
+
+El test del invariante es corto y esta descrito en la ronda 224: recorrer la lista activa con cota, comprobar que
+las `x` crecen estrictamente y que la ultima es el centinela.
+
 ### MEDIDO (ronda 224): el orden de empaquetado y la confirmacion del ciclo
 
 Tercer intento del empaquetador, **revertido**, con dos datos nuevos y utiles:
