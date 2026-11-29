@@ -261,6 +261,26 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 223): dos bugs del empaquetador, uno arreglado y otro no
+
+Segundo intento del port de `stbrp` (con el golden de la ronda 222 ya en el repo). Estado: **revertido**, pero el
+camino queda mucho mas corto porque se encontraron **dos errores concretos**:
+
+1. **ARREGLADO**: en `find_min_y` el port usaba el **indice** del nodo siguiente donde el reference usa su
+   **coordenada x** (`node->next->x`, no `node->next`). Eso hacia que `visited_width` y `under_width` salieran
+   enormes y desbordara el `i32`. Con el arreglo, el desbordamiento desaparece.
+2. **PENDIENTE**: con eso, el empaquetado **entra en bucle infinito** (el test se queda colgado mas de 90 s, sin
+   llegar a imprimir nada). Los sospechosos, en este orden:
+   - el bucle de costura de `pack_rectangle` (`while node->next->x <= x + width`): si `cur` acaba apuntando a un
+     nodo que ya esta en la lista, la lista se hace ciclica. En C no puede pasar porque `node` sale de `free_head`,
+     que nunca esta en la activa; en el port hay que comprobar que `set_link(prev, node)` no se llama con
+     `prev == Link::Node(node)` y que `free_head` avanza **antes** de reutilizar el nodo.
+   - el recorrido de `find_best_pos` (`while tail`), que avanza con `next_of(tail)` y no tiene cota.
+
+Nota practica: al depurar esto, poner **cotas de iteracion** (p. ej. 4096) en los tres bucles y un `eprintln` por
+rectangulo; con el golden de `rust/tools/pack/pack_golden.txt` se ve en la primera lista si el patron es correcto
+antes de mirar las cinco.
+
 ### PREPARADO (ronda 222): el empaquetador del atlas, con su golden capturado
 
 Primera unidad del area `atlas`: el empaquetador de rectangulos (`imstb_rectpack.h`) que el atlas usa para
