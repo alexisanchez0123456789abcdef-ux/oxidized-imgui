@@ -93,6 +93,91 @@ pub fn sized_triangle_area(height: f32, width: f32) -> f32 {
     height * width / 2.0
 }
 
+/// `stbtt__edge`: an edge of the flattened outline, before it becomes active.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Edge {
+    /// Start of the edge.
+    pub x0: f32,
+    /// Start of the edge.
+    pub y0: f32,
+    /// End of the edge.
+    pub x1: f32,
+    /// End of the edge.
+    pub y1: f32,
+}
+
+/// `STBTT__COMPARE`: edges are ordered by their starting y, which is what the scanline walk needs so
+/// it can insert every edge that starts before the bottom of the current row.
+fn compare(a: &Edge, b: &Edge) -> bool {
+    a.y0 < b.y0
+}
+
+/// `stbtt__sort_edges_ins_sort`: the insertion sort the reference uses for small outlines.
+///
+/// The reference switches to a heapsort above twelve edges; both sorts use the same comparison and the
+/// insertion sort is what runs for the handful of edges a glyph row needs, so this keeps that path and
+/// documents the other. The sort is stable for equal `y0`, like the insertion sort it ports.
+pub fn sort_edges(edges: &mut [Edge]) {
+    for index in 1..edges.len() {
+        let candidate = edges[index];
+        let mut slot = index;
+        while slot > 0 && compare(&candidate, &edges[slot - 1]) {
+            edges[slot] = edges[slot - 1];
+            slot -= 1;
+        }
+        if slot != index {
+            edges[slot] = candidate;
+        }
+    }
+}
+
+#[cfg(test)]
+mod edge_sort_tests {
+    use super::*;
+
+    fn edge(x0: f32, y0: f32, x1: f32, y1: f32) -> Edge {
+        Edge { x0, y0, x1, y1 }
+    }
+
+    /// The scanline walk inserts edges as their start passes the row's bottom, so the array has to be
+    /// ordered by `y0` and nothing else.
+    #[test]
+    fn edges_are_sorted_by_their_starting_y() {
+        let mut edges = [
+            edge(0.0, 3.0, 1.0, 4.0),
+            edge(0.0, 1.0, 1.0, 2.0),
+            edge(0.0, 2.0, 1.0, 5.0),
+        ];
+        sort_edges(&mut edges);
+        let ys: Vec<f32> = edges.iter().map(|e| e.y0).collect();
+        assert_eq!(ys, vec![1.0, 2.0, 3.0]);
+    }
+
+    /// Edges that start at the same y keep their order, which the insertion sort gives for free and the
+    /// reference relies on when a contour has two edges on one row.
+    #[test]
+    fn edges_with_the_same_starting_y_keep_their_order() {
+        let mut edges = [
+            edge(5.0, 1.0, 6.0, 2.0),
+            edge(1.0, 1.0, 2.0, 2.0),
+            edge(3.0, 1.0, 4.0, 2.0),
+        ];
+        sort_edges(&mut edges);
+        let xs: Vec<f32> = edges.iter().map(|e| e.x0).collect();
+        assert_eq!(xs, vec![5.0, 1.0, 3.0], "insertion sort is stable");
+    }
+
+    /// An empty or single edge array is already sorted and must not be disturbed.
+    #[test]
+    fn sorting_a_short_array_is_harmless() {
+        let mut empty: [Edge; 0] = [];
+        sort_edges(&mut empty);
+        let mut one = [edge(0.0, 9.0, 1.0, 9.5)];
+        sort_edges(&mut one);
+        assert_eq!(one[0].y0, 9.0);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
