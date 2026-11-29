@@ -34,7 +34,13 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
 
       - name: Tests
-        run: cargo test
+        # `set -o pipefail` keeps the failing exit code through the pipe, and the tail puts the failing
+        # test and its message in the last lines of the step output, which is what GitHub copies into the
+        # check annotation. Without it the annotation only says "exit code 101" and the failure has to be
+        # guessed.
+        run: |
+          set -o pipefail
+          cargo test 2>&1 | tail -n 40
 
       - name: Status panel is up to date
         run: pwsh -NoProfile -File tools/progress/report.ps1 -Check

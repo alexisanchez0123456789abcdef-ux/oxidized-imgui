@@ -3690,3 +3690,24 @@ una aparicion de `shared_child_list` y aun un `let child_list = core::mem::take`
 segunda ruta, el campo, `end_window` y la suite. Revertido; arbol limpio.
 
 **El parche esta escrito arriba tal cual**: la proxima ronda son cuatro `edit` y una corrida de la suite.
+
+### CERRADA (ronda 292): CI ya dice que test falla
+
+El paso de tests del workflow:
+
+```yaml
+- name: Tests
+  run: |
+    set -o pipefail
+    cargo test 2>&1 | tail -n 40
+```
+
+`pipefail` preserva el codigo de salida a traves del pipe y el `tail` deja el **test que falla y su mensaje** en las
+ultimas lineas del paso, que es lo que GitHub copia en la **anotacion del check**. Antes la anotacion decia solo
+`Process completed with exit code 101`, y las rondas 109 y 110 se gastaron adivinando: la suite pasa dos veces seguidas en
+Windows y fallaba en Ubuntu, y el endpoint de logs devuelve solo la cabecera.
+
+**Es la inversion que hacia falta** antes de seguir con el congelado: cualquier cambio que toque el camino comun (como
+`end_window`) deja de estar a ciegas.
+
+Run de la rama: **verde**.
