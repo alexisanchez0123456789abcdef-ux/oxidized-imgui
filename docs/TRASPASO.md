@@ -261,6 +261,23 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 237): `ImGuiTextFilter`
+
+El filtro de texto de la demo y de las tablas, en `rust/crates/oxidized-imgui/src/text_filter.rs`: `Build` parte la
+expresion en palabras (blancos y comas), da significado al `-` (exclusion), acepta comillas dobles para frases, y
+`PassFilter` aplica la regla real: **ninguna** palabra excluida puede aparecer y **todas** las de al menos un grupo
+de inclusion tienen que estar.
+
+Dos detalles del algoritmo que conviene no perder: las palabras excluidas se **insertan al principio** de la lista
+(por eso el bucle de exclusion es un rango contiguo) y la coma **reinicia el grupo** de alternativas.
+
+Verificado con veinte combinaciones (mayusculas, exclusiones solas, grupos por coma, frase entrecomillada, cadena
+vacia, solo blancos y coma final) contra el volcado del reference en `tests/text_filter.txt`.
+
+Detalle de proceso: el primer intento de `pass_filter` tenia un resto de logica sin sentido (un `if` vacio y una
+condicion duplicada); se reescribio como el bucle del reference (un grupo pasa si **todas** sus palabras aparecen)
+antes de tocar la sonda. Clippy ademas exigio convertir el `let word_e;` en un `if` como expresion.
+
 ### CERRADA (ronda 236): el analizador de formatos `printf`
 
 `ImParseFormat*` (`imgui_widgets.cpp`), la pieza que busca la conversion dentro de un formato decorado y la
