@@ -72,8 +72,14 @@ pub fn edges_from_curves(curves: &FlattenedCurves, params: &RasterParams) -> Vec
                 // A horizontal side covers nothing between two scanlines.
                 continue;
             }
+            // The orientation is decided on the **transformed** y, not the outline's: a negative vertical
+            // scale reverses the order, and an edge whose start is below its end never activates in the
+            // scanline walk. Comparing after the scale keeps `y0 <= y1` in the space the rasterizer works
+            // in, whichever way the outline points.
+            let y_from = points[from].y * y_scale + params.shift_y;
+            let y_to = points[to].y * y_scale + params.shift_y;
             let mut invert = false;
-            let (a, b) = if points[from].y < points[to].y {
+            let (a, b) = if y_from < y_to {
                 invert = true;
                 (from, to)
             } else {

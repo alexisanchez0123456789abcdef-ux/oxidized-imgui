@@ -4393,3 +4393,31 @@ cuadrado) y antes el empaquetado de deltas. Con esos arreglados siguen quedando 
 pasan) ni en las piezas por separado (137 tests verdes). La hipotesis mas probable para la proxima ronda: la **winding**
 del contorno cambia de signo al voltear `scale_y`, y el relleno se calcula sobre el complemento; la solucion del reference
 es pasar `invert = 1` en vez de negar la escala, que es lo que hay que probar. Arbol limpio; 137 tests.
+
+### CERRADA (ronda 319): el ensamblado, con el bug que lo explicaba
+
+Reintentado `glyph_bitmap.rs` — la cadena de fuente completa — y esta vez **verificado**, pero el merito es de la
+instrumentacion: una impresion de los puntos y las aristas mostro que el problema no estaba en el volteo sino en el
+**constructor de aristas** ya commiteado en la ronda 310.
+
+```
+GB points [(0,0), (10,0), (10,10), (0,10), (0,0)]
+GB edges  [Edge { x0: 10, y0: 10, x1: 10, y1: 0, invert: true }, ...]
+```
+
+Las aristas salian con **`y0 > y1`**: el constructor decidia la orientacion comparando la `y` **sin transformar**, asi que
+al aplicar una escala vertical negativa el orden se invertia y el recorrido de scanline **nunca activaba** la arista (`ey
+<= scan_y_top` de entrada). El modulo `raster_glyph` estaba en master desde la ronda 310 con ese fallo, y no lo cazaron sus
+cinco tests porque todos usan una escala vertical positiva.
+
+**El arreglo, en `raster_glyph.rs`**: decidir la orientacion sobre la `y` **ya transformada**, para que `y0 <= y1` siempre
+en el espacio en que trabaja el rasterizador, sea cual sea el signo de la escala.
+
+Con eso:
+
+- `glyph_bitmap` produce un bitmap 10x10 con el centro a 255 (**el cuadrado se rellena**);
+- los cinco tests de `raster_glyph` siguen verdes;
+- la suite entera, **140 tests**, verde; `clippy -D` y `fmt` limpios.
+
+Y queda anotado el hueco de cobertura: **los tests de `raster_glyph` no prueban una escala negativa**, que es justo lo que
+rompia. Ese es el test que faltaba, y el fallo estaba ahi desde hace nueve rondas.
