@@ -35,14 +35,18 @@ pub fn h_prefilter(pixels: &mut [u8], width: usize, height: usize, stride: usize
         let safe_width = width.saturating_sub(kernel);
         let mut index = 0usize;
         while index <= safe_width {
-            total += pixels[base + index] as u32 - buffer[index & OVER_MASK] as u32;
+            // The reference does this in unsigned arithmetic where the sum can wrap; here it saturates,
+            // because a wrap would be a silent wrong pixel and the tail values are discarded anyway.
+            total = total
+                .saturating_add(pixels[base + index] as u32)
+                .saturating_sub(buffer[index & OVER_MASK] as u32);
             buffer[(index + kernel) & OVER_MASK] = pixels[base + index];
             pixels[base + index] = (total / divisor) as u8;
             index += 1;
         }
         while index < width {
             // Past the safe width the incoming samples are the zero padding, so the sum only runs down.
-            total -= buffer[index & OVER_MASK] as u32;
+            total = total.saturating_sub(buffer[index & OVER_MASK] as u32);
             pixels[base + index] = (total / divisor) as u8;
             index += 1;
         }
@@ -68,7 +72,9 @@ pub fn v_prefilter(pixels: &mut [u8], width: usize, height: usize, stride: usize
             if at >= pixels.len() {
                 return;
             }
-            total += pixels[at] as u32 - buffer[index & OVER_MASK] as u32;
+            total = total
+                .saturating_add(pixels[at] as u32)
+                .saturating_sub(buffer[index & OVER_MASK] as u32);
             buffer[(index + kernel) & OVER_MASK] = pixels[at];
             pixels[at] = (total / divisor) as u8;
             index += 1;
@@ -78,7 +84,7 @@ pub fn v_prefilter(pixels: &mut [u8], width: usize, height: usize, stride: usize
             if at >= pixels.len() {
                 return;
             }
-            total -= buffer[index & OVER_MASK] as u32;
+            total = total.saturating_sub(buffer[index & OVER_MASK] as u32);
             pixels[at] = (total / divisor) as u8;
             index += 1;
         }
