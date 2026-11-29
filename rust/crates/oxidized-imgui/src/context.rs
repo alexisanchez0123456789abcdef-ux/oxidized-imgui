@@ -358,6 +358,8 @@ pub struct Context {
     /// The context popup state of each table, by table id. The reference gets this for free because it
     /// reuses the `ImGuiTable` instance across frames; the port restores it here.
     table_popup_memory: Vec<(u32, bool, i32)>,
+    /// The widths a resize wrote, by table id: the reference keeps them in its reused table instance.
+    table_width_memory: Vec<(u32, Vec<f32>)>,
     /// `BeginGroup`/`EndGroup`: the layout state each open group saved.
     group_stack: Vec<GroupSnapshot>,
     /// `SetNextWindowScroll` for the window about to start.
@@ -526,6 +528,7 @@ impl Default for Context {
             session_date: 0,
             table_ini: Vec::new(),
             table_popup_memory: Vec::new(),
+            table_width_memory: Vec::new(),
             group_stack: Vec::new(),
             next_scroll: None,
             next_flags: None,
@@ -4262,6 +4265,19 @@ impl Context {
             table.context_popup_open = *open;
             table.context_popup_column = *column;
         }
+        // The widths a resize wrote come back with the columns: the reference keeps them in the column of
+        // its table instance, which survives the frame.
+        if let Some((_, widths)) = self
+            .table_width_memory
+            .iter()
+            .find(|(id, _)| *id == table.id)
+        {
+            for (n, width) in widths.iter().enumerate() {
+                if let Some(column) = table.columns.get_mut(n) {
+                    column.width_request = *width;
+                }
+            }
+        }
         // `TableUpdateLayout` starts the rows at the inner window's cursor, which the scroll has
         // already moved, while the table's own rectangle stays on the window.
         if use_child {
@@ -4797,6 +4813,25 @@ impl Context {
         opens
     }
 
+    /// `TableSetColumnWidth`: the width the resize drag writes, inner width without padding. A fixed column
+    /// takes it and the following columns are merely offset, which is the reference's preferred path.
+    pub fn table_set_column_width(&mut self, column_n: i32, width: f32) {
+        let Some(mut table) = self.table.take() else {
+            return;
+        };
+        if table.layout_locked || column_n < 0 || column_n >= table.columns.len() as i32 {
+            self.table = Some(table);
+            return;
+        }
+        let min_width = self.style.frame_padding.x.max(1.0);
+        let n = column_n as usize;
+        let width_0 = width.max(min_width);
+        if table.columns[n].flags & crate::tables::column_flags::WIDTH_FIXED != 0 {
+            table.columns[n].width_request = width_0;
+        }
+        self.table = Some(table);
+    }
+
     /// `TableSetColumnWidthAutoSingle`: asks for one column to re-fit its width from its contents. A hidden
     /// column is ignored, and the reference sets the queue that stops it skipping items for a frame.
     pub fn table_set_column_width_auto_single(&mut self, column: i32) {
@@ -5064,6 +5099,20 @@ impl Context {
                 table.context_popup_open,
                 table.context_popup_column,
             )),
+        }
+        // The widths have to outlive the table instance for a resize to stick.
+        let widths: Vec<f32> = table
+            .columns
+            .iter()
+            .map(|column| column.width_request)
+            .collect();
+        match self
+            .table_width_memory
+            .iter_mut()
+            .find(|(id, _)| *id == table.id)
+        {
+            Some(slot) => slot.1 = widths,
+            None => self.table_width_memory.push((table.id, widths)),
         }
         self.table_lock_layout(&mut table);
         if table.is_inside_row {
@@ -8765,5 +8814,60 @@ mod resizable_edges_tests {
         );
         assert_eq!(min_x, 43.0, "the first column starts one pixel earlier");
         assert_eq!(max_x, 201.0, "and the last one ends one pixel later");
+    }
+}
+
+#[cfg(test)]
+mod set_column_width_tests {
+    use super::*;
+
+    /// `TableSetColumnWidth` writes the request and it survives the next frame, which is what makes a
+    /// resize drag stick: the reference keeps the width in the column of its reused table instance.
+    #[test]
+    fn a_resized_column_keeps_its_width_next_frame() {
+        let mut ctx = Context::new();
+        let mut widths = [(0.0f32, 0.0f32); 2];
+        for frame in 0..2 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "S",
+                Some(Vec2 { x: 40.0, y: 40.0 }),
+                Some(Vec2 { x: 400.0, y: 300.0 }),
+                false,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+            ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+            if frame == 0 {
+                ctx.table_set_column_width(0, 100.0);
+            }
+            ctx.table_headers_row();
+            if frame == 1 {
+                widths = match ctx.table.as_ref() {
+                    Some(table) => [
+                        (table.columns[0].width_request, table.columns[0].width_given),
+                        (table.columns[1].width_request, table.columns[1].width_given),
+                    ],
+                    None => widths,
+                };
+            }
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert_eq!(
+            widths[0].1, 100.0,
+            "the resized width sticks, got {widths:?}"
+        );
+        assert_eq!(
+            widths[1].1, 80.0,
+            "the neighbour keeps its width, got {widths:?}"
+        );
     }
 }
