@@ -3150,3 +3150,26 @@ exactos.
 Unidad siguiente, con nombre: **respetar `WidthFixed` con ancho explicito en una tabla `Resizable`** — el port toma
 `width_request` del contenido donde el reference conserva `InitStretchWeightOrWidth`. Se verifica con el escenario de
 esta ronda, que ya esta escrito y solo hay que volver a poner.
+
+### ACOTADO (ronda 268): el ancho declarado llega ya mal, antes del reparto
+
+Intento de arreglo del desajuste de la ronda 267, con un test que lo reprodujo en Rust (sin sonda ni driver):
+
+```
+assertion failed: the declared 60 must survive, got (7.0, 7.0)
+```
+
+Se probaron dos cosas y **ninguna** basta, porque el dato ya llega mal:
+
+1. Que la rama de columna fija forzara `width_request = init_width` cuando nadie pide reajuste: sigue dando 7.
+2. Imprimir despues del cambio la pareja `(width_request, width_given)`: **`init_width` mismo es 7**, no 60.
+
+O sea: el 60 declarado en `TableSetupColumn` **no llega** a `init_width`; algo lo sustituye por el ancho del contenido antes de
+`TableUpdateLayout`. El fallo esta en `table_setup_column` o en la restauracion de estado por id de tabla, no en `[Part 3b]`.
+
+Se revirtio el cambio y el test; el arbol queda limpio. La proxima ronda empieza **imprimiendo `init_width` inmediatamente
+despues de `table_setup_column`**, antes de cualquier layout: si ya es 7 ahi, el culpable es el setup; si es 60 y luego
+cambia, es la restauracion.
+
+Metodo que si funciono: este test de Rust reproducjo el fallo del driver en segundos y sin compilar C++. Para la proxima
+sonda, ese es el camino corto.
