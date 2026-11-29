@@ -4439,3 +4439,27 @@ El test afirma **dos** cosas:
 final. Con el arreglo, pasa. Un test de regresion que no se ha visto fallar contra el codigo viejo es solo una suposicion.
 
 `clippy -D` y `fmt` limpios; 141 tests.
+
+### CERRADA (ronda 321): el atlas de una fuente — `fonts` completo de punta a punta
+
+`font_atlas.rs`: el ultimo eslabon. Todo lo de debajo existe y esta probado por separado — leer el fichero, rasterizar
+un glifo, empaquetar rectangulos, escribir pixeles — y esto es lo que los hace producir **lo que el renderizador
+muestrea**: una textura mas, por glifo, el rectangulo que ocupa y las coordenadas para muestrearlo.
+
+- `build_atlas`: para cada codepoint, `glyph_bitmap` -> `AtlasPacker::add_rect` -> `AtlasTexture::blit` -> `uv`;
+- `AtlasGlyph`: codepoint, rectangulo, UV, y los desplazamientos desde la pluma;
+- `BuiltAtlas::glyph(codepoint)`: buscar uno.
+
+**Dos casos que se distinguen a proposito**: un codepoint que la fuente no puede dibujar (no esta en su mapa, es un
+compuesto, es un espacio) **se salta** — no es un error, porque el atlas se construye de una lista que el llamador pide y
+los que no estan son justo los que nunca se le pediran. Lo que **si** se rechaza es un glifo que **no cabe**: el llamador
+pidio una textura de un tamano y perder glifos en silencio se veria como texto ausente sin razon.
+
+**Tres tests**:
+
+1. un glifo recorre la cadena entera: se empaqueta, se escribe **en el rectangulo que se le dio** (centro 255, esquina
+   lejana 0) y sus UV apuntan exactamente ahi;
+2. un codepoint sin glifo se salta, y un atlas vacio **no se construye** — una textura vacia no es una fuente;
+3. una textura demasiado pequena no da atlas en vez de uno roto.
+
+`clippy -D` y `fmt` limpios; 144 tests.
