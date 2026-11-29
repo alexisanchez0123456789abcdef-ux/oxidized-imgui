@@ -3039,3 +3039,23 @@ La suite entera sigue verde: 62 en la lib + 10 ficheros + 3 + 2.
 Lo que queda del punto (4): las dos ordenes de tamano ("Size all" / "Size column to fit"), que necesitan
 `TableSetColumnWidthAutoSingle/All`, y el submenu de reinicio. La maquinaria del menu (apertura, popup, items, toggle)
 ya esta entera.
+
+### CERRADA (ronda 263): las peticiones de ancho automatico (`TableSetColumnWidthAutoSingle/All`)
+
+Portada la maquinaria que alimenta tanto las dos ordenes de tamano del menu como el punto (2) de la cola:
+
+- `Table` gana `auto_fit_single_column`; `TableColumn` gana `cannot_skip_items_queue` y `auto_fit_queue` (el reference
+  guarda cuatro valores de cada uno; el port guarda la cuenta pendiente, que es lo que escribe una peticion).
+- `table_set_column_width_auto_single(n)`: ignora columnas ocultas o fuera de rango, y si esta visible pone
+  `cannot_skip_items_queue = 1` y registra la columna.
+- `table_set_column_width_auto_all()`: recorre todas, **saltando** la columna oculta que no sea stretch (su peso no se
+  puede reiniciar, como dice el comentario del reference), y pone `cannot_skip_items_queue = 1` y `auto_fit_queue = 2`.
+
+Verificado con `the_autofit_requests_reach_the_right_columns`: con tres columnas y la tercera oculta, el `All` deja
+`(1, 2)` en las dos visibles y `(0, 0)` en la oculta; el `Single` sobre una visible la registra y sobre la oculta la
+ignora.
+
+La suite entera sigue verde: 63 en la lib + 10 ficheros + 3 + 2.
+
+Lo que falta para que se note: el **consumo** en el layout, o sea calcular el ancho a partir del contenido
+(`TableGetColumnWidthAuto`) cuando la cola lo pide. Eso es el corazon del punto (2).

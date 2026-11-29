@@ -149,6 +149,11 @@ pub struct TableColumn {
     pub stretch_weight: f32,
     /// `column->MinX`: where the column starts, padding included.
     pub min_x: f32,
+    /// `column->CannotSkipItemsQueue` and `column->AutoFitQueue`: the frames during which the column must
+    /// not skip its items and must re-fit its width. The reference stores four values each; the port keeps
+    /// the pending count, which is what a request writes.
+    pub cannot_skip_items_queue: u32,
+    pub auto_fit_queue: u32,
     /// `column->MaxX`: where the next column starts.
     pub max_x: f32,
     /// `column->WorkMinX`: where the cell content starts.
@@ -236,6 +241,8 @@ pub struct Table {
     pub freeze_rows_count: i32,
     /// `table->IsUnfrozenRows`: set before the layout so the clipper can benefit from it.
     pub is_unfrozen_rows: bool,
+    /// `table->AutoFitSingleColumn`: the column the single auto-fit applies to, `-1` when none.
+    pub auto_fit_single_column: i32,
     /// `table->SortSpecs.Specs`: the columns the caller should sort by, with their direction.
     pub sort_specs: Vec<(usize, i32)>,
     /// `table->IsSortSpecsDirty`: set when the specs changed and cleared when they are handed out.

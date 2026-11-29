@@ -4791,6 +4791,41 @@ impl Context {
         opens
     }
 
+    /// `TableSetColumnWidthAutoSingle`: asks for one column to re-fit its width from its contents. A hidden
+    /// column is ignored, and the reference sets the queue that stops it skipping items for a frame.
+    pub fn table_set_column_width_auto_single(&mut self, column: i32) {
+        let Some(mut table) = self.table.take() else {
+            return;
+        };
+        if column < 0 || column >= table.columns.len() as i32 {
+            self.table = Some(table);
+            return;
+        }
+        let n = column as usize;
+        if table.columns[n].enabled {
+            table.columns[n].cannot_skip_items_queue = 1;
+            table.auto_fit_single_column = column;
+        }
+        self.table = Some(table);
+    }
+
+    /// `TableSetColumnWidthAutoAll`: the same request for every column. A hidden stretch column is skipped
+    /// because its weight cannot be reset.
+    pub fn table_set_column_width_auto_all(&mut self) {
+        let Some(mut table) = self.table.take() else {
+            return;
+        };
+        for column in table.columns.iter_mut() {
+            let stretch = column.flags & crate::tables::column_flags::WIDTH_STRETCH != 0;
+            if !column.enabled && !stretch {
+                continue;
+            }
+            column.cannot_skip_items_queue = 1;
+            column.auto_fit_queue = 2;
+        }
+        self.table = Some(table);
+    }
+
     /// `TableDrawDefaultContextMenu`, visibility section: one checkable entry per hideable column. The
     /// reference also offers sizing and reset commands here; the port starts with the visibility ones,
     /// which are the ones that call `TableSetColumnEnabled`.
@@ -8326,5 +8361,71 @@ mod context_menu_items_tests {
         ctx.end_frame();
         assert_eq!(listed.len(), 2, "only the two hideable columns are listed");
         assert!(listed.iter().all(|enabled| *enabled), "they start enabled");
+    }
+}
+
+#[cfg(test)]
+mod autofit_tests {
+    use super::*;
+
+    /// `TableSetColumnWidthAutoAll` queues both the re-fit and the "do not skip items" flag on every
+    /// visible column, and skips a hidden non-stretch one. `...AutoSingle` records the column, and ignores
+    /// a hidden one.
+    #[test]
+    fn the_autofit_requests_reach_the_right_columns() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_table(
+            "T",
+            3,
+            crate::tables::table_flags::SIZING_FIXED_FIT | crate::tables::table_flags::HIDEABLE,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        ctx.table_setup_column("A", 0, 60.0);
+        ctx.table_setup_column("B", 0, 60.0);
+        ctx.table_setup_column("C", crate::tables::column_flags::DEFAULT_HIDE, 60.0);
+        ctx.table_next_row();
+        ctx.table_next_column();
+        ctx.table_set_column_width_auto_all();
+        let all: Vec<(u32, u32)> = ctx
+            .table
+            .as_ref()
+            .map(|t| {
+                t.columns
+                    .iter()
+                    .map(|c| (c.cannot_skip_items_queue, c.auto_fit_queue))
+                    .collect()
+            })
+            .unwrap_or_default();
+        // The hidden column C is not a stretch column, so it is skipped.
+        ctx.table_set_column_width_auto_single(0);
+        let single = ctx
+            .table
+            .as_ref()
+            .map(|t| t.auto_fit_single_column)
+            .unwrap_or(-9);
+        ctx.table_set_column_width_auto_single(2);
+        let hidden_single = ctx
+            .table
+            .as_ref()
+            .map(|t| t.auto_fit_single_column)
+            .unwrap_or(-9);
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert_eq!(
+            all,
+            vec![(1, 2), (1, 2), (0, 0)],
+            "the hidden column is skipped"
+        );
+        assert_eq!(single, 0, "the visible column is recorded");
+        assert_eq!(hidden_single, 0, "the hidden column is ignored");
     }
 }
