@@ -5835,3 +5835,20 @@ este intento no cuadraba.
 la tabla, que es una linea.
 
 `report.ps1 -Check` en verde; 192 tests; 169 goldens.
+
+### CERRADA (ronda 376): `table_set_column_width`, verificado por la **geometria** (170 goldens)
+
+La unidad que la ronda anterior dejo medida entra a la primera. **Escenario `table_widths`** en los dos lados: tres columnas
+`WidthFixed` de 60, `TableSetColumnWidth(1, 120)` **entre** `TableSetupColumn` y la primera fila —donde el reference lo permite—
+y el volcado **despues** de `EndTable`, que es lo que hace comparable la lista fusionada.
+
+**122 lineas identicas**, 40 vertices: los bordes interiores caen en 60 y 180, que es exactamente lo que pidio el cambio de
+ancho. La API de usuario queda verificada **por lo que dibuja**, no por un numero interno.
+
+**170 goldens**; **192 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Las tres lecciones de la ronda anterior, ya aplicadas en esta**:
+
+1. el ancho se fija **antes** de la primera fila (si no, el reference aborta);
+2. el volcado va **despues** de `EndTable` (si no, solo se ve el canal activo);
+3. el escenario se escribe de una vez, con anclas unicas, en lugar de editar el driver a ciegas.
