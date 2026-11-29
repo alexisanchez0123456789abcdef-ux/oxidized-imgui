@@ -5232,3 +5232,28 @@ el riesgo de tocar el dibujo de bordes.
 
 **Con esto la cola del usuario queda cerrada del todo**: (2), (3), (4) y (5) tenian ya su golden, el arrastre de (1) tambien
 (`tables_scroll_drag`), y la re-emision del freeze —la unica que faltaba— ya lo tiene.
+
+### CERRADA (ronda 353): `w_tables` acreditada — **89.3 % -> 89.9 %** (proyecto **90.6 %**)
+
+La ultima pieza abierta de la fila de tablas era exactamente la que se cerro en la ronda anterior, asi que la casilla pasa a
+`done` con la evidencia del golden nuevo: `tables_freeze` (1045 lineas, 164 escenarios) verifica byte a byte el congelado con
+`TableSetupScrollFreeze(0, 1)`, el desplazamiento con la rueda, el fondo de la ventana con su clip fullscreen, las dos listas
+(ventana y tabla hija), la cabecera congelada en su clip interior y el borde fuerte del descongelado.
+
+**El proyecto cruza el 90 %**: reescritura **89.9 %**, proyecto **90.6 %**, techo **93.7 %**.
+
+### LO QUE QUEDA: `platform` (3 puntos) y `examples` (2)
+
+Con `docking` fuera de alcance (no existe en este arbol), los **5 puntos restantes** estan en las dos casillas de backends que
+siguen vacias. Plan para `platform`, que es la grande:
+
+1. **la cola de eventos del reference** (`ImGuiIO::AddMousePosEvent`, `AddMouseButtonEvent`, `AddMouseWheelEvent`,
+   `AddKeyEvent`, `AddFocusEvent` y el `UpdateInputEvents` que los dosifica): una posicion de raton por frame, un cambio de
+   boton por frame, los modificadores agrupados, y el descarte de eventos repetidos. Es la pieza que hoy falta — el port tiene
+   `add_key_event` y `add_input_character` pero **no la cola ni la dosificacion**;
+2. **el mapeo de teclas de plataforma** a `Key` (lo que en el reference hacen `ImGui_ImplWin32_MapKeyCodes` y equivalentes);
+3. **el portapapeles y el IME** como funciones de la capa de plataforma.
+
+Sin ventana real (no hay dependencias de sistema en el port) la verificacion tendria que ser **tests unitarios derivados del
+codigo del reference**, no goldens: eso hay que decidirlo antes de empezar, porque cambia el criterio de "verificado" y el
+protocolo de esta sesion exige que cada unidad quede comprobada de verdad.
