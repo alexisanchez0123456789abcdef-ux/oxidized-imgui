@@ -245,6 +245,9 @@ pub struct Table {
     pub auto_fit_single_column: i32,
     /// `table->HoveredColumnBorder`: the column whose right border the mouse is on, `-1` when none.
     pub hovered_column_border: i32,
+    /// `InnerWindow->DecoInnerSizeX1`: how much the frozen columns cover, from the table's left edge to
+    /// the right edge of the last frozen one. The scroll code uses it so the frozen part stays put.
+    pub deco_inner_size_x1: f32,
     /// `table->SortSpecs.Specs`: the columns the caller should sort by, with their direction.
     pub sort_specs: Vec<(usize, i32)>,
     /// `table->IsSortSpecsDirty`: set when the specs changed and cleared when they are handed out.
@@ -964,6 +967,17 @@ impl Table {
             // The content extent restarts at the column's work edge on every layout.
             column.content_max_x = column.work_min_x;
             min_x = column.max_x;
+        }
+        // [Part 13] The frozen columns cover from the table's left edge to the right edge of the last
+        // frozen one, which is what the inner window's decoration records so it stays put when scrolling.
+        self.deco_inner_size_x1 = 0.0;
+        if self.freeze_columns_request > 0 {
+            let last = (self.freeze_columns_request - 1) as usize;
+            if let Some(&column_n) = self.display_order_to_index.get(last) {
+                if let Some(column) = self.columns.get(column_n as usize) {
+                    self.deco_inner_size_x1 = column.max_x - self.outer_rect.0.x;
+                }
+            }
         }
         // The columns keep their declared index as their identity; only the chain above moves.
 

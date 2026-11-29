@@ -5440,6 +5440,14 @@ impl Context {
         self.io.mouse_cursor
     }
 
+    /// `InnerWindow->DecoInnerSizeX1`: how far the frozen columns reach from the table's left edge.
+    pub fn table_deco_inner_size_x1(&self) -> f32 {
+        self.table
+            .as_ref()
+            .map(|table| table.deco_inner_size_x1)
+            .unwrap_or(0.0)
+    }
+
     /// `table->HoveredColumnBorder`: the column whose right border the mouse is on, `-1` when none.
     pub fn table_hovered_column_border(&self) -> i32 {
         self.table
@@ -9084,5 +9092,55 @@ mod resize_cursor_tests {
             "on the border"
         );
         assert_eq!(cursors[1], crate::io::MouseCursor::Arrow, "away from it");
+    }
+}
+
+#[cfg(test)]
+mod freeze_deco_tests {
+    use super::*;
+
+    /// `[Part 13]`: the decoration of the inner window records how far the frozen columns reach, from the
+    /// table's left edge to the right edge of the last frozen one. Without frozen columns it is zero.
+    #[test]
+    fn the_frozen_columns_record_their_reach() {
+        let mut ctx = Context::new();
+
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 40.0, y: 40.0 }),
+            Some(Vec2 { x: 400.0, y: 300.0 }),
+            false,
+        );
+        ctx.begin_table(
+            "T",
+            3,
+            crate::tables::table_flags::RESIZABLE | crate::tables::table_flags::SCROLL_X,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+        ctx.table_setup_column("C", crate::tables::column_flags::WIDTH_FIXED, 40.0);
+        // Two columns frozen: the reach is the second column's right edge minus the table's left edge.
+        ctx.table_setup_scroll_freeze(2, 0);
+        ctx.table_headers_row();
+        let (outer_x, second_max_x) = match ctx.table.as_ref() {
+            Some(table) => (table.outer_rect.0.x, table.columns[1].max_x),
+            None => (0.0, 0.0),
+        };
+        let deco = (ctx.table_deco_inner_size_x1(), outer_x, second_max_x);
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert_eq!(
+            deco.0,
+            deco.2 - deco.1,
+            "the reach is the last frozen column edge minus the table edge, got {deco:?}"
+        );
+        assert!(
+            deco.0 > 0.0,
+            "two frozen columns reach somewhere, got {deco:?}"
+        );
     }
 }

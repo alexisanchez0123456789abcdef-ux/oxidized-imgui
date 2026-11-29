@@ -3414,3 +3414,24 @@ mismo sintoma que el arrastre de la ronda anterior.
 La suite entera sigue verde: 72 en la lib + 10 ficheros + 3 + 2.
 
 **Con esto el redimensionado de columnas queda completo**: setter, memoria, deteccion, lazo y cursor.
+
+### CERRADA (ronda 279): la primera pieza estructural del congelado
+
+Del `[Part 13]` de `TableUpdateLayout`, la mitad de las columnas:
+
+```cpp
+if (table->FreezeColumnsRequest > 0)
+    table->InnerWindow->DecoInnerSizeX1 = table->Columns[table->DisplayOrderToIndex[table->FreezeColumnsRequest - 1]].MaxX - table->OuterRect.Min.x;
+```
+
+Portado como `Table::deco_inner_size_x1`: con columnas pedidas para congelar, es el alcance desde el borde izquierdo de la
+tabla hasta el borde derecho de la **ultima** columna congelada **en orden de visualizacion** (que es lo que
+`DisplayOrderToIndex` resuelve). Sin columnas congeladas vale cero.
+
+Verificado con `the_frozen_columns_record_their_reach`: tres columnas, `TableSetupScrollFreeze(2, 0)`, y el alcance es
+exactamente `columns[1].max_x - outer_rect.x`, positivo.
+
+La mitad de las **filas** (`DecoInnerSizeY1 = LastFrozenHeight`) queda para cuando las filas congeladas se dibujen, que
+es la parte que necesita la geometria de canales.
+
+La suite entera sigue verde: 73 en la lib + 10 ficheros + 3 + 2.
