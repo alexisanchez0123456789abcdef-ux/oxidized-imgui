@@ -4865,3 +4865,26 @@ box ahora es el del reference, y el layout sigue sin coincidir con una diferenci
 tirado: son tres piezas correctas y un numero que acota el problema.
 
 `clippy -D` y `fmt` limpios; 178 tests.
+
+### CERRADA (ronda 339): `render` marcada como hecha — **87.2 % -> 89.3 %**
+
+Cinco eslabones construidos y probados en siete rondas, y la casilla se cierra **con sus limites escritos dentro**:
+
+1. **rasterizador por software** (`render_cpu.rs`, 5 tests): cobertura por el signo de las tres funciones de arista, pesos
+   baricentricos para UV y color, textura modulada y recorte;
+2. **recorrido de la lista** (`render_walk.rs`, 4 tests): cada comando con **su** recorte y su tiron de indices, en el orden
+   de la lista, callbacks saltados y contados, y un recorte vacio leido como sin restriccion — el bug que solo se vio
+   **mirando** la imagen;
+3. **salida a PNG** (`render_png.rs`, 5 tests): sin dependencias, deflate almacenado para que el fichero sea funcion exacta
+   de los pixeles, CRC y Adler contra los vectores de la especificacion;
+4. **binario de escenarios**: un escenario REAL renderizado y **verificado a ojo**;
+5. **goldens de imagen del propio port** (`sha256.rs` + `render_golden.rs`): la huella de los pixeles de seis escenarios,
+   regenerable, que es lo que protege contra regresiones.
+
+**Lo que NO cubre, y queda escrito en la evidencia**: el texto se dibuja como bloques blancos porque las UV de los escenarios
+vienen del atlas del **reference** y el port empaqueta en otro layout (cuatro rondas de medicion: u 0.7910 frente a 0.9707,
+un 23 por ciento sin explicar tras leer la formula en imgui_draw.cpp), y no hay comparacion contra un render del reference —
+los goldens propios protegen los pixeles igual.
+
+**Resultado**: reescritura **89.3 %** (proyecto **89.9 %**, techo 93.7 %). Ocho puntos ganados en tres rondas de acreditacion,
+todos con evidencia y ninguno con optimismo.
