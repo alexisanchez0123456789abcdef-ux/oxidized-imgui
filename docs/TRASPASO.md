@@ -5476,3 +5476,23 @@ muestran con UV nula. **El escenario necesita su propio `WriteLineUvs`** (o reut
 
 **Revertido entero**: `lib.rs`, `driver.cpp`, el golden y el fixture, ninguno llega a master. El widget sigue en master con sus
 dos tests; lo que falta es el oraculo, y ahora se sabe exactamente por que fallo.
+
+### CERRADA (ronda 363): `plot_lines` verificado **byte a byte** — la primera familia nueva, completa
+
+Con las dos causas de la ronda anterior resueltas, el escenario **coincide**: **82 lineas identicas**, marco y dos segmentos
+antialiasados incluidos.
+
+**La causa real era una sola**: el fixture **no llevaba la tabla de texturas de linea**. `WriteGlyphFixture` escribe solo los
+glifos, y la tabla la escribe `WriteLineUvFixture` **truncando el fichero** — asi que un escenario que necesita las dos cosas no
+podia usar ninguna de las dos tal cual. La solucion es **anadir** las entradas `line` al mismo fixture despues de la primera
+trama (que es cuando la tabla llega al estado compartido): glifos primero, tabla de lineas despues, en modo `ab`.
+
+**Las "dos decimas de pixel" desaparecieron solas**: no eran un error de posiciones sino **efecto de la tabla vacia** en la
+geometria de la linea antialiasada. Una medicion puede apuntar a un sitio equivocado — la leccion es que la primera hipotesis
+(UV) era la causa y la segunda (posiciones) era su consecuencia.
+
+**El widget sigue con sus dos tests** y ahora ademas tiene oraculo. **166 escenarios**, los 166 con golden; **192 tests**;
+`fmt` y `clippy -D` limpios.
+
+**`plot_lines` queda completa**: colores (179), widget (180), escenario y golden (182). Es la **primera familia nueva anadida
+despues de cerrar el rubric**, y el patron —colores, widget, escenario— queda probado.

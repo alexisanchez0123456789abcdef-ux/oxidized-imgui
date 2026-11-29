@@ -1547,6 +1547,66 @@ static void DumpTablesNextColumn()
 // on the second frame so the frozen header is re-emitted after the body.
 // The input event queue: everything is queued before the first frame and trickling spreads it over
 // the following ones, which is exactly what the queue exists for.
+// A three-point plot with explicit scale: the frame, then two anti-aliased segments between the
+// lerped points. The fixture carries the glyphs and the atlas line table, which the AA line samples.
+static void DumpPlotLines()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario plot_lines\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    baked->FindGlyph((ImWchar)'A');
+    const char bake_order[1] = { 'A' };
+    WriteGlyphFixture(font, bake_order, 1);
+
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    const float values[3] = { 0.0f, 0.5f, 1.0f };
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        if (frame == 0 && g_fixture_path != NULL)
+        {
+            FILE* f = fopen(g_fixture_path, "ab");
+            if (f != NULL)
+            {
+                ImDrawListSharedData* sd = ImGui::GetDrawListSharedData();
+                const int count = IM_DRAWLIST_TEX_LINES_WIDTH_MAX + 1 +
+                    IM_DRAWLIST_TEX_LINES_DETAILED_WIDTH_COUNT;
+                for (int n = 0; n < count; n++)
+                {
+                    const ImVec4& e = sd->TexUvLines[n];
+                    fprintf(f, "line %d %08x %08x %08x %08x\n", n, Bits(e.x), Bits(e.y), Bits(e.z),
+                        Bits(e.w));
+                }
+                fclose(f);
+            }
+        }
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImGui::PlotLines("##plot", values, 3, 0, NULL, 0.0f, 1.0f, ImVec2(100.0f, 50.0f));
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*dl);
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
+}
 static void DumpIoEvents()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -10076,6 +10136,12 @@ int main(int argc, char** argv)
         return 0;
     }
 
+    if (strcmp(name, "plot_lines") == 0)
+    {
+        DumpPlotLines();
+        ImGui::DestroyContext();
+        return 0;
+    }
     if (strcmp(name, "io_events") == 0)
     {
         DumpIoEvents();
