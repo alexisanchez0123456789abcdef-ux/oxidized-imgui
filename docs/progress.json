@@ -156,7 +156,7 @@
       "infra": false,
       "items": [
         { "id": "platform", "label": "Integración de plataforma (ventana, entrada)", "weight": 3, "done": false, "evidence": "" },
-        { "id": "render", "label": "Render de los draw lists (GPU)", "weight": 3, "done": false, "evidence": "" },
+        { "id": "render", "label": "Render de los draw lists (GPU)", "weight": 3, "done": false, "evidence": "primera pieza: render_cpu.rs, el rasterizador por software de los triangulos de la lista de dibujo. Recibe las tres DrawVert que lleva un comando (posicion, coordenada de textura y color) y llena el triangulo en una imagen RGBA, muestreando una textura y modulandola por el color interpolado, con el rectangulo de recorte del comando aplicado. La cobertura es el signo de las tres funciones de arista en el centro de cada pixel, que rellena cualquier triangulo sea cual sea el sentido de sus vertices; los pesos baricentricos interpolan UV y color. Cinco tests: un triangulo que cubre la imagen entera la rellena, uno que cubre un medio plano deja la otra mitad intacta, la coordenada de textura interpola (una textura de dos pixeles sale como degradado), el recorte se respeta y un triangulo fuera no cambia nada, y uno degenerado no divide por cero. Lo que falta del renderizador: agrupar por textura y recorte, recorrer los comandos de la lista, y la comparacion por imagen contra un render del reference" },
         { "id": "examples", "label": "Ejemplos de upstream funcionando", "weight": 2, "done": false, "evidence": "" }
       ]
     },
