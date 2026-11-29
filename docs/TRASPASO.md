@@ -3790,3 +3790,41 @@ convergiendo. Lo que hace falta es **leer el reference**: `TableBeginChild`, `Ta
 posible y sin tocar el camino comun de ventanas.
 
 Todo revertido; arbol limpio; suite verde.
+
+### ESTUDIADO (ronda 296): el reparto es transitorio y solo para las DECORACIONES
+
+Leido el reference (`imgui.cpp`, `Begin`, ~L8195). La regla completa:
+
+```cpp
+window->DrawList = &window->DrawListInst;   // toda ventana empieza con lista propia
+...
+if ((flags & ImGuiWindowFlags_ChildWindow) && !(flags & ImGuiWindowFlags_Popup) && !window_is_child_tooltip)
+{
+    ImGuiWindow* previous_child = parent->DC.ChildWindows.Size >= 2 ? ...[-2] : NULL;
+    bool previous_child_overlapping = previous_child ? previous_child->Rect().Overlaps(window->Rect()) : false;
+    bool parent_is_empty = (parent->DrawList->VtxBuffer.Size == 0);
+    if (window->DrawList->CmdBuffer.back().ElemCount == 0 && !parent_is_empty && !previous_child_overlapping)
+        render_decorations_in_parent = true;
+}
+if (render_decorations_in_parent)
+    window->DrawList = parent->DrawList;      // SOLO para las decoraciones
+RenderWindowDecorations(...);                 // fondo, borde, barras de scroll
+if (render_decorations_in_parent)
+    window->DrawList = &window->DrawListInst; // y se restaura ENSEGUIDA
+```
+
+**Las tres consecuencias, y explican los dos oraculos:**
+
+1. El **contenido** de un hijo va **siempre** a su propia lista. Por eso `S/BAR_...` lleva los 20 vertices de texto.
+2. Las **decoraciones** (fondo, borde, barra de scroll) van a la lista del **padre**, y por eso `tables_scroll_bar` tiene
+   una lista `S` con 12 vertices y colores de fondo/borde (`ff262626`, `80806e6e`).
+3. Pero **solo si el padre no esta vacio** (`parent_is_empty == false`). En `tables_freeze` el huesped `S` esta vacio, asi
+   que las decoraciones se quedan en la lista del hijo y hay **una sola** lista.
+
+Eso cierra el caso: no habia que decidir "quien comparte" sino **separar contenido de decoracion** y aplicar la condicion
+del padre vacio. Los tres discriminantes fallidos de las rondas 291-295 intentaban compartir el contenido, que nunca se
+comparte.
+
+**Unidad siguiente, con nombre**: mover el dibujo de **decoraciones** de la ventana hija (fondo, borde, barra) a la lista
+del padre cuando `!parent_is_empty` y el hijo no es popup ni tooltip, restaurando la lista despues. Con los dos oraculos
+(`tables_scroll_bar` = 2 listas, `tables_freeze` = 1) como criterio.
