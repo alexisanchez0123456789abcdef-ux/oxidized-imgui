@@ -2979,3 +2979,28 @@ cola, `SizingStretchProp` derivado del contenido: el port esta aplicando un esti
 La sonda se revirtio (era instrumentacion) y el arbol queda limpio. Siguiente unidad, ya con nombre: hacer que la
 politica `SizingFixedFit` **no** estire la ultima columna y deje el hueco, verificado con `tables_rowbg_two_columns` y
 con un escenario nuevo que imprima `hovered` para el hueco.
+
+### CERRADA (ronda 260): la politica de anchos por defecto y el clic derecho en la cabecera
+
+La ronda 259 dejo el diagnostico exacto (la ultima columna fija se estiraba hasta el borde) y esta ronda lo arregla
+**con una pieza que faltaba del propio `BeginTableEx`**: cuando el llamante no pide politica de anchos, el reference
+rellena la mascara:
+
+```cpp
+flags |= ((flags & ScrollX) || (outer_window->Flags & AlwaysAutoResize)) ? SizingFixedFit : SizingStretchSame;
+```
+
+El port no lo hacia, asi que `policy == 0` caia en la rama `else` de `TableSetupColumn` y **todas** las columnas sin
+flag se volvian `WidthStretch`: la ultima llenaba la tabla y no quedaba hueco. Arreglado en `begin_table`, con la
+condicion de autoajuste leida de las flags de la ventana.
+
+Con el hueco existiendo, el **clic derecho** del camino del reference (`TableHeadersRow`: release del boton derecho,
+`TableGetHoveredColumn() == columns_count`, `y` dentro de la fila) ya abre el menu: verificado con
+`right_click_past_the_last_column_opens_the_table_menu`, que pulsa y suelta sobre `(200, 15)` en una tabla
+`SizingFixedFit` y comprueba `context_popup_open` y `context_popup_column == -1`.
+
+**Nota que explica las rondas 77 y 78**: mi escenario de entonces declaraba la tabla **sin** flag de sizing, y el
+reference en ese caso tambien estira (`SizingStretchSame`), de modo que el hueco no existia en ninguno de los dos y el
+test estaba pidiendo algo que el reference no hace. El fallo real estaba en el valor por defecto, no en el clic.
+
+La suite entera sigue verde: 60 en la lib + 10 ficheros + 3 + 2.
