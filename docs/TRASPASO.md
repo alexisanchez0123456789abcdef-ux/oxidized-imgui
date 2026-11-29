@@ -4888,3 +4888,28 @@ los goldens propios protegen los pixeles igual.
 
 **Resultado**: reescritura **89.3 %** (proyecto **89.9 %**, techo 93.7 %). Ocho puntos ganados en tres rondas de acreditacion,
 todos con evidencia y ninguno con optimismo.
+
+### MEDIDO (ronda 340): donde diverge el `tables_freeze`, con las lineas delante
+
+Comparado el volcado del port contra `docs/reference/tables_freeze.txt`, la diferencia esta en **el primer frame y es de tres
+cosas concretas**, no de la re-emision que se suponia:
+
+| | port | reference |
+| --- | --- | --- |
+| cmd 0 clip | **00000000 x4 (ceros)** | `42240000 ...` (el clip de la ventana) |
+| cmd 0 elems (frames 1-2) | 144 | 144 (igual) |
+| cmd 1 elems | **24** | **30** |
+| cmd 2 idxoff (frames 1-2) | **168** | **174** |
+
+Dos hallazgos:
+
+1. **el clip del primer comando queda a ceros** en el port. No es un problema de `push_clip_rect` —el mecanismo esta bien en
+   `on_changed_clip_rect` y `set_current_clip` lo escribe en el ultimo comando— sino de **que la lista de la tabla** no recibe
+   el clip de la ventana por esa via. Es tambien la razon por la que el renderizador tuvo que tratar el clip vacio como "sin
+   restriccion" en la ronda 329: no era un artefacto de los escenarios, era **este** bug;
+2. **al comando de la cabecera le faltan 6 indices** (un quad: dos triangulos). Eso es exactamente la re-emision del borde de
+   la fila congelada que se buscaba, y desplaza los offsets siguientes 24 -> 30 y 168 -> 174.
+
+**Lo que NO se hizo**: arreglarlo. Con el presupuesto de la ronda agotado en la comparacion, se registra la medida en vez de
+empezar un cambio a ciegas. La proxima ronda tiene el rastro exacto: buscar por que la lista de la tabla no lleva el clip de
+la ventana al comando 0, y anadir el quad que falta en la cabecera.
