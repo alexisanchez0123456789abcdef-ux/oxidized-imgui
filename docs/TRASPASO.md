@@ -6188,3 +6188,23 @@ glifos que el fixture no hornea (`'0'`, `'.'`, `'5'` si, pero `'2'` no) frente a
 `"0.250"`** (`0`, `.`, `2`, `5`), que es exactamente la regla 1 del README — la que ya costo una ronda en `value_helpers`.
 
 **Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
+
+### APARCADO (ronda 394): `drag_float` — **el harness no puede arrastrar**, y se deja de intentar
+
+Tercer intento, con las dos lecciones aplicadas —fixture horneando `0`,`.`,`2`,`5` y un escenario con un **salto de 10 px**,
+muy por encima del umbral de 3.6— y el reference **sigue sin mover el valor**: `d2 v 00000000` tras saltar de 80 a 90 con el
+boton pulsado.
+
+Eso **cierra la investigacion**: el problema no es el escenario concreto ni el widget, es que **este harness no produce el estado
+de raton que `DragBehaviorT` necesita**. `IsMouseDragPastThreshold` depende de `MouseDragMaxDistanceSqr`, que
+`UpdateMouseInputs` calcula comparando con `MouseClickedPos`; algo del orden `MousePos`/`MouseDown` antes de `NewFrame` hace que
+esa distancia no crezca, y averiguarlo exige leer `UpdateMouseInputs` con el mismo detalle con que se leyo `DragBehaviorT`.
+
+**Decision, y es explicita**: `drag_float` **no se vuelve a intentar** sin antes resolver eso. Se han gastado **tres rondas**
+(214, 215, 216) y ninguna ha dejado codigo en master; dos de ellas dejaron el diagnostico, que es lo que se lleva esta.
+
+**Lo que queda escrito, y sirve para cualquier widget de arrastre futuro** (`drag_int`, `drag_float2`...): el escenario no se
+escribe a mano con posiciones fijas hasta que el harness pueda producir `MouseDragMaxDistanceSqr`; y si se retoma, el primer
+paso es leer `UpdateMouseInputs`, no el widget.
+
+**Revertido**: `context.rs` (campos y funcion), `lib.rs`, el driver, el golden y el fixture.
