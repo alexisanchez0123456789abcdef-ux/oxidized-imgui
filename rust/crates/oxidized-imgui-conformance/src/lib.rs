@@ -60,6 +60,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_rowbg_headers",
     "tables_next_column",
     "tables_header_hover",
+    "tables_header_menu",
     "tables_header_active",
     "tables_hovered",
     "tables_stretch_prop",
@@ -2933,6 +2934,74 @@ pub fn tables_next_column_dump() -> String {
     out
 }
 
+/// The `tables_header_menu` scenario: `TableOpenContextMenu(-1)` on a two-column table with outer
+/// borders, so the header context menu opens deterministically without simulating a right click. The
+/// popup is a window of its own, which is why every list is dumped.
+pub fn tables_header_menu_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags, column_flags, table_flags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_header_hover.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("glyph fixture");
+    let font = Font::from_pinned(&glyphs).expect("glyph fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.io_mut().delta_time = 0.1;
+    ctx.io_mut().mouse_down[0] = false;
+    ctx.io_mut().mouse_pos = None;
+
+    let mut out = String::new();
+    for frame in 0..4 {
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            false,
+        );
+        if frame == 0 {
+            out.push_str(&format!(
+                "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+            ));
+            out.push_str("scenario tables_header_menu\n");
+        }
+        let began = ctx.begin_table(
+            "T",
+            2,
+            table_flags::BORDERS_OUTER_H | table_flags::BORDERS_OUTER_V,
+            Vec2 { x: 0.0, y: 100.0 },
+        );
+        ctx.table_setup_column("A", column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_headers_row();
+        if frame == 0 {
+            ctx.table_open_context_menu(-1);
+        }
+        ctx.end_table();
+        if frame == 3 {
+            out.push_str(&format!("table begin {}\n", i32::from(began)));
+        }
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("tables_header_menu", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
 /// The `tables_header_hover` scenario: the mouse rests on the only header cell. Headers use
 /// `AllowOverlap`, which only reports hover when the item was already hovered on the previous frame,
 /// so the highlight shows up on the third frame; the dump is that one.
@@ -11020,6 +11089,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_rowbg_headers" => Some(tables_rowbg_headers_dump()),
         "tables_next_column" => Some(tables_next_column_dump()),
         "tables_header_hover" => Some(tables_header_hover_dump()),
+        "tables_header_menu" => Some(tables_header_menu_dump()),
         "tables_header_active" => Some(tables_header_active_dump()),
         "tables_hovered" => Some(tables_hovered_dump()),
         "tables_stretch_prop" => Some(tables_stretch_prop_dump()),
