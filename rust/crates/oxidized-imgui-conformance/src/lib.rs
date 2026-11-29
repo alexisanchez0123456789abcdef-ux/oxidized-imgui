@@ -77,6 +77,7 @@ pub const SCENARIOS: &[&str] = &[
     "text_wrapped",
     "menu_item_check",
     "ini_save",
+    "group",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4024,6 +4025,80 @@ pub fn ini_save_dump() -> String {
         }
     }
     out.push_str("ini_end\n");
+    out
+}
+
+/// The `group` scenario: `BeginGroup`/`EndGroup` makes the rows between them a single item whose box
+/// is their extent, so the next row starts below the whole group and `item_rect` reports that box.
+pub fn group_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/group.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("group fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario group\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            false,
+        );
+        ctx.text("A");
+        ctx.begin_group();
+        ctx.text("B");
+        ctx.text("C");
+        ctx.end_group();
+        let min = ctx.item_rect_min();
+        let max = ctx.item_rect_max();
+        let cursor = ctx.cursor_pos();
+        out.push_str(&format!(
+            "frame {frame} group {:08x} {:08x} {:08x} {:08x} cursor {:08x} {:08x}\n",
+            min.x.to_bits(),
+            min.y.to_bits(),
+            max.x.to_bits(),
+            max.y.to_bits(),
+            cursor.x.to_bits(),
+            cursor.y.to_bits()
+        ));
+        ctx.text("D");
+        let after = ctx.cursor_pos();
+        out.push_str(&format!(
+            "frame {frame} after {:08x} {:08x}\n",
+            after.x.to_bits(),
+            after.y.to_bits()
+        ));
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("group", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
     out
 }
 
@@ -10216,6 +10291,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "text_wrapped" => Some(text_wrapped_dump()),
         "menu_item_check" => Some(menu_item_check_dump()),
         "ini_save" => Some(ini_save_dump()),
+        "group" => Some(group_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

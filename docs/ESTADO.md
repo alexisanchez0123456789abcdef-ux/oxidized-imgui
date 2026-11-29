@@ -2,16 +2,16 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **72.5 %**
+## Reescritura a Rust: **73.2 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 74.2 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 74.8 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
 
 | Área | Peso | Avance |
 | --- | ---: | ---: |
-| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 78 % |
+| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 80 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
 | Fuentes y texto | 13 | 31 % |
@@ -56,6 +56,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Desplazamiento de índices por comando** — golden cmd_offsets
 - **Cierre de ventana: recorte bajo la banda y limpieza de comandos** — goldens window_bg y window_title + sonda de comandos
 - **Escena completa: ventana con título y botón, comparada entera** — golden scene_window_button
+- **Grupos: BeginGroup/EndGroup guarda y restaura el estado del layout (cursor, extremos, borde de linea y altura) y el grupo entra como un solo item con la caja de todo su contenido** — golden group (dos frames: A, un grupo con B y C, y D detras; con el rectangulo del item del grupo y el cursor tras el)
 - **Pila de recorte y cortes de comando** — golden clip_stack
 - **Persistencia de ajustes: la sección de ventanas de SaveIniSettingsToMemory (Pos, Size, Collapsed, el orden de creación y la fecha de sesión inyectable)** — golden ini_save (dos ventanas con posición y tamaño) + context::tests::ini_settings_write_the_windows_and_the_session_date
 - **Estructuras con el layout exacto de C++** — draw_list::tests::layouts_match_reference
@@ -121,7 +122,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 
 - Ciclo de frame completo: validación de IO y reset de draw data (peso 4)
 - Pila de ventanas: colapso, scroll, foco, orden, auto-tamaño (peso 4)
-- Layout completo: wrap, columnas, alineación, grupos (peso 4)
+- Nodos y disposición de dock (peso 4)
 
 ## Cómo se actualiza
 

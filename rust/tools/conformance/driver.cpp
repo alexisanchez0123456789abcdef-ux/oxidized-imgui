@@ -2501,6 +2501,71 @@ static void DumpIniSave()
     }
     printf("ini_end\n");
 }
+// group: `BeginGroup`/`EndGroup` makes the rows between them a single item whose box is their extent,
+// so the next row starts below the whole group and `GetItemRect` reports that box.
+static void DumpGroup()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario group\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[4] = { 'A', 'B', 'C', 'D' };
+    for (int i = 0; i < 4; i++)
+        baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 4);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoBackground;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("S", NULL, flags);
+        ImGui::Text("A");
+        ImGui::BeginGroup();
+        ImGui::Text("B");
+        ImGui::Text("C");
+        ImGui::EndGroup();
+        const ImVec2 group_min = ImGui::GetItemRectMin();
+        const ImVec2 group_max = ImGui::GetItemRectMax();
+        const ImVec2 cursor = ImGui::GetCursorPos();
+        printf("frame %d group %08x %08x %08x %08x cursor %08x %08x\n", frame, Bits(group_min.x),
+            Bits(group_min.y), Bits(group_max.x), Bits(group_max.y), Bits(cursor.x),
+            Bits(cursor.y));
+        ImGui::Text("D");
+        {
+            const ImVec2 after = ImGui::GetCursorPos();
+            printf("frame %d after %08x %08x\n", frame, Bits(after.x), Bits(after.y));
+        }
+        ImGui::End();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -9009,6 +9074,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "ini_save") == 0)
     {
         DumpIniSave();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "group") == 0)
+    {
+        DumpGroup();
         ImGui::DestroyContext();
         return 0;
     }

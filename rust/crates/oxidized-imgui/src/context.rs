@@ -249,8 +249,20 @@ pub enum StyleVar {
     ItemInnerSpacing,
 }
 /// Frame state, identifier stack, style, input state and the open window stack.
-#[derive(Debug)]
+/// The layout state `BeginGroup` saves and `EndGroup` restores: the reference keeps the same fields in
+/// `ImGuiGroupData`, and the group then enters the layout as a single item of its whole extent.
+#[derive(Clone, Copy, Debug, Default)]
+struct GroupSnapshot {
+    cursor: Vec2,
+    cursor_max: Vec2,
+    line_start_x: f32,
+    line_height: f32,
+    last_min: Vec2,
+    last_max: Vec2,
+    has_item: bool,
+}
 
+#[derive(Debug)]
 pub struct Context {
     id_stack: Vec<ImGuiID>,
     frame_count: u64,
@@ -317,6 +329,8 @@ pub struct Context {
     /// The date the `.ini` writer stamps on each window (`yyyymmdd`); zero means unknown, which is
     /// what keeps the save reproducible until the application hands one in.
     session_date: u32,
+    /// `BeginGroup`/`EndGroup`: the layout state each open group saved.
+    group_stack: Vec<GroupSnapshot>,
     /// `SetNextWindowScroll` for the window about to start.
     next_scroll: Option<Vec2>,
     /// g.ScrollbarClickDeltaToGrabCenter: where inside the grab the seek started.
@@ -473,6 +487,7 @@ impl Default for Context {
             cell_index_start: 0,
             memory: Vec::new(),
             session_date: 0,
+            group_stack: Vec::new(),
             next_scroll: None,
             next_flags: None,
             next_focus: false,
@@ -5925,6 +5940,60 @@ impl Context {
     /// (`yyyymmdd`). Zero, the default, means the date is unknown and no `LastUsed` is written.
     pub fn set_session_date(&mut self, date: u32) {
         self.session_date = date;
+    }
+
+    /// `ImGui::BeginGroup`: everything submitted until [`Context::end_group`] becomes one item whose
+    /// box is the extent of its contents.
+    pub fn begin_group(&mut self) {
+        let Some(window) = self.windows.last_mut() else {
+            return;
+        };
+        let snapshot = GroupSnapshot {
+            cursor: window.cursor,
+            cursor_max: window.cursor_max,
+            line_start_x: window.line_start_x,
+            line_height: window.line_height,
+            last_min: window.last_min,
+            last_max: window.last_max,
+            has_item: window.has_item,
+        };
+        // `window->DC.CursorMaxPos = window->DC.CursorPos`: the group measures from its own start.
+        window.cursor_max = window.cursor;
+        self.group_stack.push(snapshot);
+    }
+
+    /// `ImGui::EndGroup`: the group's box runs from where it started to the furthest point its
+    /// contents reached, and the next item starts below it as if the whole group were one item.
+    pub fn end_group(&mut self) {
+        let Some(group) = self.group_stack.pop() else {
+            return;
+        };
+        let Some(window) = self.windows.last_mut() else {
+            return;
+        };
+        // `group_bb`: the last item's rect also counts, which is what makes a table inside a group
+        // report its full height.
+        let vmax = |a: Vec2, b: Vec2| Vec2 {
+            x: a.x.max(b.x),
+            y: a.y.max(b.y),
+        };
+        let mut max = vmax(window.cursor_max, group.cursor);
+        if window.has_item {
+            max = vmax(max, window.last_max);
+        }
+        window.cursor = group.cursor;
+        window.cursor_max = vmax(group.cursor_max, max);
+        window.line_start_x = group.line_start_x;
+        window.line_height = group.line_height;
+        window.last_min = group.last_min;
+        window.last_max = group.last_max;
+        window.has_item = group.has_item;
+        let size = Vec2 {
+            x: max.x - group.cursor.x,
+            y: max.y - group.cursor.y,
+        };
+        // `ItemSize(group_bb.GetSize())` + `ItemAdd(group_bb, 0, NULL, NoTabStop)`.
+        self.dummy(size);
     }
 
     /// `ImGui::PushTextWrapPos`: the wrap position of the current window, restored by the pop.
