@@ -261,6 +261,23 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 228): las tablas de rangos del atlas
+
+Segundo eslabon cerrado de `atlas`, tambien sin rasterizador: las listas que `ImFontAtlas::GetGlyphRanges*`
+devuelve (`imgui_draw.cpp`).
+
+- `rust/crates/oxidized-imgui/src/glyph_range_tables.rs`: `DEFAULT`, `CYRILLIC`, `THAI`, `VIETNAMESE`, `KOREAN`,
+  `GREEK` y el indice `ALL` con los nombres del reference. **46 tests**.
+- `rust/tools/ranges/{tables_probe.cpp,build_tables.bat}` y `glyph_range_tables.txt`: la sonda imprime los pares
+  tal cual (sin el `0` final) y el test compara **byte a byte**.
+
+Detalle que costo una pasada: el volcado del reference **no imprime el terminador** (`0`), asi que el test filtra
+los ceros de las constantes antes de comparar; si no, la primera linea sale con un `0` de mas.
+
+Las tablas grandes (`Japanese`, `ChineseSimplifiedCommon`, `ChineseFull`) quedan para otra ronda: son listas de
+miles de codepoints y `ChineseSimplifiedCommon` ademas construye el resultado con un algoritmo sobre una lista base,
+asi que merecen su propio testigo.
+
 ### CERRADA (ronda 227): el constructor de rangos de glifos, con golden
 
 Primer eslabon del area `atlas` que **si** se cierra: `ImFontGlyphRangesBuilder` (`imgui_draw.cpp`), la pieza que
