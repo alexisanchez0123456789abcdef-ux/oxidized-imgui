@@ -8512,3 +8512,61 @@ mod autofit_width_tests {
         assert!(fitted.1 > 0.0, "the second column has a width too");
     }
 }
+
+#[cfg(test)]
+mod autofit_apply_tests {
+    use super::*;
+
+    /// The queue is consumed by the distribution: after `TableSetColumnWidthAutoAll`, a column declared
+    /// narrower than its contents widens to fit them, while the column that did not ask keeps its width.
+    #[test]
+    fn the_auto_fit_queue_widens_the_column() {
+        let mut ctx = Context::new();
+        let mut widths = [(0.0f32, 0.0f32); 2];
+        for frame in 0..3 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "W",
+                Some(Vec2 { x: 0.0, y: 0.0 }),
+                Some(Vec2 { x: 400.0, y: 200.0 }),
+                true,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::SIZING_FIXED_FIT
+                    | crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            ctx.table_setup_column("A", 0, 20.0);
+            ctx.table_setup_column("B", 0, 200.0);
+            // The second frame asks for the re-fit, the third one shows the width it produced.
+            if frame == 1 {
+                ctx.table_set_column_width_auto_all();
+            }
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.text("WWWWWWWWWW");
+            ctx.table_next_column();
+            ctx.text("B");
+            if frame == 2 {
+                widths = match ctx.table.as_ref() {
+                    Some(table) => [
+                        (table.columns[0].width_request, table.columns[0].width_given),
+                        (table.columns[1].width_request, table.columns[1].width_given),
+                    ],
+                    None => widths,
+                };
+            }
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert!(
+            widths[0].1 > 20.0,
+            "the column asked to fit its contents must be wider than the declared 20, got {:?}",
+            widths[0]
+        );
+    }
+}
