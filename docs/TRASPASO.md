@@ -5695,3 +5695,26 @@ entender **por que el escenario ve la tabla de lineas en el binario y no en el t
 el tamaño de la tabla que `parse_line_uvs` devuelve para este fixture.
 
 **Revertido**: `style.rs`, `context.rs`, `lib.rs`, el driver, el golden y el fixture.
+
+### REPRODUCIDO (ronda 370): el checkbox cuadra en el binario y **falla en los dos tests**
+
+Tercer intento, y esta vez el fallo esta **aislado y es reproducible**, que vale mas que el intento:
+
+| ruta | resultado |
+| --- | --- |
+| `cargo run --bin conformance-dump checkbox` | **exito**, 126 lineas, golden identico |
+| `cargo test --test golden` | **panico**: *line-texture table not pinned (index 39)* |
+| `cargo test --lib every_scenario_has_a_dump` | **panico**: el mismo |
+
+Y el **fixture tiene las 46 filas** de la tabla (`line 0` .. `line 45`), que cubren de sobra el indice 39. El escenario fija la
+tabla con `parse_line_uvs` + `set_line_uv_lines`, igual que `plot_lines`, que **si** pasa los tests.
+
+**Lo que eso descarta**: no es el fixture, no es `parse_line_uvs` (46 entradas), no es el escenario (funciona en el binario).
+
+**Lo que queda como unica explicacion**: el **camino de compilacion de los tests**. Los binarios de test de esta crate se generan
+bajo `target/debug/build/oxidized-imgui/.../out/`, asi que hay un **build script** que los produce; si la generacion no incluye
+lo ultimo, los tests corren una version distinta de la misma funcion. Es lo primero que hay que leer la proxima vez:
+**`rust/crates/*/build.rs`**.
+
+**Revertido**: `style.rs`, `context.rs`, `lib.rs`, el driver, el golden y el fixture. La implementacion del checkbox y su color
+exacto siguen documentados en la ronda anterior, listos para cuando el camino de test se entienda.
