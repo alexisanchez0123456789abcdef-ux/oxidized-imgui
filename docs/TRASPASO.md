@@ -5597,3 +5597,27 @@ a uno** y mirar donde empieza la primera barra, en vez de contar. Eso es lo prim
 
 **Conclusion de metodo, y es la de estas cinco rondas**: cuando dos hipotesis basadas en recuentos no explican los numeros, el
 problema es **como se esta mirando**, no las hipotesis.
+
+### MEDIDO Y APARCADO DEFINITIVAMENTE (ronda 368): `plot_histogram`, vertice a vertice
+
+Con el metodo correcto —comparar vertices, no contar— el reference dice dos cosas:
+
+**1. Solo dibuja las columnas NO degeneradas.** Los vertices de barra son:
+
+- `vtx 16..19`: x de **103.17 a 131.83** — la **columna 1** (`x(t=1/3) = 102.67`, `x(t=2/3) = 133.3`);
+- `vtx 24..27`: x de **133.83 a 162.5** — la **columna 2**.
+
+**La columna 0 (valor 0, altura cero) NO se dibuja.** La hipotesis 1 era la buena.
+
+**2. Cada barra viene con un quad extra de alpha 0**, un pixel mas grande por los cuatro lados:
+
+- `vtx 20..23`: x de **102.17 a 133.83**, y de **92.5 a 115.5**, color **`0000b3e6`** (alpha **00**);
+- `vtx 28..31`: lo mismo para la otra barra.
+
+Ese quad **no sale de la linea de `PlotEx` que dibuja las barras** (`AddRectFilled(pos0, pos1, col)`, una llamada) y hay que encontrarlo en el `AddRectFilled` del draw list.
+
+**Por que se aparca definitivamente**: reproducirlo exige (a) saltar columnas degeneradas —facil— y (b) **entender ese quad alpha-0 del `AddRectFilled`**, que es una pieza del draw list que el port no modela y que afectaria a mas widgets que este. Con 68 rondas por delante, ese presupuesto rinde mas en otro sitio.
+
+**Revertido**: el escenario C++, el golden y el fixture. `plot_lines` sigue completo; `plot_histogram` queda **documentado y aparcado**, no a medias.
+
+`report.ps1 -Check` en verde; 192 tests.
