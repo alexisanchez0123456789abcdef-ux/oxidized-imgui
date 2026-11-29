@@ -261,6 +261,29 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 213): el reference tambien encoge a 338; la diferencia del frame 2 no es el clip
+
+Sonda de tres frames de la misma tabla con scroll, imprimiendo `OuterRect`, `InnerRect`, `InnerWindow->ScrollbarY`,
+`ScrollMax` y `CursorMaxPos`:
+
+| frame | OuterRect x | InnerRect x | ScrollbarY | ScrollMax.y | ContentSize.y |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 68..352 | **68..352** | **0** | 0 | 0 |
+| 1 | 68..352 | **68..338** | **1** | 67 | 187 |
+| 2 | 68..352 | 68..338 | 1 | 67 | 187 |
+
+O sea: **la hipotesis de la ronda 212 era falsa**. El reference **si** pierde los 13 px de la barra en cuanto el
+contenido del frame anterior desborda, exactamente como el port (`begin_table_child` resta `scrollbar_size` cuando
+`scroll_max.y > 0`). La barra aparece en el frame 1, no antes.
+
+Consecuencia para las 170 lineas de diferencia del frame 2: **no** son el clip del cuerpo (los dos lados acaban
+en la misma x) sino el **reparto de anchos de columna** cuando el ancho disponible pasa de 284 a 271: el reference
+recalcula las columnas con ese ancho y el port no mueve las suyas igual. Eso cae en `SizingStretchProp` derivado
+del contenido, que es la unidad siguiente de la cola, no en los bordes.
+
+Comprobacion para retomarlo: con dos frames, volcar `table.columns[n].WidthGiven`/`MaxX` en los dos lados en el
+frame 1 y ver que columnas cambian de ancho; con eso el reparto queda fijado.
+
 ### MEDIDO (ronda 212): la barra de la tabla la lleva la ventana interior, y el ancho depende de si desborda
 
 Para atacar los 13 px del frame 2 (la tabla del port mide menos que la del reference), leido `BeginTableEx`
