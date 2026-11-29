@@ -4501,3 +4501,23 @@ toca la tabla de avances que sostienen **162 goldens**. Merece su propia ronda e
 queda al final de esta.
 
 `clippy -D` y `fmt` limpios; 144 tests.
+
+### CERRADA (ronda 324): `Font::from_atlas` — el puente, en paralelo y sin sustituir nada
+
+El paso que la ronda anterior dejo nombrado: construir un `Font` desde el atlas. **Nada lo llama todavia**, y eso es
+deliberado: existe para que el cambio se pueda hacer en **un solo sitio** y, sobre todo, para que los tests puedan comparar
+lo que produce contra la tabla fija **antes** de que algo dependa de el.
+
+- `from_atlas`: toma del atlas los glifos con su `uv`, su `advance_x` y su `x0`/`y0`, y compone el cuad `X0, Y0, X1, Y1`
+  que usa la lista de dibujo — las esquinas del rectangulo en el espacio de la pluma;
+- el **fallback** de un caracter que no esta en el atlas es el avance del primer glifo, como el reference;
+- el tamano del `Font` es la altura en pixeles a la que se construyo el atlas, que es lo que hace que `advance_of(c, size)`
+  escale con la regla de siempre.
+
+**Verificado**: el `Font` sale del atlas sintetico con el tamano correcto, el avance de `A`, las UV del atlas y el cuad
+derivado del rectangulo (lado 10x10 con el desplazamiento de la caja).
+
+Lo que **no** cambia: la tabla fija sigue siendo la que usa el `Context`, y los **162 goldens** no se tocan. El
+interruptor esta puesto; no hay nadie en el.
+
+`clippy -D` y `fmt` limpios; 145 tests.

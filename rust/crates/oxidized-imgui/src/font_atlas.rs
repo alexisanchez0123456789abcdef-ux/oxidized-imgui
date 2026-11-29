@@ -228,4 +228,32 @@ mod tests {
         let font = square_font();
         assert!(build_atlas(&font, &['A' as u32], 10.0, 8, 8, 1).is_none());
     }
+
+    /// The font built from an atlas carries exactly the atlas's numbers, which is the comparison that
+    /// makes replacing the pinned table with the atlas a swap and not a rewrite.
+    #[test]
+    fn a_font_built_from_the_atlas_carries_its_numbers() {
+        let font = square_font();
+        let atlas = build_atlas(&font, &['A' as u32], 10.0, 32, 32, 1).expect("an atlas");
+        let built = crate::font::Font::from_atlas(&atlas, 10.0, 0.0);
+        let source = atlas.glyph('A' as u32).expect("the atlas glyph");
+        let glyph = built.glyph('A').expect("the font glyph");
+        assert_eq!(glyph.uv, source.uv);
+        assert_eq!(glyph.advance_x, source.advance_x);
+        // The quad is the rectangle's corners in pen space.
+        assert_eq!(
+            glyph.offset,
+            [
+                source.x0 as f32,
+                source.y0 as f32,
+                source.x0 as f32 + source.rect.w as f32,
+                source.y0 as f32 + source.rect.h as f32
+            ]
+        );
+        // The advance scales by size over the atlas size, and a character the atlas lacks uses the
+        // fallback the way the reference does.
+        assert!((built.advance_of('A', 10.0) - 10.0).abs() < 1e-6);
+        assert!((built.advance_of('A', 20.0) - 20.0).abs() < 1e-6);
+        assert!((built.advance_of('Z', 10.0) - 10.0).abs() < 1e-6);
+    }
 }

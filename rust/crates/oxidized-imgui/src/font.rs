@@ -166,6 +166,48 @@ impl Font {
             .map(|(_, g)| g)
     }
 
+    /// A font backed by a built atlas: the glyphs it holds, with their advances, coordinates and offsets.
+    ///
+    /// This is the bridge between the rasterizer and the text layout. The atlas knows, per glyph, where
+    /// its pixels are (`uv`), how far the pen moves after it (`advance_x`) and where it sits relative to
+    /// the pen (`x0`, `y0`); a `Font` needs all of that plus the metrics of the size it was built at.
+    /// The offsets are turned into the `X0, Y0, X1, Y1` quad the draw list uses, which is the rectangle's
+    /// corners in pen space: the atlas rectangle's size is the glyph's visible box.
+    ///
+    /// Nothing calls this yet. It exists so the swap can be made in one place and, more to the point, so
+    /// the tests can compare what it produces against the pinned table before anything depends on it.
+    pub fn from_atlas(atlas: &crate::font_atlas::BuiltAtlas, ascent: f32, descent: f32) -> Self {
+        let glyphs = atlas
+            .glyphs
+            .iter()
+            .filter_map(|built| {
+                let c = char::from_u32(built.codepoint)?;
+                let x0 = built.x0 as f32;
+                let y0 = built.y0 as f32;
+                Some((
+                    c,
+                    Glyph {
+                        advance_x: built.advance_x,
+                        uv: built.uv,
+                        offset: [x0, y0, x0 + built.rect.w as f32, y0 + built.rect.h as f32],
+                    },
+                ))
+            })
+            .collect();
+        Self {
+            size: atlas.pixel_height,
+            ascent,
+            descent,
+            glyphs,
+            // The reference falls back to the first glyph's advance for a character it does not have.
+            fallback_advance: atlas
+                .glyphs
+                .first()
+                .map(|glyph| glyph.advance_x)
+                .unwrap_or(0.0),
+        }
+    }
+
     /// The advance of one character at `size`: the glyph's, or the fallback for a character the
     /// pinned table does not have. This is `STB_TEXTEDIT_GETWIDTH` and `GetCharAdvance` in one.
     pub fn advance_of(&self, c: char, size: f32) -> f32 {
