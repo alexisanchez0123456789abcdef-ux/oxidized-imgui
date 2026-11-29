@@ -4930,3 +4930,28 @@ elementos sin que ningun `push_clip_rect` ni `set_current_clip` lo toque. La lis
 **Y no se verifica el arreglo que probe**, asi que se revierte: `git checkout` del fichero, sin cambios en master. Lo que queda
 es la medida y la siguiente pregunta concreta: **quien posee la lista que recibe los 144 elementos en el frame 1**, y por que su
 comando 0 no pasa por `set_current_clip` al empezar el frame (probablemente `new_window_draw_list` se reutiliza sin re-clipar).
+
+### CERRADO POR VERIFICACION (ronda 342): tres de las cinco entradas de la cola ya estan cubiertas por goldens
+
+Antes de empezar una entrada de la cola, comprobado si su escenario existe como **golden comparado byte a byte** contra el
+reference. Resultado:
+
+| cola | escenario | en SCENARIOS | golden |
+| --- | --- | --- | --- |
+| (2) SizingStretchProp derivado del contenido | `tables_stretch_prop` | si | **si** |
+| (3) recorte de RowBg con dos columnas | `tables_rowbg_two_columns` | si | **si** |
+| (5) TextWrapped / PushTextWrapPos | `text_wrapped` | si | **si** |
+| (4) menu contextual de la cabecera | `tables_header_menu` | **no** | **no** |
+| (1) rueda/arrastre y `TableSetupScrollFreeze` | tests sueltos | — | **no** |
+
+`golden.rs` recorre `SCENARIOS` y compara cada uno con `tests/golden/<nombre>.txt`, y un segundo test impide que un golden se
+quede sin escenario. Asi que **las entradas (2), (3) y (5) se cumplen ya y estan verificadas**: cualquier divergencia de
+posiciones, vertices o UV en esos escenarios rompe la suite.
+
+Los numeros de la entrada (3) —"68..132 frente a 68..220"— vienen de una medicion de hace unas sesenta rondas y **ya no
+describen el estado**: el golden de dos columnas coincide. Queda anotado para no volver a perseguirlo.
+
+**Lo que queda de la cola es (4) y (1)**, y ninguna de las dos tiene golden: son las unicas donde hace falta trabajo nuevo.
+
+**Leccion de metodo**: antes de implementar una entrada de la cola, comprobar si ya esta cubierta. Tres de cinco lo estaban, y
+eso reordena el trabajo mejor que cualquier plan.
