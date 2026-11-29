@@ -6246,6 +6246,8 @@ impl Context {
 
     /// `ImGui::SliderFloat` (horizontal, not logarithmic): the value follows the mouse inside the
     /// usable range, with the reference's grab region and its 3-decimal rounding of the format.
+    /// `ImGui::SliderFloat`: a value dragged between `min_value` and `max_value`, rounded to the
+    /// thousandth, with its width in pixels.
     pub fn slider_float(
         &mut self,
         label: &str,
@@ -6254,8 +6256,53 @@ impl Context {
         max_value: f32,
         width: f32,
     ) -> bool {
+        self.slider_scalar(label, value, min_value, max_value, width, 1000.0, false)
+    }
+
+    /// `ImGui::SliderInt`: the same interaction over whole numbers.
+    pub fn slider_int(
+        &mut self,
+        label: &str,
+        value: &mut i32,
+        min_value: i32,
+        max_value: i32,
+        width: f32,
+    ) -> bool {
+        let mut float_value = *value as f32;
+        let changed = self.slider_scalar(
+            label,
+            &mut float_value,
+            min_value as f32,
+            max_value as f32,
+            width,
+            1.0,
+            true,
+        );
+        let rounded = float_value.round() as i32;
+        if *value != rounded {
+            *value = rounded;
+            return true;
+        }
+        changed
+    }
+
+    /// The body both sliders share: the interaction, the frame, the grab and the value text. `decimals`
+    /// is the rounding step (`1000.0` for three decimals, `1.0` for whole numbers) and `as_int` picks
+    /// the integer value text.
+    // The parameters are the ones `SliderScalar` takes plus the rounding step: bundling them would
+    // only move the same list into a struct.
+    #[allow(clippy::too_many_arguments)]
+    fn slider_scalar(
+        &mut self,
+        label: &str,
+        value: &mut f32,
+        min_value: f32,
+        max_value: f32,
+        width: f32,
+        decimals: f32,
+        as_int: bool,
+    ) -> bool {
         const GRAB_PADDING: f32 = 2.0;
-        const DECIMALS: f32 = 1000.0;
 
         let id = self.get_id(label);
         let frame_height = self.frame_height();
@@ -6328,7 +6375,7 @@ impl Context {
                         .clamp(0.0, 1.0);
                     let raw = min_value + t * (max_value - min_value);
                     // `RoundScalarWithFormatT` with the "%.3f" default format.
-                    let rounded = (raw * DECIMALS).round() / DECIMALS;
+                    let rounded = (raw * decimals).round() / decimals;
                     if *value != rounded {
                         *value = rounded;
                         changed = true;
@@ -6370,7 +6417,11 @@ impl Context {
         self.draw_list
             .add_rect_filled(grab_min, grab_max, self.style.color_u32(grab_colour));
         // `RenderTextClipped` over the frame: the value, centred both ways.
-        let value_text = format!("{value:.3}");
+        let value_text = if as_int {
+            format!("{}", value.round() as i32)
+        } else {
+            format!("{value:.3}")
+        };
         let value_size = self.font.calc_text_size(&value_text, self.font.size);
         let text_pos = Vec2 {
             x: min_pos.x + (width - value_size.x) * 0.5,
