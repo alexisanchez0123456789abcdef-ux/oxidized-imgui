@@ -11,7 +11,7 @@ use oxidized_imgui::draw_list::Vec2;
 use oxidized_imgui::render_cpu::{Image, Texture};
 use oxidized_imgui::render_png::write_png;
 use oxidized_imgui::render_walk::render_list;
-use oxidized_imgui::{Context, WindowFlags};
+use oxidized_imgui::{Context, WindowFlags, table_flags};
 
 const WIDTH: usize = 400;
 const HEIGHT: usize = 300;
@@ -38,6 +38,37 @@ fn main() -> std::process::ExitCode {
         ctx.radio_button("##r1", false);
         ctx.radio_button("##r2", true);
         ctx.progress_bar(0.6, None, None);
+        // A table: borders and alternating row backgrounds, cells left empty so no font is needed.
+        if ctx.begin_table(
+            "T",
+            2,
+            table_flags::ROW_BG | table_flags::BORDERS_INNER_V,
+            Vec2 { x: 0.0, y: 0.0 },
+        ) {
+            ctx.table_setup_column("a", 0, 0.0);
+            ctx.table_setup_column("b", 0, 0.0);
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.table_next_column();
+            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.table_next_column();
+            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.end_table();
+        }
+        // A plot: the polyline every segment of, which is where the anti-aliased line table shows.
+        let values = [0.2, 0.9, 0.4, 0.7, 0.1];
+        ctx.plot_lines(
+            "##plot",
+            &values,
+            0,
+            0.0,
+            1.0,
+            Some(Vec2 { x: 160.0, y: 40.0 }),
+        );
         ctx.end_window();
         ctx.end_frame();
     }
@@ -65,7 +96,7 @@ fn main() -> std::process::ExitCode {
         "{}: {} triangles, {} skipped callbacks",
         path.display(),
         stats.triangles,
-        stats.triangles
+        stats.callbacks
     );
     std::process::ExitCode::SUCCESS
 }

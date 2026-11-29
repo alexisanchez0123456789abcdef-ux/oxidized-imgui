@@ -5938,3 +5938,20 @@ radio buttons y una barra de progreso, rasteriza con `render_list` y escribe **`
 —exactamente lo de la ronda 193— y se arreglo en **una linea** porque la regla ya estaba escrita. Antes eso eran dos rondas.
 
 **195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 382): el ejemplo crece con **tabla y plot**, las dos familias verificadas
+
+`examples/hello.rs` ya no es solo widgets: dibuja tambien una **tabla** de dos columnas con `RowBg` y bordes interiores (celdas
+vacias, para no necesitar fuente) y un **`plot_lines`** de cinco valores. Las dos familias tienen golden, asi que lo que se ve
+es lo mismo que se verifica.
+
+**Verificado al ejecutarlo**: **166 triangulos**, **0 callbacks saltados** y **86 valores de byte distintos** en el PNG (eran
+78 antes): la imagen crece con lo que se dibuja.
+
+Y un detalle corregido de paso: el mensaje del ejemplo imprimia `stats.triangles` **dos veces** —decia "166 triangles, 166
+skipped callbacks"— y ahora imprime el contador real, que es **0**.
+
+`tests/hello_pipeline.rs` cubre el mismo contenido (tabla y plot incluidos) y exige ahora **mas de 2000 pixeles** distintos
+del fondo.
+
+**195 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

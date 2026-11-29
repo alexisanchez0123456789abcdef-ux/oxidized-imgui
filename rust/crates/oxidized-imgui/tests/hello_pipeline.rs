@@ -6,7 +6,7 @@ use oxidized_imgui::draw_list::Vec2;
 use oxidized_imgui::render_cpu::{Image, Texture};
 use oxidized_imgui::render_png::write_png;
 use oxidized_imgui::render_walk::render_list;
-use oxidized_imgui::{Context, WindowFlags};
+use oxidized_imgui::{Context, WindowFlags, table_flags};
 
 const WIDTH: usize = 200;
 const HEIGHT: usize = 150;
@@ -30,6 +30,30 @@ fn build_frame() -> (Context, Image) {
         ctx.radio_button("##r1", false);
         ctx.radio_button("##r2", true);
         ctx.progress_bar(0.6, None, None);
+        if ctx.begin_table(
+            "T",
+            2,
+            table_flags::ROW_BG | table_flags::BORDERS_INNER_V,
+            Vec2 { x: 0.0, y: 0.0 },
+        ) {
+            ctx.table_setup_column("a", 0, 0.0);
+            ctx.table_setup_column("b", 0, 0.0);
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.table_next_column();
+            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.end_table();
+        }
+        let values = [0.2, 0.9, 0.4, 0.7, 0.1];
+        ctx.plot_lines(
+            "##plot",
+            &values,
+            0,
+            0.0,
+            1.0,
+            Some(Vec2 { x: 120.0, y: 30.0 }),
+        );
         ctx.end_window();
         ctx.end_frame();
     }
@@ -52,7 +76,7 @@ fn a_frame_rasterizes_to_an_image_with_content() {
         .filter(|&(x, y)| image.pixel(x, y) != Some(BACKGROUND))
         .count();
     assert!(
-        painted > 1000,
+        painted > 2000,
         "only {painted} pixels differ from the background"
     );
 }
