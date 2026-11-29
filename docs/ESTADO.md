@@ -2,16 +2,16 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **80.5 %**
+## Reescritura a Rust: **81.2 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 81.8 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 82.4 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
 
 | Área | Peso | Avance |
 | --- | ---: | ---: |
-| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 98 % |
+| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 100 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
 | Fuentes y texto | 13 | 31 % |
@@ -63,6 +63,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Layout completo: columnas, sangria y alineacion (Indent/Unindent, SameLine, SetCursorPos, Dummy, Spacing, el wrap de texto y la alineacion al marco)** — golden layout_indent (A, sangria por defecto + B, sin sangria + C, sangria de 10 + D y E) junto con text_wrapped, align_text_frame_padding, group y los escenarios de tablas; la API Columns quedo interna en upstream (1.90) y no cuenta
 - **Pila de recorte y cortes de comando** — golden clip_stack
 - **Persistencia de ajustes: la sección de ventanas de SaveIniSettingsToMemory (Pos, Size, Collapsed, el orden de creación y la fecha de sesión inyectable)** — golden ini_save (dos ventanas con posición y tamaño) + context::tests::ini_settings_write_the_windows_and_the_session_date
+- **Persistencia de ajustes: la sección de tablas del .ini (id de tabla y de columna, RefScale, SaveFlags y las filas Column)** — golden table_ini_save (tabla Hideable con la columna B oculta: [Table][0x1068B8CB,3], RefScale=13 y las tres filas Column con sus ids)
 - **Estructuras con el layout exacto de C++** — draw_list::tests::layouts_match_reference
 - **PrimRectUV con paridad exacta** — golden prim_rect_uv + prueba negativa
 - **PrimRect con el UV del píxel blanco fijado** — golden prim_rect

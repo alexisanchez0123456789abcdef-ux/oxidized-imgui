@@ -261,6 +261,36 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 196): la seccion de tablas del .ini, y con ella el area core
+
+Golden `table_ini_save` (tabla `Hideable` con la columna B oculta), **0 lineas de diferencia**. Cierra
+`settings_tables`: el area `core` queda completa.
+
+El bloque que escribe el reference (`TableSettingsHandler_WriteAll`), y lo que costo acertar:
+
+```
+[Table][0x1068B8CB,3]
+RefScale=13
+Column 0  Visible=1 ID=0xE16DCDEE
+Column 1  Visible=0 ID=0xF23D3E1A
+Column 2  Visible=1 ID=0x0056BD19
+```
+
+- **`[Table][0x%08X,%d]`**: el id de tabla es `GetID(str_id)` (sembrado con la ventana, que el port ya tenia) y
+  el numero de columnas. Se escribe siempre, aunque no haya nada que guardar.
+- **`RefScale`** = `table->RefScale` = `g.FontSize` (13), y solo si hay alguna columna fija.
+- **`SaveFlags`** (`TableSaveSettings`): el bit de un grupo sobrevive solo si los datos se apartan de lo que
+  pidio `TableSetupColumn` (ancho distinto del inicial, orden distinto del natural, columna ordenada,
+  `IsUserEnabled` distinto de `!DefaultHide`), y al final se recorta con `table->Flags`. Por eso una tabla
+  `Hideable` con una columna oculta escribe **solo** `Visible`, y sin `save_size` no hay `Width`.
+- **El id de columna es `ImHashStr(label)` SIN semilla** (imgui_tables.cpp:1761), no `window->GetID(label)`:
+  mi primer intento lo sembro con la ventana y las tres filas salieron con otro hash. Es el detalle que
+  bloqueaba esta unidad desde la ronda 10.
+- El formato es `Column %-2d` (con el relleno) y luego los campos con su espacio delante.
+
+Queda fuera la **carga** de ajustes (leer el `.ini` y aplicarlo), que el reference hace con `TableLoadSettings`
+y que hoy no tiene escenario propio.
+
 ### CERRADA (ronda 195): las banderas de captura, y con ellas el ciclo de frame
 
 Golden `frame_capture` (ocioso, hover, pulsacion, suelta y ocioso otra vez), **0 lineas de diferencia a la

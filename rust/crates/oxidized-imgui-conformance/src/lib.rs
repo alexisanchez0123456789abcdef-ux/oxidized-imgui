@@ -82,6 +82,7 @@ pub const SCENARIOS: &[&str] = &[
     "layout_indent",
     "windows_queries",
     "frame_capture",
+    "table_ini_save",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4391,6 +4392,76 @@ pub fn frame_capture_dump() -> String {
             }
         }
     }
+    out
+}
+
+/// The `table_ini_save` scenario: the `.ini` section of a table. A `Hideable` table hides its second
+/// column, which is what makes the block carry the `Visible` flags besides the id and the column count.
+pub fn table_ini_save_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags, column_flags, table_flags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/table_ini_save.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("table ini fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario table_ini_save\n");
+
+    let flags = WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE;
+    for frame in 0..3 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().config_ini_settings_save_last_used_date = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(flags);
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            false,
+        );
+        ctx.begin_table("CTX", 3, table_flags::HIDEABLE, Vec2 { x: 0.0, y: 0.0 });
+        ctx.table_setup_column("A", column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", column_flags::WIDTH_FIXED, 80.0);
+        ctx.table_setup_column("C", column_flags::WIDTH_FIXED, 100.0);
+        if frame == 1 {
+            ctx.table_set_column_enabled(1, false);
+        }
+        ctx.table_headers_row();
+        ctx.table_next_row_min(20.0);
+        ctx.table_next_column();
+        ctx.text("A");
+        ctx.table_next_column();
+        ctx.text("A");
+        ctx.table_next_column();
+        ctx.text("A");
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    let ini = ctx.save_ini_settings();
+    out.push_str("ini_start\n");
+    let mut skipping = false;
+    for line in ini.split_terminator('\n') {
+        if line == "[Window][Debug##Default]" {
+            skipping = true;
+        } else if skipping && line.is_empty() {
+            skipping = false;
+        } else if !skipping {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    out.push_str("ini_end\n");
     out
 }
 
@@ -10588,6 +10659,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "layout_indent" => Some(layout_indent_dump()),
         "windows_queries" => Some(windows_queries_dump()),
         "frame_capture" => Some(frame_capture_dump()),
+        "table_ini_save" => Some(table_ini_save_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

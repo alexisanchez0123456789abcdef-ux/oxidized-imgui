@@ -1,0 +1,14 @@
+header imgui 1.93.1 WIP 19303
+scenario table_ini_save
+ini_start
+[Window][S]
+Pos=60,60
+Size=300,200
+
+[Table][0x1068B8CB,3]
+RefScale=13
+Column 0  Visible=1 ID=0xE16DCDEE
+Column 1  Visible=0 ID=0xF23D3E1A
+Column 2  Visible=1 ID=0x0056BD19
+
+ini_end
