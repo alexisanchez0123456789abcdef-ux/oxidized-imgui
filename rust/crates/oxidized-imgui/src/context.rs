@@ -4785,10 +4785,22 @@ impl Context {
 
     /// `ImGui::TableGetColumnFlags`: the flags the column ended up with, after the table policy
     /// filled in the width kind, the resize and indentation bits.
-    pub fn table_get_column_flags(&self, column: usize) -> u32 {
-        self.table
-            .as_ref()
-            .and_then(|table| table.columns.get(column))
+    pub fn table_get_column_flags(&self, column: i32) -> u32 {
+        let Some(table) = self.table.as_ref() else {
+            return 0;
+        };
+        // `TableGetColumnFlags(-1)` is the current column, like the reference's default argument.
+        let column = if column < 0 {
+            table.current_column
+        } else {
+            column
+        };
+        if column < 0 {
+            return 0;
+        }
+        table
+            .columns
+            .get(column as usize)
             .map(|c| c.flags)
             .unwrap_or(0)
     }
@@ -4829,9 +4841,21 @@ impl Context {
 
     /// `ImGui::TableGetColumnName`: the label a column was declared with. It is empty before the
     /// declaration, and `None` once the table is closed (the reference returns NULL there).
-    pub fn table_get_column_name(&self, column: usize) -> Option<&str> {
+    pub fn table_get_column_name(&self, column: i32) -> Option<&str> {
         let table = self.table.as_ref()?;
-        if !table.layout_locked && column >= table.decl_columns {
+        // `TableGetColumnName(-1)` is the current column, like the reference's default argument.
+        let column = if column < 0 {
+            table.current_column
+        } else {
+            column
+        };
+        if column < 0 {
+            return Some("");
+        }
+        let column = column as usize;
+        // The reference asserts on an index past the end; the port answers empty instead, and before the
+        // layout is locked the declared count is what bounds the list.
+        if (!table.layout_locked && column >= table.decl_columns) || column >= table.columns.len() {
             return Some("");
         }
         table.columns.get(column).map(|c| c.name.as_str())
@@ -7844,5 +7868,55 @@ mod context_menu_tests {
             (1, true, -1),
             "flags that forbid it leave the state as it was"
         );
+    }
+}
+
+#[cfg(test)]
+mod column_query_tests {
+    use super::*;
+
+    /// `TableGetColumnName(-1)` and `TableGetColumnFlags(-1)` mean the current column, like the
+    /// reference's default argument. An index past the end answers empty / zero.
+    #[test]
+    fn column_query_takes_minus_one_as_the_current_column() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_table(
+            "T",
+            2,
+            crate::tables::table_flags::RESIZABLE,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        ctx.table_setup_column("A", 0, 60.0);
+        ctx.table_setup_column("B", 0, 80.0);
+        ctx.table_headers_row();
+        ctx.table_next_row();
+        ctx.table_next_column();
+        let first = ctx.table_get_column_name(-1).unwrap_or("").to_owned();
+        let first_flags = ctx.table_get_column_flags(-1);
+        ctx.table_next_column();
+        let second = ctx.table_get_column_name(-1).unwrap_or("").to_owned();
+        let second_flags = ctx.table_get_column_flags(-1);
+        // The out of range queries only make sense while the table is open.
+        let past_name = ctx.table_get_column_name(9).unwrap_or("nope").to_owned();
+        let past_flags = ctx.table_get_column_flags(9);
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert_eq!(first, "A");
+        assert_eq!(second, "B");
+        assert_ne!(
+            first_flags, second_flags,
+            "each column carries its own flags"
+        );
+        assert_eq!(past_name, "");
+        assert_eq!(past_flags, 0);
     }
 }
