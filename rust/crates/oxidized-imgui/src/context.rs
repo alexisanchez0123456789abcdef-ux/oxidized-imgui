@@ -4229,6 +4229,10 @@ impl Context {
         if use_child {
             if let Some(child) = self.windows.last() {
                 table.row_origin_y = child.content_origin.y;
+                // `width_avail` is the work rectangle, which the inner window's scrollbar narrows:
+                // the columns are laid out over what is left of the table, not over the full width.
+                let clip = self.draw_list.current_clip_rect();
+                table.width_removed = (outer_rect.1.x - outer_rect.0.x) - (clip[2] - clip[0]);
             }
         }
         // The instance data of a table outlives the frame that built it.
