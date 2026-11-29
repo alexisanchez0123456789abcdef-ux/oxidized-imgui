@@ -4907,10 +4907,13 @@ impl Context {
                 | crate::tables::table_flags::BORDERS_OUTER_V)
             != 0;
         let border = if outer_borders { 1.0 } else { 0.0 };
+        // `TableUpdateLayout`: with a scrollbar the right edge is already the child clip, so it is not
+        // inset again; the other three edges always are.
+        let has_bar = table.width_removed > 0.0;
         let body_clip = [
             window_clip[0] + border,
             window_clip[1] + border,
-            window_clip[2] - border,
+            window_clip[2] - if has_bar { 0.0 } else { border },
             window_clip[3] - border,
         ];
         let mut known_clip: Option<[f32; 4]> = None;
