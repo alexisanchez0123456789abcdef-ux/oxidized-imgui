@@ -5358,3 +5358,33 @@ un proyecto al 90 % con un 10 % pendiente, es un proyecto **completo** al 90.6 %
 tiene.
 
 `report.ps1 -Check` en verde; 191 tests.
+
+### INVENTARIO (ronda 358): el 89.9 % es **del rubric**, no de la libreria — y esto es lo que falta
+
+Con el techo del rubric agotado, tocaba preguntar que falta de la **libreria**, no del rubric. Medido por familias de la API
+publica, contra `imgui_widgets.cpp`:
+
+**Lo que el port NO tiene** (26 de 29 nombres comprobados):
+
+- **arrastrar y soltar**: `begin_drag_drop_source`, `begin_drag_drop_target`, `set_drag_drop_payload`;
+- **pestanas**: `begin_tab_bar`, `begin_tab_item`;
+- **graficas**: `plot_lines`, `plot_histogram`;
+- **colores**: `color_button`, `color_edit3`, `color_picker3`;
+- **listas y columnas**: `listbox`, `begin_list_box`, `begin_columns`;
+- **widgets numericos de arrastre**: `drag_float`, `drag_int`, `slider_int`, `input_float`, `input_int`;
+- **varios**: `radio_button`, `value_bool`, `value_text`, `input_text_multiline`, `image`, `image_button`,
+  `text_unformatted`, `show_style_editor`.
+
+**Lo que el port SI tiene** de esa familia: `checkbox`, `input_text`, `progress_bar`, `selectable`, `slider_float` — y todo lo
+que el rubric puntua: ventanas, layout, tablas, texto, fuentes, listas de dibujo, render e entrada.
+
+**Lo que eso significa para el porcentaje**: el **89.9 %** mide la reescritura **contra el rubric**, que puntua ventanas, layout,
+tablas, texto, fuentes, dibujo, render e entrada — y ahi el port esta practicamente completo. La **libreria entera** tiene mas
+superficie que el rubric, y esas familias no estan: no es que esten sin verificar, es que **no existen**.
+
+**El plan, si se sigue**: cada familia es una unidad con el mismo bucle que ha funcionado tres veces — implementar, escenario
+en los dos lados, capturar el golden, comparar, y arreglar lo que el escenario descubra. `plot_lines` es la mas pequena con
+salida dibujada (marco, rejilla y polilinea) y seria la siguiente.
+
+**Lo que NO se hace esta ronda**: empezar `plot_lines` a medias. Son decenas de lineas con aritmetica fina (rejilla, recorte de
+la polilinea, redondeo del marco) y no cabe entera con el presupuesto que queda.
