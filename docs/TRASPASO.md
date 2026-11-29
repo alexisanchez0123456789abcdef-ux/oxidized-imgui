@@ -3651,3 +3651,42 @@ barra). El nombre con el que sale en el volcado es el de la **ultima** ventana q
 3. `render_lists` no cambia: seguira encontrando una sola entrada no vacia, ahora completa.
 
 Eso da **una lista con tres comandos** en el frame 1 del congelado, que es el primer numero del delta de la ronda 285.
+
+### PREPARADO (ronda 289): el parche exacto, listo para aplicar
+
+El cambio de lista compartida tiene **dos** rutas de cierre de hijo (no una), con el mismo cuerpo y distinta indentacion:
+
+```rust
+let child_list = core::mem::take(&mut self.draw_list);
+self.frame_lists.push((child.name.clone(), child_list));
+self.list_parents.push(self.pending_child_host.take());
+self.draw_list = self
+    .parent_list
+    .take()
+    .unwrap_or_else(|| self.new_window_draw_list());
+```
+
+El parche, en **las dos**:
+
+```rust
+// The child shares the host's list, like the reference: a copy is recorded under the child's
+// name (which is what the reference's naming loop finds) and the host keeps drawing into it.
+match self.frame_lists.iter_mut().find(|(known, _)| *known == child.name) {
+    Some(slot) => slot.1 = self.draw_list.clone(),
+    None => {
+        self.frame_lists
+            .push((child.name.clone(), self.draw_list.clone()));
+        self.list_parents.push(self.pending_child_host.take());
+    }
+}
+self.shared_child_list = Some(child.name.clone());
+```
+
+Mas: el campo `shared_child_list: Option<String>` con su `None` en el constructor, y en `end_window`, cuando
+`shared_child_list.take()` tiene valor, **actualizar** esa entrada con la lista final en vez de empujar la del padre.
+
+En esta ronda: el `Replace` multilinea fallo (doceava vez), `edit` parcheo **una** de las dos rutas (el grep lo delato:
+una aparicion de `shared_child_list` y aun un `let child_list = core::mem::take`), y el presupuesto no alcanzo para la
+segunda ruta, el campo, `end_window` y la suite. Revertido; arbol limpio.
+
+**El parche esta escrito arriba tal cual**: la proxima ronda son cuatro `edit` y una corrida de la suite.
