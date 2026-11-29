@@ -1543,6 +1543,74 @@ static void DumpTablesNextColumn()
 // up on the third frame; the dump is the third one.
 // The header context menu, opened through the public call so the scenario is deterministic: no mouse
 // right click to simulate, and the popup is a window of its own, which is why every list is dumped.
+// The scroll freeze: one frozen row over a two column table with row backgrounds, scrolled by the wheel
+// on the second frame so the frozen header is re-emitted after the body.
+static void DumpTablesFreeze()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tables_freeze\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[2] = { 'A', 'B' };
+    for (int i = 0; i < 2; i++)
+        baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 2);
+
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
+        ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 3; frame++)
+    {
+        io.DeltaTime = 0.1f;
+        io.MousePos = ImVec2(100.0f, 200.0f);
+        io.MouseDown[0] = false;
+        io.MouseWheel = (frame == 1) ? -3.0f : 0.0f;
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(40.0f, 40.0f));
+        ImGui::SetNextWindowSize(ImVec2(400.0f, 300.0f));
+        ImGui::Begin("S", NULL, flags);
+        const bool began = ImGui::BeginTable("T", 2,
+            ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY,
+            ImVec2(0.0f, 100.0f), 0.0f);
+        printf("frame %d table begin %d\n", frame, (int)began);
+        ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+        ImGui::TableSetupScrollFreeze(0, 1);
+        ImGui::TableHeadersRow();
+        for (int row = 0; row < 6; row++)
+        {
+            ImGui::TableNextRow(0, 20.0f);
+            ImGui::TableNextColumn();
+            ImGui::Text("A");
+            ImGui::TableNextColumn();
+            ImGui::Text("B");
+        }
+        ImGui::EndTable();
+        ImGui::End();
+        ImGui::EndFrame();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 static void DumpTablesHeaderMenu()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -9966,6 +10034,12 @@ int main(int argc, char** argv)
         return 0;
     }
 
+    if (strcmp(name, "tables_freeze") == 0)
+    {
+        DumpTablesFreeze();
+        ImGui::DestroyContext();
+        return 0;
+    }
     if (strcmp(name, "tables_header_menu") == 0)
     {
         DumpTablesHeaderMenu();
