@@ -4232,6 +4232,12 @@ impl Context {
         // column with no width flag became a stretch column and the last one filled the table, leaving no
         // leftover space at all.
         let mut flags = flags;
+        // `ImGuiTableFlags_Resizable` turns on the inner vertical borders by default, and that is what
+        // moves the cell metrics: the border takes the space the padding would use, so the first column
+        // starts one pixel earlier and the last one ends one pixel later.
+        if flags & crate::tables::table_flags::RESIZABLE != 0 {
+            flags |= crate::tables::table_flags::BORDERS_INNER_V;
+        }
         if flags & crate::tables::table_flags::SIZING_MASK == 0 {
             let auto_resize = self
                 .windows
@@ -8708,5 +8714,56 @@ mod fixed_width_tests {
             widths[1].1, 80.0,
             "the declared 80 must survive, got {widths:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod resizable_edges_tests {
+    use super::*;
+
+    /// `ImGuiTableFlags_Resizable` implies `BordersInnerV`, and that is what moves the cell metrics: the
+    /// border takes the padding space, so the first column starts one pixel earlier. The reference dump
+    /// gives outer 48, pad -4, spacing1 1, spacing2 0, padding 4, minimum 43 and last maximum 201.
+    #[test]
+    fn resizable_tables_start_one_pixel_earlier() {
+        let mut ctx = Context::new();
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 40.0, y: 40.0 }),
+            Some(Vec2 { x: 400.0, y: 600.0 }),
+            false,
+        );
+        ctx.begin_table(
+            "T",
+            2,
+            crate::tables::table_flags::ROW_BG | crate::tables::table_flags::RESIZABLE,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+        ctx.table_headers_row();
+        let state = ctx.table.as_ref().map(|t| {
+            (
+                t.outer_padding_x,
+                t.cell_spacing_x1,
+                t.cell_spacing_x2,
+                t.cell_padding_x,
+                t.columns[0].min_x,
+                t.columns[1].max_x,
+            )
+        });
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        let (pad, s1, s2, padding, min_x, max_x) = state.expect("an open table");
+        assert_eq!(
+            (pad, s1, s2, padding),
+            (-4.0, 1.0, 0.0, 4.0),
+            "the metrics of a resizable table"
+        );
+        assert_eq!(min_x, 43.0, "the first column starts one pixel earlier");
+        assert_eq!(max_x, 201.0, "and the last one ends one pixel later");
     }
 }
