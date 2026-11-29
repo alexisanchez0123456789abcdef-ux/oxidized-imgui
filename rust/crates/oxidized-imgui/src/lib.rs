@@ -27,6 +27,7 @@ pub mod context;
 pub mod draw_list;
 pub mod draw_list_splitter;
 pub mod font;
+pub mod font_atlas;
 pub mod font_defaults;
 pub mod glyph_bitmap;
 pub mod glyph_range_tables;
