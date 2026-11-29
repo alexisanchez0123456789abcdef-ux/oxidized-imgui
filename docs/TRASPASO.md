@@ -6137,3 +6137,30 @@ eso son dos campos de estado y mas rondas; el boton de color es **marco + rectan
 
 **Lo que no se porta, y se dice**: alfa, el tablero de ajedrez de `RenderColorRectWithAlphaCheckerboard` y todos los
 `ImGuiColorEditFlags`. Solo existe el caso opaco, que es el que tiene oraculo.
+
+### MEDIDO Y REVERTIDO (ronda 392): `drag_float` — el **oraculo** no mueve el valor, no el port
+
+Primera familia que se revierte **antes** de culpar al port, porque lo que falla es el escenario. Lo implementado estaba completo
+—acumulador `DragCurrentAccum` con resto, marco con `FrameBgActive`/`Hovered`/`FrameBg` y texto centrado, 130 lineas— pero el
+escenario C++ **no mueve el valor**:
+
+```
+d0 v 00000000 ret 0 hov 0 act 0 dx 00000000
+d1 v 00000000 ret 0 hov 1 act 1 dx 40000000
+d2 v 00000000 ret 0 hov 1 act 1 dx 40000000
+...
+```
+
+Es decir: el item **esta** hovered, **esta** activo y el delta de raton **es 2.0** en cada paso (`0x40000000`), y aun asi el valor
+—con `speed 0.5`, rango `0..1` y formato `"%.3f"`— **no cambia**. Con el reference de por medio, eso significa que el escenario
+no ejercita el arrastre como `DragBehavior` lo espera: algo del orden `NewFrame` / `SetMousePos` / `MouseDown` no produce el
+estado que el widget lee.
+
+**Lo que queda escrito para el siguiente intento**: no volver a montar el arrastre a mano con posiciones fijas. Hay dos caminos
+mejores, y el primero es el barato:
+
+1. mirar como lo hace el **test engine** del reference (`IMGUI_TEST_ENGINE`), que ya tiene primitivas para esto;
+2. o usar `ImGui::SetNextItemWidth` + **dos** frames por paso, dejando que `MouseDelta` se consuma en el frame siguiente al
+   movimiento en vez del mismo.
+
+**Revertido**: `context.rs` (campos e implementacion), `lib.rs`, el driver, el golden y el fixture.
