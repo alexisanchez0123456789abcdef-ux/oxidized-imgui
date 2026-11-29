@@ -261,6 +261,24 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 227): el constructor de rangos de glifos, con golden
+
+Primer eslabon del area `atlas` que **si** se cierra: `ImFontGlyphRangesBuilder` (`imgui_draw.cpp`), la pieza que
+convierte los codepoints que usa una aplicacion en los pares `(primero, ultimo)` que consume el atlas.
+
+- `rust/crates/oxidized-imgui/src/glyph_ranges.rs`: `GlyphRangesBuilder` con `add_char`, `add_text` (UTF-8),
+  `add_ranges`, `build_ranges` y `clear`, mas `text_char_from_utf8` (el `ImTextCharFromUtf8` del reference).
+  **45 tests** en total ahora.
+- `rust/tools/ranges/{probe.cpp,build.bat}`: sonda que enlaza los cuatro `.cpp` del reference (con
+  `CreateContext`/`DestroyContext`, que el primer intento olvido) y vuelca los rangos de cinco casos.
+- `rust/tools/ranges/ranges_golden.txt`: **10 lineas**, comparadas byte a byte por el test del modulo.
+
+Dos detalles que costaron una pasada y quedan aprendidos:
+
+1. **El reference trunca a `ImWchar`**: `AddChar(0x1F600)` guarda `62976` (`0x1F600 & 0xFFFF`), no `128512`. El bit
+   que se enciende es el del codepoint truncado.
+2. El golden capturado con `cmd >` lleva **CRLF**; el test lo normaliza antes de comparar.
+
 ### LOCALIZADO AL INDICE (ronda 226): el nodo nuevo acaba siendo el CENTINELA
 
 Quinto intento, **revertido**, con la traza de la lista antes y despues de cada colocacion (el test imprime
