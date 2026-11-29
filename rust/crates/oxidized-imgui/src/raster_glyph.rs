@@ -202,4 +202,33 @@ mod tests {
             vec![0u8; 16]
         );
     }
+
+    /// A negative vertical scale -- which is how a font's y-up outline becomes a y-down bitmap -- must
+    /// still leave every edge pointing downward, and the shape must still fill.
+    ///
+    /// This is the regression test for a real bug: the orientation used to be decided on the
+    /// untransformed y, so a negative scale reversed the order, every edge started below its own end,
+    /// and the scanline walk never activated one of them. The bitmap came out empty at the right size
+    /// and none of the tests above noticed, because all of them scale vertically by a positive amount.
+    /// Verified against the old code: it fails with an edge whose start is below its end.
+    #[test]
+    fn a_negative_vertical_scale_still_fills_the_shape() {
+        let params = RasterParams {
+            scale_y: -1.0,
+            shift_y: 8.0,
+            ..RasterParams::default()
+        };
+        let edges = edges_from_curves(&square_outline(), &params);
+        assert!(!edges.is_empty());
+        for edge in &edges {
+            assert!(
+                edge.y0 <= edge.y1,
+                "an edge must point downward in bitmap space, whatever the sign of the scale: {edge:?}"
+            );
+        }
+        // Flipped, the square still spans two to six on both axes, so it fills the same block.
+        let bitmap = rasterize_outline(&square_outline(), 8, 8, 0.0, 0.0, &params);
+        assert_eq!(bitmap[4 * 8 + 4], 255, "the middle is covered");
+        assert_eq!(bitmap[0], 0, "the corner is not");
+    }
 }
