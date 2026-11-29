@@ -2,16 +2,16 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **73.8 %**
+## Reescritura a Rust: **75.2 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 75.5 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 76.7 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
 
 | Área | Peso | Avance |
 | --- | ---: | ---: |
-| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 81 % |
+| Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 85 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
 | Fuentes y texto | 13 | 31 % |
@@ -58,6 +58,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Escena completa: ventana con título y botón, comparada entera** — golden scene_window_button
 - **Grupos: BeginGroup/EndGroup guarda y restaura el estado del layout (cursor, extremos, borde de linea y altura) y el grupo entra como un solo item con la caja de todo su contenido** — golden group (dos frames: A, un grupo con B y C, y D detras; con el rectangulo del item del grupo y el cursor tras el)
 - **AlignTextToFramePadding: el texto de la linea baja hasta donde iria la etiqueta de un widget con marco y la linea crece a su altura** — golden align_text_frame_padding (A, mismo renglon, alineacion y B: el texto baja 3 px y el renglon mide 19)
+- **Layout completo: columnas, sangria y alineacion (Indent/Unindent, SameLine, SetCursorPos, Dummy, Spacing, el wrap de texto y la alineacion al marco)** — golden layout_indent (A, sangria por defecto + B, sin sangria + C, sangria de 10 + D y E) junto con text_wrapped, align_text_frame_padding, group y los escenarios de tablas; la API Columns quedo interna en upstream (1.90) y no cuenta
 - **Pila de recorte y cortes de comando** — golden clip_stack
 - **Persistencia de ajustes: la sección de ventanas de SaveIniSettingsToMemory (Pos, Size, Collapsed, el orden de creación y la fecha de sesión inyectable)** — golden ini_save (dos ventanas con posición y tamaño) + context::tests::ini_settings_write_the_windows_and_the_session_date
 - **Estructuras con el layout exacto de C++** — draw_list::tests::layouts_match_reference

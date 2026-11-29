@@ -261,6 +261,18 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 193): la sangria, y con ella el layout
+
+Golden `layout_indent` (A, B con `Indent()`, C sin sangria, D con `Indent(10)` y E), **0 lineas de diferencia**.
+Cierra `layout_full` (peso 2): el port ya tenia `Indent`/`Unindent` bien y solo faltaba fijarlos.
+
+- `Indent`/`Unindent` mueven la linea y el cursor en `IndentSpacing` (21) o en el ancho dado; medido, el cursor
+  tras B queda en `(29,42)`, tras C en `(8,59)`, tras D en `(18,76)` y tras E en `(8,93)`.
+- La API `Columns` **no** cuenta para el item: upstream la dejo interna (`imgui_internal.h`) desde 1.90 y el
+  port no la modela.
+- Con esto el area `layout` queda cubierta por `text_wrapped`, `align_text_frame_padding`, `group`,
+  `layout_indent` y los escenarios de tablas.
+
 ### CERRADA (ronda 192): AlignTextToFramePadding
 
 Golden `align_text_frame_padding` (A, mismo renglon, `AlignTextToFramePadding` y B), **0 lineas de diferencia**.
