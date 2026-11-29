@@ -2950,3 +2950,32 @@ el presupuesto de la ronda no dio para aislar cual falla:
 
 El cambio se **revertio** entero (bloque y test) y el arbol queda limpio. La proxima ronda empieza aislando esos tres
 predicados con un test que imprima los tres valores, que es barato: una sola impresion en vez de tres intentos.
+
+### LOCALIZADO AL DETALLE (ronda 259): el hueco de la cabecera no existe porque el port estira la ultima columna
+
+La impresion unica de los tres predicados que la ronda 258 dejo pendiente resolvio el caso en una llamada:
+
+```
+frame 1 released1 true hovered 1 y1 8 y2 25 mouse_y 15 clips [(8.0, 130.0, 130.0), (130.0, 292.0, 296.0)]
+```
+
+Los tres predicados del clic derecho **se cumplen**: el release del boton derecho se deriva bien, la `y` del raton (15)
+cae dentro de la fila de cabecera (`8..25`)... y sin embargo `hovered` es **1**, no 2.
+
+La causa esta en la geometria: con dos columnas declaradas `WidthFixed` de **60** y **80**, las geometrias son
+
+- columna 0: `clip = [8, 130]`, `max_x = 130` (correcta),
+- columna 1: `clip = [130, 292]`, `max_x = **296**` (la del borde derecho de la tabla).
+
+O sea: **el port estira la ultima columna fija** hasta el ancho de la tabla, de modo que **no queda hueco** a la derecha.
+Como el raton en `x = 200` cae dentro del `clip` de la columna 1, `TableGetHoveredColumn` devuelve 1 y nunca llega a
+devolver `columns_count`, que es lo que el reference usa para el hueco (y lo que `TableOpenContextMenu` convierte en
+`-1`).
+
+Con eso, el menu contextual de la cabecera **no depende del clic derecho**: depende de que el reparto de anchos respete
+`WidthFixed` cuando la tabla es mas ancha que la suma de columnas. Eso es exactamente el terreno del punto **(2)** de la
+cola, `SizingStretchProp` derivado del contenido: el port esta aplicando un estirado donde el reference deja hueco.
+
+La sonda se revirtio (era instrumentacion) y el arbol queda limpio. Siguiente unidad, ya con nombre: hacer que la
+politica `SizingFixedFit` **no** estire la ultima columna y deje el hueco, verificado con `tables_rowbg_two_columns` y
+con un escenario nuevo que imprima `hovered` para el hueco.
