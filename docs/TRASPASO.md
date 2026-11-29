@@ -5141,3 +5141,31 @@ Todo lo demas —las dos listas, el fondo de la ventana con su clip fullscreen, 
 
 **Es la primera vez que el `tables_freeze` tiene un oraculo con procedencia y un diff pequeno y nombrado.** Lo que queda es
 esos dos puntos, no un enigma.
+
+### LEIDO Y REVERTIDO (ronda 350): el borde fuerte del descongelado, y por que no basta
+
+Localizado en el reference el origen del quad que falta (`imgui_tables.cpp`):
+
+```c
+// Draw bottom border at the row unfreezing mark (always strong)
+if (draw_strong_bottom_border && bg_y2 >= table->BgClipRect.Min.y && bg_y2 < table->BgClipRect.Max.y)
+    window->DrawList->AddLineH(table->BorderX1, table->BorderX2, bg_y2, table->BorderColorStrong,
+                               table->BorderSize, ImDrawFlags_StrokeCenterBiased);
+```
+
+con `draw_strong_bottom_border = unfreeze_rows_actual = (CurrentRow + 1 == FreezeRowsCount)`. **Se dibuja siempre, sin
+`BordersInnerH`**, que es justo lo que el port no hace: su unico borde interno exige `BORDERS_INNER_H` y este escenario no lo
+pide.
+
+**Implementado y medido**: el port no cambia el volcado — **ni una linea** — asi que la condicion no se dispara en este
+escenario. La razon esta en el propio modelo del port: el bloque de descongelado usa `freeze_rows_request` para el calculo
+temprano y `freeze_rows_count` para el real, y **el conteo real solo existe una vez que la ventana interna se ha desplazado**,
+asi que en las tramas de este escenario `current_row + 1 == freeze_rows_count` no llega a cumplirse como en el reference.
+
+**Revertido**: sin un escenario que ejercite el borde fuerte no hay forma de verificarlo, y no se deja codigo sin prueba.
+
+**El siguiente paso, ya escrito**: o se anade una trama con desplazamiento real (que el conteo exista), o se revisa cuando se
+puebla `freeze_rows_count` frente a `freeze_rows_request` — porque ahi esta tambien la explicacion de los 4 pixeles de clip
+(`BgClipRect.Min.y = y0` con `y0` calculado sobre `RowPosY2`, que en el port da 104 y en el reference 108).
+
+`report.ps1 -Check` en verde; 179 tests.
