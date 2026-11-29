@@ -8579,7 +8579,7 @@ mod autofit_apply_tests {
             ctx.text("WWWWWWWWWW");
             ctx.table_next_column();
             ctx.text("B");
-            if frame == 2 {
+            if frame == 1 {
                 widths = match ctx.table.as_ref() {
                     Some(table) => [
                         (table.columns[0].width_request, table.columns[0].width_given),
@@ -8647,6 +8647,66 @@ mod context_menu_sizing_tests {
             second_no_resize,
             Some(true),
             "the column keeps its NoResize flag"
+        );
+    }
+}
+
+#[cfg(test)]
+mod fixed_width_tests {
+    use super::*;
+
+    /// A fixed column declared with an explicit width keeps it, in a resizable table too: the content
+    /// width only replaces the request when someone asks for a re-fit. `AutoFitSingleColumn` starts at
+    /// `-1` ("none"); while it was the derived `0`, the first column always believed it had been asked.
+    #[test]
+    fn a_fixed_column_keeps_its_declared_width() {
+        let mut ctx = Context::new();
+        let mut widths = [(0.0f32, 0.0f32); 2];
+        for frame in 0..2 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "S",
+                Some(Vec2 { x: 40.0, y: 40.0 }),
+                Some(Vec2 { x: 400.0, y: 300.0 }),
+                false,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::ROW_BG | crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+            ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+            ctx.table_headers_row();
+            for _row in 0..2 {
+                ctx.table_next_row_min(20.0);
+                ctx.table_next_column();
+                ctx.text("A");
+                ctx.table_next_column();
+                ctx.text("WWWWWWWWWWWWWWWWWWWW");
+            }
+            if frame == 1 {
+                widths = match ctx.table.as_ref() {
+                    Some(table) => [
+                        (table.columns[0].width_request, table.columns[0].width_given),
+                        (table.columns[1].width_request, table.columns[1].width_given),
+                    ],
+                    None => widths,
+                };
+            }
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert_eq!(
+            widths[0].1, 60.0,
+            "the declared 60 must survive, got {widths:?}"
+        );
+        assert_eq!(
+            widths[1].1, 80.0,
+            "the declared 80 must survive, got {widths:?}"
         );
     }
 }

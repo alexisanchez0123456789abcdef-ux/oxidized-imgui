@@ -285,6 +285,9 @@ impl Table {
     pub fn new(flags: u32, columns: usize, outer_rect: (Vec2, Vec2)) -> Self {
         Self {
             flags,
+            // `AutoFitSingleColumn` is a column index, and `-1` is what "none" means. The derived
+            // default is `0`, which made the first column believe it was always asked to re-fit.
+            auto_fit_single_column: -1,
             columns: {
                 // `TableSetupColumnFlags` starts every column enabled.
                 let mut columns = vec![TableColumn::default(); columns];
@@ -340,11 +343,19 @@ impl Table {
                 column_flags::INDENT_DISABLE
             };
         }
+        // The reference keeps the column inside a table instance that survives the frame, so a queue
+        // written by `TableSetColumnWidthAutoAll` is not wiped when the caller re-declares the column.
+        let kept = (
+            self.columns[index].auto_fit_queue,
+            self.columns[index].cannot_skip_items_queue,
+        );
         self.columns[index] = TableColumn {
             name: label.to_string(),
             flags,
             width_request: width,
             init_width: width,
+            auto_fit_queue: kept.0,
+            cannot_skip_items_queue: kept.1,
             // `ImGuiTableColumnFlags_DefaultHide`: the column starts hidden, and the caller can bring
             // it back with `TableSetColumnEnabled`.
             user_enabled_next_frame: flags & column_flags::DEFAULT_HIDE == 0,
@@ -824,7 +835,9 @@ impl Table {
             // `if (column->AutoFitQueue > 0x01 && table->IsInitializingColumnWidth)`: the column asked to
             // re-fit its width from its contents, which is what the two size commands of the context menu
             // and the single column request queue up.
-            if column.auto_fit_queue > 1 || auto_fit_single == column_n as i32 {
+            if column.auto_fit_queue > 1
+                || (auto_fit_single >= 0 && auto_fit_single == column_n as i32)
+            {
                 column.width_request = column.width_auto.max(min_column_width);
             }
             if column.flags & column_flags::WIDTH_FIXED != 0 {
