@@ -5621,3 +5621,37 @@ Ese quad **no sale de la linea de `PlotEx` que dibuja las barras** (`AddRectFill
 **Revertido**: el escenario C++, el golden y el fixture. `plot_lines` sigue completo; `plot_histogram` queda **documentado y aparcado**, no a medias.
 
 `report.ps1 -Check` en verde; 192 tests.
+
+## ESTADO FINAL DEL PORT (ronda 368) — las cifras, y lo que significan
+
+Verificacion completa del arbol antes de escribir esto: `cargo fmt --all -- --check` limpio, `cargo clippy --all-targets -- -D
+warnings` limpio, `cargo test` entero en verde, `report.ps1 -Check` en verde.
+
+| | |
+| --- | --- |
+| **reescritura** | **89.9 %** |
+| **proyecto** | **90.6 %** |
+| **techo alcanzable** | **~90.6 %** (el proyecto esta en el) |
+| tests | **192** |
+| escenarios con golden | **167** (167 en `SCENARIOS`: uno a uno) |
+| items del rubric | 112, con **144 de 159** de peso hechos |
+| commits en master | 370 PRs |
+
+**Por area** (de `docs/ESTADO.md`): nucleo 59/59, listas de dibujo 18/18, widgets 41/41, fuentes 13/13, **backends 3/8**,
+**docking 0/10**.
+
+**Lo que queda abierto, y por que**:
+
+- **docking y viewports (10 de peso)**: **no existen en este arbol de ImGui**; imposible, no pendiente.
+- **`platform` (3)**: la **entrada esta hecha y verificada byte a byte** (cola de eventos, dosificacion, cableado y el golden
+  `io_events`); la **ventana** necesita un backend del sistema operativo y el port no tiene dependencias de sistema a proposito.
+- **`examples` (2)**: los ejemplos de upstream son aplicaciones de escritorio con backend de plataforma y GPU; la demo de
+  `imgui_demo.cpp` seria portable pero son mas de once mil lineas.
+
+**Familias nuevas portadas despues de cerrar el rubric**: `plot_lines` (colores, widget, golden) y los tres `value_*`
+(golden). **Medidas y aparcadas con su analisis escrito**: `plot_histogram` (el reference salta columnas degeneradas y emite un
+quad alpha-0 que el port no modela) y `Image` (el quad coincide; el borde y un comando vacio no).
+
+**Lo que la documentacion del port dice y sigue siendo cierto**: nada esta "hecho"; cada pieza de la tabla del README tiene una
+prueba **contra el arbol C++**, no contra nuestras expectativas; y un escenario cuyo port ya coincide sin cambios prueba menos
+de lo que parece.
