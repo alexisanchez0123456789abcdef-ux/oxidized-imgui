@@ -261,6 +261,24 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 208): el clip del cuerpo de una tabla con bordes
+
+Se commitea **solo la parte verificada** de la caceria de las ultimas rondas: el comando del cuerpo de una tabla
+con bordes exteriores se recorta al rectangulo de la tabla **menos 1 px por lado** (`TableGetClipRect`), en vez
+de usar el rectangulo interior crudo. Medido con `tables_borders_scroll`: el comando del cuerpo pasa de
+`(68,68)-(352,188)` a `(69,69)-(351,187)`, **igual que el reference**, y las 161 escenas siguen en verde.
+
+La escena **no** se commitea como golden porque sigue habiendo diferencias, ahora localizadas al vertice:
+
+| | reference | port |
+| --- | --- | --- |
+| vtx 12-13 (fondo de la cabecera) | y = **69** | y = **68** |
+| vtx 124-127 | borde superior **fuerte** (`ff736666`) en `(68,68)-(352,69)` | un borde **claro** (`ff575252`) en `(69,187)-(351,188)` |
+| total vertices | 140 | 144 (un quad de mas) |
+
+O sea: falta el **borde exterior superior** (color `TableBorderStrong`) y sobra un quad de borde claro al final,
+ademas del pixel del fondo de la cabecera. Son tres cosas de `TableUpdateBorders`, no del clip.
+
 ### MEDIDO (ronda 207): el clip del cuerpo ya cuadra; quedan el fondo de la cabecera y un quad
 
 Aplicado el arreglo de la ronda 206 (clip del cuerpo = rect interior **menos el borde**), con
