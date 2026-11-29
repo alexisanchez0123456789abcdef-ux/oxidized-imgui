@@ -2618,3 +2618,17 @@ cambio de una linea. Ya medi que el port calcula la banda igual que el reference
 `BgClipRect`), asi que el pixel que falta viene de que el port **no tiene ventana interior** y fabrica `WorkRect` a
 mano desde `outer_rect`; igualarlo exige decidir que campo hace de `InnerWindow->WorkRect` en el caso con scrollbar.
 Eso es la unidad de `w_tables`, no un arreglo suelto.
+
+### MEDIDO (ronda 243): el caso de 2 frames, y lo que revela
+
+Se preparo el escenario `tables_borders_scroll2` (misma tabla, dos frames) en las cuatro sedes y se capturo su
+volcado del reference: **420 lineas**. Al compararlo con el port aparecio algo **anterior y mayor** que el pixel de
+la banda: en el **frame 1 el reference emite UNA lista y el port DOS** (1019 lineas frente a 420, 599 de diferencia),
+y la lista de mas es la ventana `S` del propio port.
+
+Eso reordena el trabajo de `w_tables`: antes de perseguir el pixel 337/338 hay que entender por que el port abre una
+segunda lista en el segundo frame (sospecha: la ventana interior de la tabla se crea como ventana propia y no se
+fusiona, o el conteo de listas del port cuenta la ventana aunque el reference la fusione con el `DrawSplitter`).
+
+El escenario se **revirtio** (no se puede dejar un golden que falle) y la medicion queda aqui: el siguiente intento
+debe empezar por el numero de listas por frame, no por el pixel.
