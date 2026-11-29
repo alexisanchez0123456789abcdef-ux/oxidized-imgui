@@ -5867,3 +5867,20 @@ manda, no donde una constante.
 **Lo que confirma esta racha**: las unidades de tabla salen **a la primera** cuando el escenario se escribe con las dos reglas ya
 conocidas —ancho antes de la primera fila, volcado despues de `EndTable`— y con contenido real que medir. Las tres ultimas
 unidades verificadas (`table_widths`, `table_auto_widths`, `radio_button`) son **primer intento**.
+
+### CERRADA (ronda 378): `table_next_row_flags`, tercera de tabla a la primera (172 goldens)
+
+**Escenario `table_row_flags`**: tabla con `RowBg`, una fila con el flag `Headers` y otra normal, las dos con texto en dos
+columnas, y volcado despues de `EndTable`.
+
+**102 lineas identicas**, 32 vertices: las dos rutas de fondo quedan verificadas de una vez —la fila de cabecera pinta
+`TableHeaderBg` y la de datos pinta `RowBg`— que es justo lo que el port ramifica.
+
+**172 goldens**; **192 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Cuatro unidades seguidas a la primera** (`radio_button`, `table_widths`, `table_auto_widths`, `table_row_flags`) desde que el
+metodo es: medir el inventario, leer el reference, escribir el escenario de una vez con las reglas conocidas, y volcar despues
+de `EndTable`.
+
+**Del inventario de 27 funciones sin escenario quedan 24**, casi todas accesores; las de API real que quedan son
+`set_mouse_cursor`/`mouse_cursor`, `table_clear_sort_specs_dirty` y los tres accesores de decoracion de tabla.
