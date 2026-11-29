@@ -85,6 +85,7 @@ pub const SCENARIOS: &[&str] = &[
     "table_ini_save",
     "text_newlines",
     "ime_input_queue",
+    "input_text_label",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4586,6 +4587,58 @@ pub fn ime_input_queue_dump() -> String {
             ctx.io().input_queue_characters.len()
         ));
         ctx.end_frame();
+    }
+    out
+}
+
+/// The `input_text_label` scenario: an `InputText` nobody clicked still draws the caller value and, to
+/// its right, the label.
+pub fn input_text_label_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/input_text_label.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("input text label fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario input_text_label\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            false,
+        );
+        let mut buffer = String::from("A");
+        ctx.input_text("T", &mut buffer);
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("input_text_label", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
     }
     out
 }
@@ -10787,6 +10840,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "table_ini_save" => Some(table_ini_save_dump()),
         "text_newlines" => Some(text_newlines_dump()),
         "ime_input_queue" => Some(ime_input_queue_dump()),
+        "input_text_label" => Some(input_text_label_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),

@@ -7333,6 +7333,17 @@ impl Context {
         self.draw_list
             .add_text_clipped(&font, font.size, text_pos, text_col, &text, clip);
 
+        // `InputTextEx` draws the label to the right of the frame (`RenderText` with the window
+        // clip), so an inactive field still shows it.
+        if !shown.is_empty() {
+            let label_pos = Vec2 {
+                x: frame_max.x + self.style.item_inner_spacing.x,
+                y: draw_pos.y,
+            };
+            self.draw_list
+                .add_text_in(&font, font.size, label_pos, text_col, shown, None, None);
+        }
+
         // The caret: `trunc(draw_pos + cursor_offset - draw_scroll)`, one pixel wide, from
         // `y - FontSize + 1` to `y - 1`.
         if render_cursor {
