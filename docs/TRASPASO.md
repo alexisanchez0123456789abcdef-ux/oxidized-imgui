@@ -5304,3 +5304,31 @@ estado (por eso los 164 escenarios siguen intactos), y el texto encolado llega a
 **Lo que falta para acreditar `platform`**: el escenario comparable. El driver C++ tendria que usar `io.AddMousePosEvent(...)`
 en vez de escribir `io.MousePos` directo y volcar el estado resultante; entonces el mismo escenario en el port seria un oraculo
 de verdad. Sin eso, `platform` sigue **abierta**.
+
+### CERRADA (ronda 356): `io_events` verificado **byte a byte** contra el reference
+
+Escenario nuevo en los dos lados: todo se encola **antes** de la primera trama y la dosificacion lo reparte por las
+siguientes, volcando el estado que ven los widgets **dentro** de cada trama:
+
+| | reference y port (identicos) |
+| --- | --- |
+| frame 0 | `mouse 20 20 down 1 wheel 0 chars 0` |
+| frame 1 | `mouse 20 20 down 0 wheel 0 chars 0` |
+| frame 2 | `mouse 20 20 down 0 wheel 3 chars 1` |
+| frame 3 | `mouse 20 20 down 0 wheel 0 chars 0` |
+
+Se ve la regla entera funcionando: los dos movimientos se pisan, el `up` del mismo boton espera a la trama siguiente, el
+**texto** espera a que el raton deje de cambiar, y las **dos tandas de rueda se acumulan** en `3`.
+
+**Un bug real encontrado por el escenario**: la trama 3 daba `wheel 3` en el port porque **nadie ponia la rueda a cero** al
+acabar. El reference la limpia en `EndFrame` junto con los caracteres (`g.IO.MouseWheel = g.IO.MouseWheelH = 0.0f`), y ahora el
+port tambien. El arreglo no movio **ninguno** de los otros goldens.
+
+**El primer intento del volcado estaba mal**: imprimia el estado **despues** de `EndFrame`, cuando la rueda y la cola de
+caracteres ya estan limpias, asi que salian ceros. Corregido a imprimir dentro de la trama, que es el estado que ve un widget.
+
+**165 escenarios**, los 165 con golden. `fmt`, `clippy -D` y la suite en verde (**191 tests**).
+
+**`platform` sigue abierta**: la entrada ya esta verificada de punta a punta (cola, dosificacion, cableado y escenario byte a
+byte), pero faltan el mapeo de teclas de plataforma, el portapapeles y el IME — y la ventana, que no existe. Se acreditara
+cuando esos eslabones tengan su prueba, no antes.

@@ -1545,6 +1545,48 @@ static void DumpTablesNextColumn()
 // right click to simulate, and the popup is a window of its own, which is why every list is dumped.
 // The scroll freeze: one frozen row over a two column table with row backgrounds, scrolled by the wheel
 // on the second frame so the frozen header is re-emitted after the body.
+// The input event queue: everything is queued before the first frame and trickling spreads it over
+// the following ones, which is exactly what the queue exists for.
+static void DumpIoEvents()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario io_events\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.DeltaTime = 0.1f;
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    baked->FindGlyph((ImWchar)'A');
+    const char bake_order[1] = { 'A' };
+    WriteGlyphFixture(font, bake_order, 1);
+
+    // Queued once, before any frame: two moves, a press and a release of the same button, a text
+    // code point and two wheel batches.
+    io.AddMousePosEvent(10.0f, 10.0f);
+    io.AddMousePosEvent(20.0f, 20.0f);
+    io.AddMouseButtonEvent(0, true);
+    io.AddMouseButtonEvent(0, false);
+    io.AddInputCharacter('A');
+    io.AddMouseWheelEvent(0.0f, 1.5f);
+    io.AddMouseWheelEvent(0.0f, 1.5f);
+
+    for (int frame = 0; frame < 4; frame++)
+    {
+        ImGui::NewFrame();
+        // Dumped inside the frame: the wheel and the character queue are cleared when a frame ends.
+        printf("frame %d mouse %.0f %.0f down %d wheel %.0f chars %d\n", frame,
+            (double)io.MousePos.x, (double)io.MousePos.y, (int)io.MouseDown[0],
+            (double)io.MouseWheel, (int)io.InputQueueCharacters.Size);
+        ImGui::Begin("W");
+        ImGui::End();
+        ImGui::EndFrame();
+    }
+}
 static void DumpTablesFreeze()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -10034,6 +10076,12 @@ int main(int argc, char** argv)
         return 0;
     }
 
+    if (strcmp(name, "io_events") == 0)
+    {
+        DumpIoEvents();
+        ImGui::DestroyContext();
+        return 0;
+    }
     if (strcmp(name, "tables_freeze") == 0)
     {
         DumpTablesFreeze();

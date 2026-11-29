@@ -60,6 +60,7 @@ pub const SCENARIOS: &[&str] = &[
     "tables_rowbg_headers",
     "tables_next_column",
     "tables_header_hover",
+    "io_events",
     "tables_freeze",
     "tables_header_menu",
     "tables_header_active",
@@ -11106,6 +11107,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tables_scroll_wheel" => Some(tables_scroll_wheel_dump()),
         "tables_scroll_drag" => Some(tables_scroll_drag_dump()),
         "tables_rowbg_two_columns" => Some(tables_rowbg_two_columns_dump()),
+        "io_events" => Some(io_events_dump()),
         "tables_freeze" => Some(tables_freeze_dump()),
         "tables_column_enabled" => Some(tables_column_enabled_dump()),
         "text_wrapped" => Some(text_wrapped_dump()),
@@ -11220,6 +11222,59 @@ fn bits(value: f32) -> u32 {
     value.to_bits()
 }
 
+/// The `io_events` scenario: every event is queued before the first frame and trickling spreads it
+/// over the following ones, dumping the state the widgets see inside each frame.
+pub fn io_events_dump() -> String {
+    use oxidized_imgui::{Context, Font};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_freeze.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("glyph fixture");
+    let font = Font::from_pinned(&text).expect("glyph fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario io_events\n");
+
+    {
+        let io = ctx.io_mut();
+        io.delta_time = 0.1;
+        io.input_events.push_mouse_pos(10.0, 10.0);
+        io.input_events.push_mouse_pos(20.0, 20.0);
+        io.input_events.push_mouse_button(0, true);
+        io.input_events.push_mouse_button(0, false);
+        io.input_events.push_text('A' as u32);
+        io.input_events.push_mouse_wheel(0.0, 1.5);
+        io.input_events.push_mouse_wheel(0.0, 1.5);
+    }
+
+    for frame in 0..4 {
+        ctx.begin_frame();
+        {
+            let io = ctx.io_mut();
+            let (x, y) = io
+                .mouse_pos
+                .map(|p| (p.x, p.y))
+                .unwrap_or((f32::MAX, f32::MAX));
+            out.push_str(&format!(
+                "frame {frame} mouse {x:.0} {y:.0} down {} wheel {:.0} chars {}\n",
+                i32::from(io.mouse_down[0]),
+                io.mouse_wheel,
+                io.input_queue_characters.len()
+            ));
+        }
+        ctx.begin_window_ex("W", None, None, true);
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
 /// The `tables_freeze` scenario: a scrolling table with one frozen row, the oracle for the freeze
 /// drawing. It is not in `SCENARIOS` yet because the reference paints one more command than the port,
 /// the frozen band itself; it runs from the dump binary to measure that delta.
