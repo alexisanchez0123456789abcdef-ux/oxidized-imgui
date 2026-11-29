@@ -4780,3 +4780,32 @@ corrigieron los expectations a lo **medido** y se dejo escrito por que.
 — y volver a comparar el layout con el del reference.
 
 `clippy -D` y `fmt` limpios; 176 tests.
+
+### CERRADA (ronda 336): el prefiltro aplicado, un bug de desbordamiento, y el factor 2.24 acotado
+
+Aplicado el sobremuestreo en `glyph_bitmap_oversampled` (rasterizar a `n` veces, promediar con los dos prefiltros, desplazar con
+`oversample_shift`), con `glyph_bitmap` pasando a ser el caso de una muestra.
+
+**Dos hallazgos, y el primero es un bug real**: ejecutarlo con dos muestras **entraba en panico** por
+`attempt to subtract with overflow` en el prefiltro. La referencia hace esa resta en aritmetica **sin signo**, donde da la
+vuelta; aqui se detecta. El arreglo es **saturar** en vez de envolver, con el porque escrito: una vuelta seria un pixel mal
+puesto en silencio, y los valores de la cola se descartan de todas formas. Cinco tests siguen verdes tras el cambio.
+
+**Y el segundo acota la hipotesis**: medido con la fuente real, el glifo **conserva su tamano** —
+
+```
+ov 1: 6x8 x0 1 y0 -8
+ov 2: 6x8 x0 1 y0 -7
+ov 3: 6x8 x0 1 y0 -7
+```
+
+— asi que el prefiltro **no** explica por si solo el factor 2.24: el atlas sigue empaquetando 94 glifos de 6x8.
+
+**La hipotesis viva, con prediccion numerica**: el reference empaqueta en el atlas el bitmap **sobremuestreado** (12x16) y
+lo reduce al muestrear. Con 94 glifos de 13 px de celda en un atlas de 512, la `H` caeria en x≈507, es decir **u≈0.99**,
+frente al **0.9707** del volcado. Es comprobable en una ronda: cambiar `build_atlas` para conservar el bitmap sobremuestreado
+y volver a medir.
+
+Dos tests nuevos: el sobremuestreo **conserva el tamano** y el factor se **acota** (cero es una muestra, 99 no revienta).
+
+`clippy -D` y `fmt` limpios; 178 tests.
