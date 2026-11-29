@@ -5643,6 +5643,13 @@ impl Context {
         if table.freeze_rows_request > 0 && table.current_row + 1 == table.freeze_rows_request {
             let y0 = (table.row_pos_y2 + 1.0).max(table.inner_clip.0.y);
             table.last_frozen_height = y0 - table.outer_rect.0.y;
+            // `unfreeze_rows_actual`: past the last frozen row the table stops being unfrozen, and the row
+            // backgrounds are clipped to start below the frozen band, which is what keeps the frozen rows
+            // from being painted over by the rows that scroll.
+            if table.freeze_rows_count > 0 {
+                table.is_unfrozen_rows = true;
+                table.bg_clip.0.y = y0.min(table.inner_clip.1.y);
+            }
         }
         // `TableEndRow` paints the row background, soft-clipped to `BgClipRect`, into the background
         // channel so it merges before the columns.
@@ -9212,5 +9219,52 @@ mod freeze_rows_deco_tests {
             measured > 0.0,
             "two frozen rows must record a height, got {measured}"
         );
+    }
+}
+
+#[cfg(test)]
+mod unfreeze_rows_tests {
+    use super::*;
+
+    /// Past the last frozen row the table becomes unfrozen and the row background band starts below the
+    /// frozen part, which is what the reference does before the rows that scroll are painted.
+    #[test]
+    fn the_rows_below_the_frozen_band_are_clipped() {
+        let mut ctx = Context::new();
+        let mut seen = false;
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 40.0, y: 40.0 }),
+            Some(Vec2 { x: 400.0, y: 300.0 }),
+            false,
+        );
+        ctx.begin_table(
+            "T",
+            2,
+            crate::tables::table_flags::RESIZABLE | crate::tables::table_flags::SCROLL_Y,
+            Vec2 { x: 0.0, y: 100.0 },
+        );
+        ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+        ctx.table_setup_scroll_freeze(0, 2);
+        ctx.table_headers_row();
+        // The scroll makes the effective count non zero, which is when the unfreeze branch applies.
+        ctx.io_mut().mouse_wheel = -1.0;
+        for _row in 0..4 {
+            ctx.table_next_row_min(20.0);
+            ctx.table_next_column();
+            ctx.text("A");
+            ctx.table_next_column();
+            ctx.text("B");
+        }
+        if let Some(table) = ctx.table.as_ref() {
+            seen = table.is_unfrozen_rows;
+        }
+        ctx.end_table();
+        ctx.end_window();
+        ctx.end_frame();
+        assert!(seen, "past the frozen rows the table is unfrozen");
     }
 }

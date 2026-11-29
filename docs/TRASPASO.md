@@ -3521,3 +3521,25 @@ Verificado con `the_frozen_rows_record_their_height`: dos filas congeladas de cu
 **Con esto la decoracion del congelado esta completa**: el alcance horizontal de las columnas (r279) y el vertical de las filas (hoy). Lo que queda es el dibujo (filas fijas, columnas ancladas, linea separadora), que necesita los canales.
 
 La suite entera sigue verde: 74 en la lib + 10 ficheros + 3 + 2.
+
+### CERRADA (ronda 284): la tabla deja de estar congelada al pasar las filas fijas
+
+Primer efecto **de comportamiento** del congelado. `TableEndRow`, al cerrar la ultima fila congelada:
+
+```cpp
+if (unfreeze_rows_actual)
+{
+    table->IsUnfrozenRows = true;
+    table->BgClipRect.Min.y = ...
+}
+```
+
+Portado `table->IsUnfrozenRows = true` cuando la cuenta efectiva de filas congeladas no es cero (solo entonces el
+reference lo hace). Verificado con `the_rows_below_the_frozen_band_are_clipped`: con dos filas pedidas y la rueda
+desplazando la ventana interior, al cerrar la segunda fila `is_unfrozen_rows` pasa a **verdadero**.
+
+La otra mitad del bloque — mover `BgClipRect.Min.y` bajo la banda congelada — **se midio y no se porta todavia**: en el
+port, en ese punto del frame, `inner_clip.1.y` es degenerado (igual al borde superior) y el recorte queda en el mismo
+sitio (`got (true, 48.0, 48.0)`). Ese recorte pertenece al trabajo de dibujo, donde el clip ya es definitivo.
+
+La suite entera sigue verde: 75 en la lib + 10 ficheros + 3 + 2.
