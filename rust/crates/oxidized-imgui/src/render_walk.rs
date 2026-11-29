@@ -41,6 +41,14 @@ pub fn render_list(
             cmd.clip_rect[2],
             cmd.clip_rect[3],
         );
+        // A list built without a clip stack carries a zeroed rectangle -- the conformance scenarios are
+        // exactly that -- and clipping against it would hide every triangle while reporting them drawn.
+        // An empty rectangle means "no restriction" here, and the whole image is the restriction.
+        let clip = if clip.2 <= clip.0 || clip.3 <= clip.1 {
+            (0.0, 0.0, image.width() as f32, image.height() as f32)
+        } else {
+            clip
+        };
         let from = cmd.idx_offset as usize;
         let to = (cmd.idx_offset + cmd.elem_count) as usize;
         if to > list.idx_buffer.len() || cmd.vtx_offset as usize > list.vtx_buffer.len() {

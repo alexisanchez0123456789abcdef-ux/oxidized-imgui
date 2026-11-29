@@ -4666,3 +4666,24 @@ aa_line:     4 triangles, 0 callbacks skipped -> target\render\aa_line.png
 
 **Leccion, la misma de siempre**: las compuertas se corren sobre **todo** el arbol antes de commitear, no solo sobre el
 paquete que se tocaba.
+
+### CERRADA (ronda 331): el render de un escenario real, **visible**, y el bug que solo se vio mirando
+
+Rehecho el binario `conformance/src/bin/render.rs` — esta vez con las **compuertas corridas antes del commit** y con **fondo
+opaco** (gris 40,40,40) en vez de transparente, que era lo que hacia la imagen irrevisable.
+
+**Y mirar la imagen encontro un bug que ningun test habria visto**: el primer render salio **entero gris**. La causa, en el
+volcado: `cmd 0 clip 00000000 00000000 00000000 00000000` — los comandos de los escenarios llevan el **rectangulo de
+recorte a cero**, porque se construyen sin pila de recorte. Recortar contra un rectangulo vacio **oculta todos los
+triangulos** mientras el recorrido informa que los dibujo.
+
+**El arreglo, en `render_walk`**: un recorte vacio (maximo <= minimo) significa **sin restriccion**, y la restriccion pasa a
+ser la imagen entera. Es lo correcto para listas construidas sin pila, y esta escrito en el modulo por que.
+
+**Verificado a ojo**, que es lo nuevo: `rect_stroke` renderiza sus **tres rectangulos azules** (los tres grosores de trazo del
+escenario) sobre el gris. La cadena lista -> triangulos -> pixeles -> PNG funciona sobre datos reales y **se puede mirar**.
+
+**Lo que falta del renderizador, escrito**: pasar la **textura del atlas** para que el texto se dibuje de verdad (hoy
+muestrea blanco y el texto sale como bloques) y la comparacion por imagen contra un render del reference.
+
+`clippy -D`, `fmt` y los 162 tests, en verde **antes** del commit.
