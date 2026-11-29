@@ -45,6 +45,33 @@ fn main() -> std::process::ExitCode {
         return std::process::ExitCode::from(2);
     };
     let atlas_image = Image::from_atlas_coverage(&atlas.texture);
+    // The atlas itself, written next to the frame: the glyphs are only legible if the rasterizer and
+    // the packer agree, and this is the file that shows it.
+    // Composited over the same grey as the frame: the atlas is white with the coverage in the alpha, so
+    // written as it comes it is invisible against a white viewer background.
+    let mut atlas_visible = Image::new(atlas_image.width(), atlas_image.height());
+    for y in 0..atlas_image.height() {
+        for x in 0..atlas_image.width() {
+            let src = atlas_image.pixel(x, y).unwrap_or([255, 255, 255, 0]);
+            let a = src[3] as u32;
+            let mix = |f: u8, b: u8| ((f as u32 * a + b as u32 * (255 - a)) / 255) as u8;
+            atlas_visible.set(
+                x,
+                y,
+                [
+                    mix(src[0], BACKGROUND[0]),
+                    mix(src[1], BACKGROUND[1]),
+                    mix(src[2], BACKGROUND[2]),
+                    255,
+                ],
+            );
+        }
+    }
+    let atlas_path = std::path::Path::new("target").join("hello-atlas.png");
+    if let Err(error) = write_png(&atlas_path, &atlas_visible) {
+        eprintln!("cannot write {}: {error}", atlas_path.display());
+        return std::process::ExitCode::from(2);
+    }
     let font = Font::from_atlas(&atlas, FONT_ASCENT, FONT_DESCENT);
 
     let mut ctx = Context::new();
