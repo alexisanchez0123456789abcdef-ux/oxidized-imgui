@@ -6227,3 +6227,19 @@ formato `"%.0f deg"` y vuelve a radianes. Portado igual, con dos cambios de estr
 `Context` se quedo sin el, lo que hizo saltar `clippy::missing_debug_implementations`. Se detecto porque el **volcado del port
 traia el warning del compilador** — `cargo run 2>&1` mezcla los flujos. Dos lecciones: al insertar codigo antes de un `derive`
 hay que mirar que linea lo precede, y **capturar stdout, no `2>&1`**, cuando lo que se compara es el volcado.
+
+### CERRADA (ronda 396): auditoria de dibujo **completa**, y el ejemplo con separador y selectables
+
+**La auditoria que cierra el frente de los stubs**: cruzando cada escenario con los widgets que llama y mirando si su golden
+tiene `vtx_count`, **todo widget que un escenario ejercita tiene al menos uno que compara dibujo**. Lo unico que sale sin
+cobertura de dibujo son accesores y ayudantes (`get_frame_height`, `window_pos`, `same_line`, `save_ini_settings`...), que por
+definicion no dibujan.
+
+Eso significa que **no quedan stubs visuales escondidos** detras de un golden que solo mire interaccion: los dos que habia
+(`checkbox`, `slider_float`) estan arreglados y el resto esta cubierto.
+
+**Y el ejemplo crece** con un **separador** y dos **selectables** — uno normal y otro seleccionado — ambos con golden detras.
+El PNG pasa a **300 triangulos** (eran 272) y se lee entero: saludo, checkboxes, radios, barra al 68 %, tabla con celdas, plot,
+separador y los dos selectables con el resaltado en el segundo.
+
+**176 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

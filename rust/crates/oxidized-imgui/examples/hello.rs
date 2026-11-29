@@ -118,6 +118,10 @@ fn main() -> std::process::ExitCode {
         }
         // A plot: the polyline every segment of, which is where the anti-aliased line table shows.
         let values = [0.2, 0.9, 0.4, 0.7, 0.1];
+        // A separator and a selectable: both verified against the reference.
+        ctx.separator();
+        ctx.selectable("Pick me", false);
+        ctx.selectable("Picked", true);
         ctx.plot_lines(
             "##plot",
             &values,
