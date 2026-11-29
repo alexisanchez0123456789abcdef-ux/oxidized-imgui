@@ -5900,3 +5900,23 @@ cobertura. Es exactamente la clase de error que me mordio en la ronda 196.
 
 **193 tests**; **172 goldens**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Ningun huerfano: el corpus esta completo en
 las dos direcciones.
+
+### CERRADA (ronda 380): el metodo queda escrito en el README del port
+
+Con el inventario agotado, la unidad con mas valor por ronda es **documentar lo que costo revertir**. Nueva seccion
+**"The rules that are not obvious"** en `rust/README.md`, con las seis reglas que cada una costo al menos una ronda:
+
+1. **el fixture tiene que hornear todos los glifos** que el escenario escriba (`true` necesita `t`,`r`,`u`,`e`; `"1.000"`
+   necesita el punto);
+2. **un escenario con polilineas AA necesita la tabla de lineas**, y hay que mirar **quien mas llama** al widget antes de
+   anadirlo —que es justo lo que un stub esconde durante rondas—;
+3. **en una tabla, el ancho antes de la primera fila y el volcado despues de `EndTable`** (el canal activo contra la lista
+   fusionada);
+4. **las etiquetas vacias necesitan ID** (`"##plot"`);
+5. **el golden con LF** (`Set-Content` escribe CRLF y falla todo);
+6. **no se anade escenario para un setter**: imprimir lo que se acaba de escribir es tautologia, no verificacion.
+
+Y una seccion **"Choosing what to verify next"**: medir el inventario, no recordarlo, con los dos tests que mantienen el
+corpus honesto en las dos direcciones.
+
+`report.ps1 -Check` en verde; 193 tests; 172 goldens.
