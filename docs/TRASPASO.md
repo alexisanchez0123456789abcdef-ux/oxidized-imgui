@@ -3483,3 +3483,26 @@ arbol limpio.
 
 La proxima ronda empieza **imprimiendo `current_row` y `freeze_rows_request` en `table_end_row`** con `edit` (no
 `Replace`), que es una sola linea y responde la duda en una llamada.
+
+### MEDIDO (ronda 282): la condicion era correcta, el sitio de la lectura no
+
+La impresion prometida, puesta con `edit`, respondio en una llamada:
+
+```
+end_row row 0 request 2 count 0
+end_row row 1 request 2 count 0
+end_row row 2 request 2 count 0
+...
+```
+
+`current_row` llega a 1 con `freeze_rows_request = 2`, asi que la condicion de acumulacion **si** se cumple. El fallo de
+la ronda 281 no estaba en la condicion: estaba en que el **layout del port corre en la primera fila** (el del reference
+corre en `EndTable`), asi que leer `last_frozen_height` desde el layout siempre veia cero. La lectura tiene que ir al
+final del frame, despues de las filas.
+
+Con las cuatro piezas escritas (campos, acumulacion en `table_end_row`, lectura en `end_table`, accesor y test) el
+fichero se volvio a romper en el ultimo `Replace` del test — **la quinta vez** — y se revirtio todo.
+
+Lo que queda escrito y comprobado aqui es lo que importa: **la condicion es `freeze_rows_request`, el indice llega, y la
+lectura va en `end_table`**. La proxima ronda lo aplica con `edit` en los cuatro sitios y el test de la ronda 279 con la
+asercion desde el principio.
