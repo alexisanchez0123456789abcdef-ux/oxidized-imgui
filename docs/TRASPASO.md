@@ -261,6 +261,33 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 234): el decodificador UTF-8 del reference, con su aritmetica de errores
+
+El constructor de rangos decodifica **bytes**, no `&str`: `ImTextCharFromUtf8` tiene una aritmetica de errores
+propia y el port tenia un decodificador ingenuo. Portado **literal** (imgui.cpp:2721), con la tabla de longitudes por
+el byte alto, la carga de cuatro bytes con desplazamiento, y la acumulacion de errores:
+
+```cpp
+    e  = (*out_char < mins[len]) << 6;              // non-canonical encoding
+    e |= ((*out_char >> 11) == 0x1b) << 7;          // surrogate half?
+    e |= (*out_char > IM_UNICODE_CODEPOINT_MAX) << 8;
+    e |= (s[1] & 0xc0) >> 2; e |= (s[2] & 0xc0) >> 4; e |= (s[3]) >> 6;
+    e ^= 0x2a; e >>= shifte[len];
+    if (e) { wanted = ImMin(wanted, !!s[0] + !!s[1] + !!s[2] + !!s[3]); *out_char = IM_UNICODE_CODEPOINT_INVALID; }
+```
+
+Dos hallazgos que costaron una pasada:
+
+1. **`IM_UNICODE_CODEPOINT_MAX` es `0xFFFF`** en la compilacion por defecto (`ImWchar` de 16 bits), no `0x10FFFF`:
+   por eso una secuencia de **cuatro bytes** (`F0 9F 98 80`, U+1F600) acaba en el **caracter de reemplazo** y no en
+   `0xF600`. El port usaba el maximo de Unicode en ese chequeo y aceptaba la secuencia.
+2. El test **no puede** usar `String::from_utf8_lossy`: la conversion sustituye los bytes invalidos **antes** de que
+   el decodificador los vea y cambia el resultado. Por eso `GlyphRangesBuilder` gana `add_text_bytes(&[u8])`, que es
+   lo que `add_text(&str)` acaba llamando.
+
+Verificado con siete casos malformados (continuacion suelta, truncados, cuatro bytes, mezcla valida e invalida,
+codificacion overlong y continuacion rota) contra el volcado del reference en `tests/utf8_decode.txt`.
+
 ### CERRADA (ronda 233): cargar el `.ini` (ida y vuelta contra el reference)
 
 Hueco real cerrado: el port **guardaba** el `.ini` pero **no sabia leerlo**. Portado

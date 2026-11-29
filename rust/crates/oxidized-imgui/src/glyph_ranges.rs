@@ -37,7 +37,12 @@ impl GlyphRangesBuilder {
 
     /// `AddText`: decodes UTF-8 and adds every codepoint of it.
     pub fn add_text(&mut self, text: &str) {
-        let bytes = text.as_bytes();
+        self.add_text_bytes(text.as_bytes());
+    }
+
+    /// `AddText` on raw bytes, which is what the reference sees: the decoder replaces invalid sequences
+    /// with the replacement character, so a lossy conversion first would change the result.
+    pub fn add_text_bytes(&mut self, bytes: &[u8]) {
         let mut i = 0;
         while i < bytes.len() {
             let (c, len) = text_char_from_utf8(&bytes[i..]);
@@ -85,36 +90,54 @@ impl GlyphRangesBuilder {
     }
 }
 
-/// `ImTextCharFromUtf8`: returns the codepoint and how many bytes it took. Malformed input consumes one
-/// byte and yields `0xFFFD`, which is what the reference does.
+/// `ImTextCharFromUtf8`: the reference's decoder, error arithmetic included. It assumes a four byte
+/// character and shifts the unused bits out, then accumulates the error conditions (non-canonical
+/// encoding, surrogate half, out of range and wrong tail bits) and returns the replacement character
+/// when any of them fires.
+///
+/// `wanted` is the number of bytes it says it consumed: one for an invalid lead byte, and at most the
+/// available bytes when the sequence is incomplete.
 pub fn text_char_from_utf8(bytes: &[u8]) -> (u32, usize) {
-    let Some(&first) = bytes.first() else {
-        return (0, 0);
-    };
-    if first < 0x80 {
-        return (first as u32, 1);
+    const LENGTHS: [usize; 32] = [
+        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 3, 3,
+        4, 0,
+    ];
+    const MASKS: [u32; 5] = [0x00, 0x7f, 0x1f, 0x0f, 0x07];
+    const MINS: [u32; 5] = [0x400000, 0, 0x80, 0x800, 0x10000];
+    const SHIFTC: [u32; 5] = [0, 18, 12, 6, 0];
+    const SHIFTE: [u32; 5] = [0, 6, 4, 2, 0];
+    let first = bytes.first().copied().unwrap_or(0);
+    let len = LENGTHS[(first >> 3) as usize];
+    let mut wanted = len + if len == 0 { 1 } else { 0 };
+    let s = [
+        first,
+        *bytes.get(1).unwrap_or(&0),
+        *bytes.get(2).unwrap_or(&0),
+        *bytes.get(3).unwrap_or(&0),
+    ];
+    let mut c = ((s[0] as u32 & MASKS[len]) << 18)
+        | ((s[1] as u32 & 0x3f) << 12)
+        | ((s[2] as u32 & 0x3f) << 6)
+        | (s[3] as u32 & 0x3f);
+    c >>= SHIFTC[len];
+    let mut e: u32 = 0;
+    e |= ((c < MINS[len]) as u32) << 6;
+    e |= (((c >> 11) == 0x1b) as u32) << 7;
+    // The reference bounds this by ImWchar, which is 16 bit in the default build, not by the Unicode
+    // maximum: that is why a four byte sequence lands on the replacement character.
+    e |= ((c > 0xFFFF) as u32) << 8;
+    e |= (s[1] as u32 & 0xc0) >> 2;
+    e |= (s[2] as u32 & 0xc0) >> 4;
+    e |= (s[3] as u32) >> 6;
+    e ^= 0x2a;
+    e >>= SHIFTE[len];
+    if e != 0 {
+        let available = s.iter().filter(|byte| **byte != 0).count();
+        wanted = wanted.min(available);
+        c = 0xFFFD;
     }
-    let (len, mut c) = if first & 0xE0 == 0xC0 {
-        (2, (first & 0x1F) as u32)
-    } else if first & 0xF0 == 0xE0 {
-        (3, (first & 0x0F) as u32)
-    } else if first & 0xF8 == 0xF0 {
-        (4, (first & 0x07) as u32)
-    } else {
-        return (0xFFFD, 1);
-    };
-    if bytes.len() < len {
-        return (0xFFFD, 1);
-    }
-    for &byte in &bytes[1..len] {
-        if byte & 0xC0 != 0x80 {
-            return (0xFFFD, 1);
-        }
-        c = (c << 6) | (byte & 0x3F) as u32;
-    }
-    (c, len)
+    (c, wanted)
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
