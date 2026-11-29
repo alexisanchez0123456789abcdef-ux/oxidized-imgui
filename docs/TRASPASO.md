@@ -3850,3 +3850,41 @@ decoraciones del reference (ronda 296) sigue siendo valida y util, pero **no era
 **Unidad siguiente, con nombre**: instrumentar `render_lists` con una impresion de **que contiene `frame_lists` para `S`**
 (nombre y numero de vertices) en `tables_scroll_bar` — una sola linea, como la ronda 282 — y con ese dato decidir si el
 fondo se pierde en `begin_table_child`, en `end_child` o al registrar la lista.
+
+### CERRADA (ronda 298): las decoraciones se quedan con el hijo si el huesped esta vacio
+
+Implementada la regla del reference en `begin_table_child`:
+
+```rust
+let host_is_empty = self.draw_list.is_empty();
+if host_is_empty {
+    // el hijo toma la lista antes de dibujar sus decoraciones
+    let child_list = self.new_window_draw_list();
+    let host_list = core::mem::replace(&mut self.draw_list, child_list);
+    self.parent_list = Some(host_list);
+}
+// ... barra de scroll: va a la lista del hijo si el huesped estaba vacio, al huesped si no ...
+```
+
+Es `render_decorations_in_parent` con su condicion `parent_is_empty`: la barra de scroll de la ventana interior es una
+decoracion del hijo y solo se presta a la lista del huesped cuando el huesped **ya tiene vertices**. Si el huesped no ha
+dibujado nada, la barra se queda con el hijo y la tabla produce **una sola lista** — que es lo que pide `tables_freeze`,
+mientras `tables_scroll_bar` (huesped con fondo y borde) sigue con **dos**.
+
+**Verificado**: las 162 goldens siguen verdes, `fmt` y `clippy -D warnings` limpios, y la suite pasa en cuatro corridas
+seguidas.
+
+### CORRECCION IMPORTANTE (rondas 291-297): la suite nunca estuvo rota
+
+El "fallo intermitente" que persegui durante seis rondas era, en parte, **un falso positivo de mi propio bucle de
+comprobacion**:
+
+```powershell
+if ($o -match "FAILED") { ... }     # PowerShell -match es CASE-INSENSITIVE
+```
+
+y la linea `test result: ok. 75 passed; 0 failed` **contiene** "failed". De ahi las "corridas fallidas" que no dejaban
+rastro. Los fallos reales de las rondas 112-113 si existieron (venian con su `assertion left == right` y CI en rojo), pero
+varias de las "reapariciones" posteriores eran este artefacto.
+
+**Regla para el futuro**: en PowerShell, `-cmatch "FAILED"` o mirar `$LASTEXITCODE`, nunca `-match`. Y ojo con "0 failed".
