@@ -2752,3 +2752,23 @@ rectangulo disjunto que da `5 5 5 5`.
 
 De paso, en esta ronda se intento el escenario de dos columnas para el punto (3) de la cola y el script de edicion
 **duplico 806 lineas** del `driver.cpp`; se revirtio de inmediato y por eso la unidad de esta ronda es la de rectangulos.
+
+### CERRADO (ronda 250): el punto (3) de la cola ya estaba cubierto
+
+El punto (3) de la cola pedia el recorte de `RowBg` con dos columnas (68..132 frente a 68..220). Comprobado con
+golden en la mano: el escenario **`tables_rowbg_two_columns` ya existe** en las cuatro sedes (driver, `SCENARIOS`,
+`dump_for` y golden) y **pasa** con la suite actual.
+
+Evidencia del golden (`tests/golden/tables_rowbg_two_columns.txt`): la banda de `RowBg` (color `ff4a4747`) la forman
+los vertices `8..11`, y sus x son `42400000` y `43d80000`, es decir el **ancho de trabajo completo** de la tabla, no el
+de la primera columna. Es exactamente lo que el punto pedia comprobar, y el port lo reproduce byte a byte: un solo
+comando, 52 vertices, 78 indices.
+
+Lo que si costo esta ronda: al ir a anadir un escenario gemelo, el `driver.cpp` resulto tener ya
+`DumpTablesRowBgTwoColumns` (linea 2240) con su dispatch; mi copia se revirtio. Leccion: **antes de crear un escenario,
+buscar su nombre en el driver**, porque el catalogo ya es grande y varios puntos de la cola estan cubiertos sin que se
+note en el resumen.
+
+Con esto, de la cola quedan abiertos: (1) rueda/arrastre de la barra y `TableSetupScrollFreeze`, (2)
+`SizingStretchProp` derivado del contenido, (4) menu contextual de la cabecera y (5) `TextWrapped`, que ya tiene
+`calc_word_wrap_position` y `push_text_wrap_pos` en el port y solo le falta su escenario.
