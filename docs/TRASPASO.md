@@ -5257,3 +5257,29 @@ siguen vacias. Plan para `platform`, que es la grande:
 Sin ventana real (no hay dependencias de sistema en el port) la verificacion tendria que ser **tests unitarios derivados del
 codigo del reference**, no goldens: eso hay que decidirlo antes de empezar, porque cambia el criterio de "verificado" y el
 protocolo de esta sesion exige que cada unidad quede comprobada de verdad.
+
+### CERRADA (ronda 354): `io_events.rs` — la cola de eventos de plataforma y su dosificacion
+
+Primer eslabon de `platform`, portado del codigo del reference (`imgui.cpp`, `ImGuiIO::Add*Event` y
+`ImGui::UpdateInputEvents`): un modulo nuevo, `io_events.rs`, con la cola que un backend llena y la trama que la drena.
+
+**La regla de dosificacion, tal cual esta escrita en el reference**: una bandera por tipo de interaccion registra lo que ya
+se aplico en la trama, y el siguiente evento incompatible **detiene el recorrido** en vez de sobrescribirlo. De ahi salen los
+casos que el modulo prueba:
+
+- los **movimientos sucesivos se pisotean** (son idempotentes): tres movimientos en una trama dan el ultimo, y `trickling` NO
+  los frena — lo aprendi porque mi primer test esperaba lo contrario y el test estaba mal, no el codigo;
+- **un cambio por boton y trama**: `down, up` del mismo boton se reparten en dos tramas, que es justo lo que evita perder el
+  clic;
+- la **rueda se acumula** (`io.MouseWheel += ...`) pero no convive con un movimiento ni un boton ya aplicados;
+- **una tecla puede cambiar por trama** (otra tecla distinta si cabe), y el **texto** espera si el raton se movio;
+- **`AddFocusEvent` sobrescribe**: perder y recuperar el foco en la misma trama acaba enfocado, que es lo que necesitan los
+  backends de multi-viewport;
+- con `want_set_mouse_pos` los movimientos **se descartan** (la libreria esta colocando el cursor).
+
+**Ocho tests**, todos derivados del codigo del reference y no de la intuicion. `fmt`, `clippy -D` y `cargo test` enteros en
+verde (**188 tests**).
+
+**Lo que este eslabon NO es todavia**: el port sigue leyendo `io.mouse_pos` y compania directamente, asi que la cola **no
+esta cableada** a `Context::begin_frame`. Ese cableado y su escenario comparable contra el reference son los dos pasos que
+faltan para poder acreditar `platform`.

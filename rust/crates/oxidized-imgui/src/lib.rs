@@ -36,6 +36,7 @@ pub mod glyph_ranges;
 pub mod id;
 pub mod input_text;
 pub mod io;
+pub mod io_events;
 pub mod key_names;
 pub mod list_clipper;
 pub mod menu_columns;
