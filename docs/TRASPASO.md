@@ -4210,3 +4210,27 @@ retira en vez de ajustarlo hasta que pase, porque un test ajustado a la implemen
 falta es el **prefiltro de sobremuestreo**, que solo afecta a calidades mayores que uno.
 
 `clippy -D` y `fmt` limpios; 111 tests en la lib.
+
+### CERRADA (ronda 311): anadir un rectangulo al atlas (`ImFontAtlasPackAddRect`)
+
+Primera pieza de la mitad restante de `fonts/atlas`: `atlas_pack.rs`, la capa que hay **encima** del empaquetador de la
+ronda 303 — la que usa el atlas para colocar cada glifo y cada rectangulo propio dentro de una sola textura.
+
+- `AtlasRect` (`ImTextureRect`): donde cayo la peticion;
+- `AtlasPacker` (`ImFontAtlasBuilder` en su mitad de empaquetado): empaquetador, `TexGlyphPadding`, `MaxRectSize` y
+  `MaxRectBounds`;
+- `add_rect`: suma el padding en ambos ejes, pide al empaquetador, actualiza los limites alcanzados y devuelve `None` si no
+  cabe.
+
+**Lo que NO hace, y esta escrito en el modulo**: **crecer la textura**. El reference reintenta hasta tres veces llamando a
+`ImFontAtlasTextureMakeSpace` entre intentos; hacer sitio significa reasignar la textura y **reempaquetar todo**, y eso
+pertenece al duenio de la textura. Aqui un intento que no cabe se informa y decide el llamador.
+
+**Cuatro tests**:
+
+1. cuatro rectangulos se colocan **sin solaparse** y dentro del atlas;
+2. los limites registran el punto mas lejano alcanzado, **padding incluido**, y `MaxRectSize` el mayor por eje;
+3. un rectangulo **mas grande que el atlas** se rechaza en vez de colocarse mal, y una peticion vacia tambien;
+4. el **padding es espacio real**: dos rectangulos que se tocarian sin el quedan separados.
+
+`clippy -D` y `fmt` limpios; 115 tests en la lib.
