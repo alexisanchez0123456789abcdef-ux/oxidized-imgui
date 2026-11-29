@@ -19,8 +19,8 @@ fn build_frame() -> (Context, Image) {
         "/../../../misc/fonts/ProggyClean.ttf"
     );
     let ttf = std::fs::read(font_path).expect("the shipped font");
-    let codepoints: Vec<u32> = "Hi".chars().map(u32::from).collect();
-    let atlas = build_atlas(&ttf, &codepoints, 13.0, 128, 128, 1).expect("an atlas");
+    let codepoints: Vec<u32> = (32u32..127).collect();
+    let atlas = build_atlas(&ttf, &codepoints, 13.0, 512, 512, 1).expect("an atlas");
     let font = Font::from_atlas(&atlas, 10.0, -4.0);
 
     let mut ctx = Context::new();
@@ -36,7 +36,7 @@ fn build_frame() -> (Context, Image) {
             Some(Vec2 { x: 160.0, y: 110.0 }),
             true,
         );
-        ctx.text("Hi");
+        ctx.text("Hello");
         ctx.checkbox("##off", &mut false);
         ctx.checkbox("##on", &mut true);
         ctx.radio_button("##r1", false);
@@ -52,9 +52,9 @@ fn build_frame() -> (Context, Image) {
             ctx.table_setup_column("b", 0, 0.0);
             ctx.table_next_row();
             ctx.table_next_column();
-            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.text("A");
             ctx.table_next_column();
-            ctx.dummy(Vec2 { x: 20.0, y: 14.0 });
+            ctx.text("A");
             ctx.end_table();
         }
         let values = [0.2, 0.9, 0.4, 0.7, 0.1];
