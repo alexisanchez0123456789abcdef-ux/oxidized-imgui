@@ -261,6 +261,32 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO Y APLAZADO (ronda 204): el freeze necesita el reparto host/child del reference
+
+Primer intento de implementar las filas congeladas con el contrato de la ronda 203 (desplazar la fila congelada
+sin el scroll). **Revertido sin commitear**: la escena diverge **desde el frame 0**, antes de que la rueda mueva
+nada, y el volcado dice por que.
+
+| frame 0 | reference | port |
+| --- | --- | --- |
+| listas | **2** | **1** |
+| lista 0 | `S` (host), 12 vertices, 1 comando | `S/T_93EBA502` (child), 108 vertices, 2 comandos |
+
+El reference reparte el contenido de la tabla entre la **lista del host** (bordes exteriores y la fila congelada)
+y la del **child** (el cuerpo que scrollea); el port lo dibuja **todo en el child** y su lista del host queda
+vacia (por eso ni aparece). Con `Borders` y `RowBg` la diferencia se ve en el primer frame, sin freeze ni rueda
+de por medio: **no es la fila congelada, es el reparto de canales**.
+
+Lo que hay que portar antes de reintentar la fila congelada:
+
+1. Los **canales** de la tabla (`TableBeginDraw`/`TableEndDraw`): el port ya tiene `table_indices` y
+   `table_bg_indices`, pero todo termina en la lista del child; el host necesita su propia lista con los bordes
+   exteriores y las filas congeladas.
+2. Solo despues tiene sentido el desplazamiento de la fila (`row_pos_y1/2 += scroll` durante la fila y restarlo
+   al cerrarla), que ya estaba escrito y funcionaba como idea pero no se puede verificar mientras falte (1).
+
+Se revirtio: `setup_scroll_freeze` y el desplazamiento quedan sin commitear hasta que exista el reparto.
+
 ### SONDA COMPLETA (ronda 203): el freeze solo existe cuando la tabla scrollea
 
 Segunda sonda de `TableSetupScrollFreeze(0, 1)` sobre una tabla `ScrollY | RowBg | Borders` de 120 px de alto,
