@@ -48,6 +48,7 @@ pub mod rect_ops;
 pub mod rect_pack;
 pub mod render_cpu;
 pub mod render_data;
+pub mod render_walk;
 pub mod storage;
 pub mod style;
 pub mod style_colors;
