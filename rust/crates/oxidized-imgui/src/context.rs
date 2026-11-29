@@ -4011,6 +4011,25 @@ impl Context {
         }
         -1
     }
+    /// `ImGui::Value(prefix, bool)`, `(prefix, int)` and `(prefix, float)`: the legacy helpers are a
+    /// formatted `Text`, nothing more.
+    pub fn value_bool(&mut self, prefix: &str, value: bool) {
+        self.text(&format!(
+            "{prefix}: {}",
+            if value { "true" } else { "false" }
+        ));
+    }
+
+    /// `ImGui::Value(prefix, int)`.
+    pub fn value_int(&mut self, prefix: &str, value: i32) {
+        self.text(&format!("{prefix}: {value}"));
+    }
+
+    /// `ImGui::Value(prefix, float)`: three decimals unless a format is given. A format string is not
+    /// ported, so only the default is available.
+    pub fn value_float(&mut self, prefix: &str, value: f32) {
+        self.text(&format!("{prefix}: {value:.3}"));
+    }
     pub fn progress_bar(&mut self, fraction: f32, size: Option<Vec2>, overlay: Option<&str>) {
         if self
             .windows
