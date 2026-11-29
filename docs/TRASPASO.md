@@ -261,6 +261,31 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 210): el quad de mas es un borde horizontal en el borde inferior de la tabla
+
+Comparados los vertices 120..143 de los dos volcados, con su color, el quad de mas esta identificado:
+
+| | reference | port |
+| --- | --- | --- |
+| vtx 120-123 | separador claro en `y = 170..171` | igual |
+| vtx 124-127 | *(no existe)* | **borde claro en `y = 187..188`, x `69..351`** |
+| vtx 128-135 | rectangulo exterior **fuerte** (`ff736666`) | igual, pero desplazado 4 |
+| vtx 136+ | verticales interiores claras | igual, desplazadas 4 |
+
+O sea: **no falta ningun borde**; **sobra** un borde horizontal claro pegado al borde inferior de la tabla. El
+reference no lo dibuja porque recorta las lineas horizontales a
+`draw_y2_body = ImMin(table->InnerRect.Max.y - border_size_outer_h, draw_y2_limit)`; en el port la linea sale de
+la ultima fila (`TableEndRow`, `add_line_h(table.border_x1, table.border_x2, y, ...)` con `y = row_pos_y1`) y
+nada la recorta.
+
+Tambien se probo el recorte de la y del rectangulo exterior (`outer_border.Max.y = min(Max.y, clip.y + 2)`,
+ronda 208): es un **no-op** en esta escena (188 + 2 > 188) y no cambia ninguna diferencia; se revirtio.
+
+Siguiente cambio, ya sin ambiguedad: en `table_end_row`, no dibujar la linea horizontal si
+`y >= table.inner_rect.1.y - 1.0` (o recortarla a `draw_y2_body`), y volver a medir con la escena. Con eso
+deberian caer las tres diferencias restantes: el quad de mas, el desplazamiento de 4 vertices y el pixel del
+fondo de cabecera.
+
 ### MEDIDO (ronda 209): donde dibuja el reference los bordes de una tabla con scroll
 
 Lectura de `TableDrawBorders` (imgui_tables.cpp:2974) para atacar el borde exterior superior que falta:
