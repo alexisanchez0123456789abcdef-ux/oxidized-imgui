@@ -4809,3 +4809,28 @@ y volver a medir.
 Dos tests nuevos: el sobremuestreo **conserva el tamano** y el factor se **acota** (cero es una muestra, 99 no revienta).
 
 `clippy -D` y `fmt` limpios; 178 tests.
+
+### MEDIDO (ronda 337): la hipotesis del empaquetado sobremuestreado **no basta**
+
+La ronda anterior dejo una prediccion: si el reference empaqueta el bitmap sobremuestreado, la `H` caeria en x≈507 (u≈0.99).
+**Medido, y no cae ahi.** Empaquetando los 94 glifos reales de ProggyClean a 13 px con celdas de `w*ov+1` en un atlas de 512:
+
+| muestras | `H` x | `H` u |
+| --- | --- | --- |
+| 1 | 222 | **0.4336** |
+| 2 | 405 | **0.7910** |
+| 3 | 404 (fila 2) | 0.7891 |
+| **reference** | ≈497 | **0.9707** |
+
+Las tres estan lejos. Con dos muestras se acerca (0.43 -> 0.79) pero **no llega**, y con tres vuelve atras porque la fila se
+llena antes.
+
+**Lo que esto establece**: el layout **no** depende solo del tamano de celda. Depende tambien del **orden de horneado** del
+reference — que glifos se empaquetan, en que orden y cuales se saltan — y las UV del volcado no lo revelan: dicen donde cayo
+la `H`, no cuantas la preceden.
+
+**El siguiente paso ya no es adivinar**: es **leer** `ImFontAtlasBuildWithStbTruetype` en imgui_draw.cpp y sacar de ahi el
+orden y el filtrado. Tres hipotesis numericas se han medido ya (layout directo, prefiltro, sobremuestreo); toca leer el codigo
+que las decide en vez de proponer una cuarta.
+
+El binario temporal de medicion se borro; nada de esto entra como codigo.
