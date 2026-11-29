@@ -261,6 +261,29 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 207): el clip del cuerpo ya cuadra; quedan el fondo de la cabecera y un quad
+
+Aplicado el arreglo de la ronda 206 (clip del cuerpo = rect interior **menos el borde**), con
+`tables_borders_scroll` de testigo. **El clip queda exacto** —el comando del cuerpo pasa de `(68,68)-(352,188)` a
+`(69,69)-(351,187)`, igual que el reference— y las **161 escenas siguen en verde**, asi que el cambio es correcto.
+Pero la escena **no llega a 0 diferencias** y por eso la unidad se revirtio entera: 282 lineas, y lo que queda no
+es el clip sino dos cosas del **primer quad**:
+
+| vertices 12-15 (fondo de la fila de cabecera) | reference | port |
+| --- | --- | --- |
+| y minima | **69** (`0x428a`) | **68** (`0x4288`) |
+
+- El fondo de la fila de cabecera del reference empieza en el borde interior (69), el del port en el borde de la
+  tabla (68).
+- Intento de arreglarlo recortando el fondo de fila al mismo clip: **empeora** (324 diferencias frente a 282),
+  porque tambien mueve la x inicial del fondo (a 70) y el reference la deja en 69.
+- Ademas queda **un quad de mas** en el primer comando (102 elementos frente a 96) cuya posicion exacta no esta
+  identificada: hay que volcar los dos comandos completos y compararlos quad a quad, no solo los primeros.
+
+Siguiente intento, por orden: (1) volcar los comandos completos de `tables_borders_scroll` y localizar el quad de
+mas; (2) ajustar solo la **y** del fondo de la fila de cabecera (sin tocar la x); (3) con eso, commitear junto al
+clip del cuerpo, que ya esta verificado como correcto.
+
 ### MEDIDO (ronda 206): los bordes de una tabla con scroll fallan por 1 px de clip y un quad
 
 Escena `tables_borders_scroll` (tabla `ScrollY | RowBg | Borders` de 120 px, 10 filas, sin freeze), **revertida
