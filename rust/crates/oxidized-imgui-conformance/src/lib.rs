@@ -65,6 +65,7 @@ pub const SCENARIOS: &[&str] = &[
     "table_widths",
     "table_auto_widths",
     "table_row_flags",
+    "slider_draw",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11121,6 +11122,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "table_widths" => Some(table_widths_dump()),
         "table_auto_widths" => Some(table_auto_widths_dump()),
         "table_row_flags" => Some(table_row_flags_dump()),
+        "slider_draw" => Some(slider_draw_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
         "io_events" => Some(io_events_dump()),
@@ -11518,6 +11520,56 @@ pub fn table_row_flags_dump() -> String {
             out.push_str("frame 1 lists 1\n");
             out.push_str("list 0 W\n");
             let body = dump("table_row_flags", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `slider_draw` scenario: the frame, the grab and the value text a slider paints, which the
+/// `slider_basic` scenario never covered because it only checked the interaction.
+pub fn slider_draw_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/slider_draw.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("slider_draw fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario slider_draw\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        let mut value = 0.25f32;
+        ctx.slider_float("##s", &mut value, 0.0, 1.0, 120.0);
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("slider_draw", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');

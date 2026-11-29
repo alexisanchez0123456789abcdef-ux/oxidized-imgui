@@ -6052,3 +6052,23 @@ El rasterizador solo se habia verificado **mirandolo**. Ahora tiene cuatro tests
 **Y tres llamadas perdidas por parchear a ciegas**: la funcion `render_cpu::triangle` es **libre**, no un metodo de `Image`, y
 dos renombrados mios chocaron con el nombre `triangle` del binding local. La solucion fue **reescribir el fichero entero** con
 nombres inequivocos en vez de seguir parchando — la misma leccion de las rondas del histograma, aplicada al propio proceso.
+
+### CERRADA (ronda 388): el `slider_float` **no dibujaba nada**, y su golden no lo veia (173 goldens)
+
+Hallazgo grande, y por el mismo camino que el checkbox: el `slider_float` del port calculaba la interaccion —hover, activo,
+valor— y terminaba en `self.dummy(item_size)`, **sin marco, sin agarre y sin el texto del valor**. Su golden `slider_basic`
+volcaba `rect hov act v ret cursor`, es decir **solo la interaccion**, asi que el dibujo faltante no lo veia nadie.
+
+**Implementado** lo que hace `SliderScalar`:
+
+1. **marco** con `FrameBg` sobre `frame_bb`;
+2. **agarre** con `SliderGrab` o `SliderGrabActive` segun este activo, a `grab_sz`, con el relleno de 2 px;
+3. **valor** con `RenderTextClipped` centrado en el marco, formato `"%.3f"`.
+
+**Escenario `slider_draw`** en los dos lados: **122 lineas identicas**, 40 vertices, **diff cero a la primera**.
+
+**173 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**La leccion, que ya van dos veces**: un golden puede cubrir **la mitad** de un widget y parecer que lo cubre entero. `checkbox`
+tenia golden de nada; `slider_float` tenia golden **solo de la interaccion**. Antes de dar un widget por verificado, mirar **que
+parte** de su comportamiento compara el golden.
