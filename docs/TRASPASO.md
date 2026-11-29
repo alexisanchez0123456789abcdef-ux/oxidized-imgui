@@ -3969,3 +3969,35 @@ Eso exige **capturar los comandos de una fila y volver a emitirlos** con otro cl
 2. `w_tables` al 100 % con eso; luego `w_dock_nodes` y `w_viewports`, las dos areas grandes que quedan en el rubric.
 
 **Estado**: suite verde (162 goldens), arbol limpio, `report.ps1 -Check` en verde.
+
+### HALLADO (ronda 302): el docking no existe en este reference, y el rubric lo cuenta
+
+Antes de empezar `w_dock_nodes` fui a leer `ImGuiDockNode` en el reference y **no existe**:
+
+- `imgui.h` no declara `DockNode` ni flags de docking;
+- `imgui_internal.h` tampoco;
+- los propios comentarios del reference lo confirman: *"Extends ImGuiIO. In docking branch, this gets extended to
+  support multi-viewports"* y *"A Platform Window (always only one in 'master' branch)"*.
+
+Este arbol es la rama **master**. El docking vive en la rama `docking`, que no esta aqui.
+
+**Consecuencia sobre el rubric** (`docs/progress.json`, peso total **159**):
+
+| area | hecho | total | nota |
+| --- | --- | --- | --- |
+| core | 59 | 59 | ✓ |
+| draw | 18 | 18 | ✓ |
+| widgets | 40 | 41 | falta `w_tables` (1) |
+| fonts | 7 | 13 | faltan `atlas` (3) y `raster` (3) |
+| **docking** | **0** | **10** | **inalcanzable**: el reference no tiene docking |
+| backends | 0 | 8 | alcanzable (hay 48 ficheros en `backends/`) |
+| infra | 10 | 10 | ✓ |
+| **total** | **134** | **159** | **84.3 %** |
+
+**El techo real es 93.7 %** (149/159), no el 100 %: los 10 puntos de `docking` no se pueden portar de un arbol que no los
+tiene. Y de los 15 puntos alcanzables que quedan, 14 son `fonts` (6) y `backends` (8) — dos proyectos grandes, no unidades
+de una ronda.
+
+**Decision**: no se toca `docs/progress.json` para "marcar" docking; se deja constancia aqui de que es inalcanzable y de
+que el techo es 93.7 %. Las siguientes rondas van a `w_tables` (1, el congelado) y despues a `fonts/atlas` + `fonts/raster`,
+que es el bloque alcanzable mas grande.
