@@ -3761,3 +3761,32 @@ y solo se comparte cuando cierra **ese** indice, no cualquier hijo abierto debaj
 
 Todo revertido; arbol limpio. Tres oraculos ya: `tables_scroll_bar` (dos listas), `tables_freeze` (una) y los 160 restantes
 que no deben moverse.
+
+### CERRADA SIN SOLUCION (ronda 295): tres discriminantes, ninguno acierta
+
+Tercera variante del reparto de listas, medida y fallida:
+
+1. Flag global que activa `begin_table_child` -> falla.
+2. Flag con el **nombre** del hijo -> falla.
+3. Flag con la **profundidad** (indice de ventana al abrir el hijo de la tabla) -> **falla igual**.
+
+El volcado del port sigue dando **una** lista donde `tables_scroll_bar` pide **dos**:
+
+```
+port:    frame 0 lists 1  list 0 S/BAR_BC260AA7  cmd_count 1
+golden:  frame 0 lists 2  list 0 S  cmd_count 1  +  list 1 S/BAR_BC260AA7  cmd_count 1
+```
+
+Y con el mismo codigo, `tables_freeze` pide **una**. Es decir: la regla no depende ni de quien crea el hijo, ni de su nombre, ni de su
+profundidad. Depende de algo del reference que **todavia no he medido**.
+
+**Conclusion honesta tras cinco rondas (291-295) en esta linea**: el metodo de prueba y error sobre el port no esta
+convergiendo. Lo que hace falta es **leer el reference**: `TableBeginChild`, `TableEndChild`, `BeginChildEx` y
+`CreateNewWindow` en `imgui_tables.cpp` e `imgui.cpp`, y determinar **que condiciones** hacen que una ventana tenga
+`DrawList` propio. Eso es una ronda de estudio, no de parche.
+
+**Decision para las proximas rondas**: aparcar el reparto de listas y volver a la **cola de trabajo** — quedan
+`SizingStretchProp` derivado del contenido (punto 2) y `TextWrapped` / `PushTextWrapPos` (punto 5), los dos con oraculo
+posible y sin tocar el camino comun de ventanas.
+
+Todo revertido; arbol limpio; suite verde.
