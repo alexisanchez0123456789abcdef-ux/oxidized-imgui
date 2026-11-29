@@ -1,0 +1,11 @@
+%.3f start 0 end 4 deco %.3f printing %.3f scanning %f precision 3
+hello %.2f world start 6 end 10 deco %.2f printing  scanning  precision 2
+%d start 0 end 2 deco %d printing %d scanning %d precision 3
+%% start 2 end 2 deco  printing %% scanning %% precision 3
+100%% of %.0f start 9 end 13 deco %.0f printing  scanning  precision 0
+%+3.7f start 0 end 6 deco %+3.7f printing %+3.7f scanning %f precision 3
+%07I64d start 0 end 7 deco %07I64d printing %07I64d scanning %I64d precision 3
+%g start 0 end 2 deco %g printing %g scanning %g precision -1
+%.4e start 0 end 4 deco %.4e printing %.4e scanning %e precision -1
+no format start 9 end 9 deco  printing  scanning  precision 3
+%.3f tail start 0 end 4 deco %.3f printing %.3f scanning %f precision 3
