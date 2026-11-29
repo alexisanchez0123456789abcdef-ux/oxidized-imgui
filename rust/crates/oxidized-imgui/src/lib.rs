@@ -53,6 +53,7 @@ pub mod text_encoding;
 pub mod text_filter;
 pub mod text_format;
 pub mod text_index;
+pub mod truetype_cmap;
 pub mod truetype_curves;
 pub mod truetype_font;
 

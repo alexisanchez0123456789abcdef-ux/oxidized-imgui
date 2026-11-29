@@ -4297,3 +4297,28 @@ Primera pieza del **parseo de TTF** — la frontera que faltaba para que fonts f
 4. una fuente normal tiene una sola, una coleccion lista sus dos offsets y rechaza el tercero.
 
 `clippy -D` y `fmt` limpios; 126 tests.
+
+### CERRADA (ronda 315): el mapa de caracteres (`stbtt_FindGlyphIndex`)
+
+Segunda pieza del parseo: `truetype_cmap.rs`, de **codepoint a indice de glifo**.
+
+- `index_map`: elige la subttabla que se puede leer, prefiriendo el rango Unicode completo (formato 12/13) sobre el plano
+  basico (formato 4), y saltando los formatos que no se soportan;
+- `find_in_subtable`: formatos **0**, **6**, **4**, **12** y **13**;
+- formato **4**: busqueda binaria de segmentos y las **dos reglas** de la especificacion — con `idRangeOffset` cero se
+  suma `idDelta` al codepoint; con offset, la direccion del glifo es **relativa al propio slot** del offset, y un cero
+  significa el glifo ausente;
+- formato **12/13**: busqueda binaria de grupos, uno suma la distancia y el otro devuelve el mismo glifo para el grupo.
+
+**Tres tests** con tablas sinteticas:
+
+1. formato 6 mapea una tirada contigua y nada fuera de ella;
+2. formato 4 ejercita **las dos reglas** (`A`-`C` por delta, `x`-`z` por arreglo con un hueco que da 0) y rechaza un
+   codepoint mas alla de los segmentos y otro fuera del plano;
+3. un mapa ausente o de formato desconocido **no da glifo** en vez de leer fuera del buffer.
+
+Tres tropiezos, los tres de los **tests**: un `&table.len()` que chocaba con el prestamo mutable, una tabla construida
+demasiado corta, y el offset del arreglo de glifos medido mal (es relativo al propio slot, no al principio de la tabla).
+El codigo no cambio en ninguno.
+
+`clippy -D` y `fmt` limpios; 129 tests.
