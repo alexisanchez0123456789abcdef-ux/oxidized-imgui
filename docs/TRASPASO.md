@@ -3828,3 +3828,25 @@ comparte.
 **Unidad siguiente, con nombre**: mover el dibujo de **decoraciones** de la ventana hija (fondo, borde, barra) a la lista
 del padre cuando `!parent_is_empty` y el hijo no es popup ni tooltip, restaurando la lista despues. Con los dos oraculos
 (`tables_scroll_bar` = 2 listas, `tables_freeze` = 1) como criterio.
+
+### CORREGIDO (ronda 297): la lista `S` de `tables_scroll_bar` es el fondo del HUESPED
+
+Contra lo que supuse en la ronda anterior, la lista `S` del golden **no** es una decoracion del hijo. Comprobado en el
+escenario:
+
+```rust
+ctx.begin_window_ex("S", Some(Vec2 { x: 60.0, y: 60.0 }), Some(Vec2 { x: 300.0, y: 200.0 }), true);  // background = true
+```
+
+y los vertices de `S` van de `(60, 60)` a `(360, 260)` — exactamente el **rectangulo de la ventana**. Son su **fondo**
+(4 vertices, `ff262626`) y su **borde** (8 vertices, `80806e6e`). La tabla se llama `BAR`, de ahi `S/BAR_BC260AA7`.
+
+Es decir: **el hueped dibuja su fondo y su borde; el port no los pinta en este escenario** (su lista `S` sale vacia y
+`render_lists` la descarta por vacia), y por eso aparece una sola lista.
+
+**La pregunta siguiente, y es una sola**: por que el `S` del port esta vacio si `background = true`. La regla de
+decoraciones del reference (ronda 296) sigue siendo valida y util, pero **no era la causa de este escenario**.
+
+**Unidad siguiente, con nombre**: instrumentar `render_lists` con una impresion de **que contiene `frame_lists` para `S`**
+(nombre y numero de vertices) en `tables_scroll_bar` — una sola linea, como la ronda 282 — y con ese dato decidir si el
+fondo se pierde en `begin_table_child`, en `end_child` o al registrar la lista.
