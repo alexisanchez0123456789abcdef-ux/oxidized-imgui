@@ -4051,3 +4051,30 @@ Claro lo que **no** hace, y esta escrito en el modulo: no registra backend, no c
 de la del flujo combinado, asi que la segunda lista desaparecia. Los tests lo cazaron en la primera corrida.
 
 Lo que queda de `backends`: `platform` (ventana/entrada) y `examples`, los dos atados a una plataforma concreta.
+
+### CERRADA (ronda 305): el aplanado de curvas del rasterizador (`imstb_truetype.h`)
+
+Primera pieza de `fonts/raster`: `truetype_curves.rs`, el paso geometrico que el rasterizador ejecuta **antes** de
+escanear pixeles. Un contorno TrueType es una lista de vertices (move, line, quadratic, cubic) y `stbtt_FlattenCurves`
+la convierte en polilineas cerradas subdividiendo cada curva hasta que el error contra la recta es menor que la
+tolerancia pedida.
+
+Portadas `tesselate_curve`, `tesselate_cubic` y `flatten_curves`, con los dos detalles estructurales que el reference
+tiene y que cambian la salida: **el move emite el punto de inicio del contorno** y **una curva emite solo su punto
+final** (el inicio es el punto anterior), por eso una cuadratica aporta `n` puntos y no `n + 1`. El limite de recursion
+del reference (16 niveles) y su medida de planitud del cubico (diferencia entre la longitud del poligono de control y la
+cuerda) estan tal cual.
+
+**Cuatro tests**:
+
+1. una cuadratica `(0,0)`-`(50,100)`-`(100,0)` se subdivide y **cada punto cae sobre su curva** (`y = 2x - x^2/50`, error
+   menor que 0.01), con el extremo exacto en `(100,0)`;
+2. una curva cuyo control ya esta sobre la cuerda **no se subdivide**: aporta solo su punto final;
+3. dos contornos conservan sus longitudes (`[3, 2]`) y el segundo empieza en su propio move;
+4. un contorno sin move **no tiene contornos**, como en el reference.
+
+`clippy -D warnings` limpio tras permitir `too_many_arguments` en los dos recursivos, que en el reference son funciones de
+11 parametros y no tiene sentido envolver en structs que oscurezcan la correspondencia.
+
+Lo que falta de `fonts/raster` es el escaneo de pixeles (`stbtt__rasterize`: `RasterizeSortedEdges`, el buffer de
+cobertura por subpixel y la conversion a alpha).
