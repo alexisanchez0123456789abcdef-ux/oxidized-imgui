@@ -3888,3 +3888,31 @@ rastro. Los fallos reales de las rondas 112-113 si existieron (venian con su `as
 varias de las "reapariciones" posteriores eran este artefacto.
 
 **Regla para el futuro**: en PowerShell, `-cmatch "FAILED"` o mirar `$LASTEXITCODE`, nunca `-match`. Y ojo con "0 failed".
+
+### LOCALIZADO (ronda 299): el parche de la ronda 298 estaba en la funcion equivocada
+
+El escenario `tables_freeze` ya corre desde el binario de volcado (registrado en `dump_for`, fuera de `SCENARIOS`) y da
+esta medida con el master actual:
+
+```
+frame 0  lists 1  list 0 S/T_93EBA502  cmd_count 2  vtx_count 64
+frame 1  lists 2  list 0 S (36 vtx, la barra)  +  list 1 S/T_93EBA502
+```
+
+Y la instrumentacion (una linea) demostró que **`begin_child` no se ejecuta** en este escenario: el `println` que puse
+dentro de ella no apareció ni una vez. Es decir, el parche de la ronda 298 (`host_is_empty` + intercambio anticipado de
+lista) lo puse en **`begin_child`**, que la tabla **no usa**; por eso las 162 goldens siguieron verdes: **el cambio era
+inerte**. No rompió nada, pero tampoco cambiaba nada.
+
+La funcion correcta es **`begin_table_child`**, y dentro de ella:
+
+- la **barra** se dibuja en el bloque de ~L2385, con el comentario "The reference draws a child's scrollbar in the
+  decoration pass, while the host still owns the draw list";
+- el **intercambio de lista** ocurre despues, en ~L2407 (`self.parent_list = Some(host_list)`).
+
+El arreglo es el mismo de la ronda 298 pero en esos dos puntos: calcular `host_is_empty` **antes** de la barra, intercambiar
+ahi si el huesped esta vacio, y **saltar** el intercambio de L2407 en ese caso.
+
+**Leccion de esta ronda, y es la cuarta del mismo tipo**: verificar que el codigo que se parchea **se ejecuta**. Una
+impresion de una linea en la funcion lo habria dicho en la ronda 298; las goldens verdes no lo dicen, porque un cambio
+inerte no rompe nada.
