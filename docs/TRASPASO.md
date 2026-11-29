@@ -5496,3 +5496,29 @@ geometria de la linea antialiasada. Una medicion puede apuntar a un sitio equivo
 
 **`plot_lines` queda completa**: colores (179), widget (180), escenario y golden (182). Es la **primera familia nueva anadida
 despues de cerrar el rubric**, y el patron —colores, widget, escenario— queda probado.
+
+### MEDIDO Y REVERTIDO (ronda 364): `plot_histogram` dibuja barras distintas a las del reference
+
+Segundo miembro de la familia `plot`, y el intento **no converge**, asi que se revierte entero. Lo medido, con el marco ya
+coincidiendo (los cuatro vertices del marco son identicos):
+
+| | reference | port |
+| --- | --- | --- |
+| indices totales | 96 | **126** |
+| vertices | **32** | **40** |
+| primer vertice de barra | `(103.17, 93.5)` | `(72.0, 115.5)` |
+
+Es decir: el port dibuja **una barra mas** y la **primera** barra sale degenerada (altura cero, `y0 == y1`), mientras que el
+reference empieza en `x=103` con altura. Hay dos hipotesis, y la primera es la que conviene medir:
+
+1. el reference puede **saltarse** la columna cuyo valor es cero (o cuyo rectangulo queda vacio) y el port no;
+2. el recorrido de columnas del histograma puede estar desfasado una columna: el reference empieza a pintar en la **segunda**
+   (`t0 = t_step`), no en la primera.
+
+**Tambien queda una decision de estructura**: el refactor a `plot_ex` (con la rama de histograma y `plot_lines` usando
+`add_line_aa`) se probo **solo** contra el golden de `plot_lines`, que sigue verde, pero la rama del histograma no tiene oraculo
+y por eso no se commitea.
+
+**Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture. `plot_lines` sigue completo y verificado.
+
+`report.ps1 -Check` en verde; 192 tests.
