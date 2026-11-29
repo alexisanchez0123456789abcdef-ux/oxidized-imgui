@@ -261,7 +261,39 @@ The golden files are committed with `-text` so no checkout can convert their lin
 the Rust comparison only; the C++ driver needs Windows and the Visual Studio C++ toolchain, and is
 run locally when a scenario is added or the upstream pin changes.
 
-Adding a scenario means, in this order: add it to `driver.cpp`, add the same calls to
-`scenarios` in `oxidized-imgui-conformance`, regenerate the golden, and only then make the Rust
-match. If the Rust already produces the golden without changes, the scenario proves less than it
-looks.
+Adding a scenario means, in this order: add it to `driver.cpp`, add the same calls to `scenarios` in
+`oxidized-imgui-conformance`, capture the golden, and only then make the Rust match. If the Rust
+already produces the golden without changes, the scenario proves less than it looks.
+
+### The rules that are not obvious
+
+Every one of these cost at least one reverted round, so they are a checklist rather than advice.
+
+**The fixture must bake every glyph the scenario writes.** A scenario that draws `"true"` needs `t`,
+`r`, `u` and `e` in the bake list, not just the label's first letter; a missing glyph draws less text
+and the diff is a wall of lines. The same goes for `"1.000"`: the decimal point has to be baked.
+
+**A scenario that strokes anti-aliased lines needs the line table.** `Context::set_line_uv_lines`
+with the table from the fixture (`line <n> <bits> ...` rows) is enough for lines; without it any
+polyline panics, and so does every *other* scenario that calls the same widget. Check who else calls
+the widget before adding the scenario, which is what a widget stub hides for rounds.
+
+**In a table, set widths before the first row and dump after `EndTable`.** `TableSetColumnWidth`
+asserts once the layout is locked, and a dump taken inside `BeginTable` only sees the *active channel*
+of the draw-list splitter, so it is not comparable with the merged list every other scenario dumps.
+
+**Empty labels need an ID.** `PlotLines("")` asserts at the root of a window; `"##plot"` is the label
+that has an ID but draws nothing.
+
+**Write the golden with LF.** `Set-Content` writes CRLF and every line then differs.
+
+**Do not add a scenario for a setter.** `set_mouse_cursor` followed by `mouse_cursor` prints back the
+value that was just written: that is a tautology, not a verification. If the only thing a scenario
+could assert is that a field holds what was assigned, it does not earn a golden.
+
+### Choosing what to verify next
+
+Measure, do not remember: list the public functions of the port, cross them with the scenarios that
+exist, and look at what is left. The last time this was run, the remaining 24 were all accessors and
+one-line setters, which is how the inventory was closed rather than how it was guessed. Two tests keep
+the corpus honest in both directions: every scenario has a golden, and every golden has a scenario.
