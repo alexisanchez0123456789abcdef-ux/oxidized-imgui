@@ -5009,3 +5009,29 @@ a LF, verde.
 **El arnes pasa de 163 a 164 escenarios**, los 164 con golden.
 
 `clippy -D`, `fmt` y la suite entera en verde.
+
+### MEDIDO (ronda 345): el oraculo del freeze es de un arnes que ya no existe
+
+Recreado el escenario `tables_freeze` en el driver C++ (3 frames, ventana S 400x300, tabla de 2 columnas con
+`ROW_BG|RESIZABLE|SCROLL_Y`, `TableSetupScrollFreeze(0,1)`, 6 filas, rueda -3 en el frame 1) y capturado de nuevo.
+
+**El volcado fresco tiene 1207 lineas; el guardado en `docs/reference/tables_freeze.txt` tiene 901.** Y la estructura no es
+la misma: el fresco vuelca **todas las listas** de cada frame (`frame N lists K`, `list i S`), mientras el guardado y el
+volcado del port siguen otra forma, con `frame N table begin X` y una sola lista.
+
+**Conclusion, y es la importante**: `docs/reference/tables_freeze.txt` y `docs/reference/tables_freeze_port.txt` son una
+**pareja emparejada de un arnes que ya no existe**. Comparar el port contra ese fichero era comparar contra un fantasma: las
+divergencias que persegui en las rondas 341 y 342 —el clip a ceros, los 24 frente a 30 elementos— **no son comparables**, por
+que el oraculo se genero con otra forma de volcado.
+
+**Lo que si queda claro de la captura fresca**: el clip del primer comando en el reference es `00000000 00000000 44a00000
+44340000`, es decir **(0,0,1280,720)**, no todo ceros — asi que el port, que emite cuatro ceros, sigue teniendo un fallo
+real ahi.
+
+**El cambio del driver se revierte**: sin el lado Rust con la misma forma no hay golden, y no se deja codigo a medias.
+
+**El camino para cerrarlo**: escribir el escenario **nuevo** en los dos lados con la forma del volcado fresco (todas las
+listas, como `tables_header_menu`), capturar su golden y sustituir la pareja vieja. Es el mismo patron que funciono en la
+ronda 344.
+
+`report.ps1 -Check` en verde; 179 tests.
