@@ -1541,6 +1541,67 @@ static void DumpTablesNextColumn()
 // tables_header_hover: the mouse rests on the second header cell. Headers use `AllowOverlap`, which
 // only reports hover when the item was already hovered on the previous frame, so the highlight shows
 // up on the third frame; the dump is the third one.
+// The header context menu, opened through the public call so the scenario is deterministic: no mouse
+// right click to simulate, and the popup is a window of its own, which is why every list is dumped.
+static void DumpTablesHeaderMenu()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tables_header_menu\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[3] = { 'A', 'B', 'C' };
+    for (int i = 0; i < 3; i++)
+        baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 3);
+
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
+        ImGuiWindowFlags_NoBackground;
+    for (int frame = 0; frame < 4; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        const bool began = ImGui::BeginTable("T", 2,
+            ImGuiTableFlags_BordersOuterH | ImGuiTableFlags_BordersOuterV, ImVec2(0.0f, 100.0f), 0.0f);
+        ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableHeadersRow();
+        if (frame == 0)
+            ImGui::TableOpenContextMenu(-1);
+        if (frame == 3)
+            printf("table begin %d\n", (int)began);
+        ImGui::EndTable();
+        ImGui::End();
+        ImGui::EndFrame();
+        ImGui::Render();
+        ImDrawData* dd = ImGui::GetDrawData();
+        ImGuiContext& g = *GImGui;
+        printf("frame %d lists %d\n", frame, dd->CmdListsCount);
+        for (int i = 0; i < dd->CmdListsCount; i++)
+        {
+            const ImDrawList* list = dd->CmdLists[i];
+            const char* name = "?";
+            for (int w = 0; w < g.Windows.Size; w++)
+                if (g.Windows[w]->DrawList == list)
+                    name = g.Windows[w]->Name;
+            printf("list %d %s\n", i, name);
+            DumpDrawListBody(*list);
+        }
+    }
+}
 static void DumpTablesHeaderHover()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -9905,6 +9966,12 @@ int main(int argc, char** argv)
         return 0;
     }
 
+    if (strcmp(name, "tables_header_menu") == 0)
+    {
+        DumpTablesHeaderMenu();
+        ImGui::DestroyContext();
+        return 0;
+    }
     if (strcmp(name, "tables_header_hover") == 0)
     {
         DumpTablesHeaderHover();

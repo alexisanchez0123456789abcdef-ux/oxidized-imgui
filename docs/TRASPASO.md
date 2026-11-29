@@ -4985,3 +4985,27 @@ Si el volumen del popup no coincide, queda medido y se decide si se ajusta el po
 exactamente la clase de unidad que el protocolo quiere **entera o no**.
 
 `report.ps1 -Check` en verde; 178 tests.
+
+### CERRADA (ronda 344): el menu contextual de cabecera, con golden nuevo — entrada (4) de la cola cerrada
+
+Ejecutado el plan de la ronda anterior, entero:
+
+1. **C++** (`tools/conformance/driver.cpp`): `DumpTablesHeaderMenu()`, que abre el menu con la llamada publica
+   `TableOpenContextMenu(-1)` — determinista, sin simular un clic derecho — sobre una tabla de 2 columnas con bordes
+   exteriores, y vuelca **todas** las listas de cada frame (el popup es una ventana propia);
+2. **compilado** con la linea de `gen-golden.ps1:28`, desde `tools/conformance`, con `cl` del MSVC 14.44 y los INCLUDE/LIB de
+   Windows Kits;
+3. **golden capturado** ejecutando el driver directamente (`driver.exe tables_header_menu`), sin `gen-golden.ps1` entero:
+   **279 lineas, 7123 bytes**;
+4. **Rust**: `tables_header_menu_dump()` con las mismas cuatro tramas e IO, registrado en `SCENARIOS` y en el dispatch.
+
+**Resultado**: el test de goldens compara el escenario nuevo y **coincide byte a byte** — el menu contextual de cabecera ya
+estaba bien implementado en el port; lo que le faltaba era **el oraculo**. Ahora lo tiene: cualquier regresion en el popup,
+sus items o sus posiciones rompe la suite.
+
+**Un tropiezo, de formato**: el primer golden salio con CRLF (lo escribio PowerShell) y el test fallo solo por eso; convertido
+a LF, verde.
+
+**El arnes pasa de 163 a 164 escenarios**, los 164 con golden.
+
+`clippy -D`, `fmt` y la suite entera en verde.
