@@ -5806,6 +5806,56 @@ static void DumpProgressBarIndeterminate()
     }
 }
 
+// table_scroll_inner: the list of the inner window a ScrollY table creates, with enough rows to
+// overflow it. This is where the table's own scroll bar lives.
+static void DumpTableScrollInner()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario table_scroll_inner\n");
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[1] = { 'A' };
+    for (char c : bake_order)
+        baked->FindGlyph((ImWchar)c);
+    WriteGlyphFixture(font, bake_order, 1);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    for (int frame = 0; frame < 4; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImDrawList* inner = NULL;
+        if (ImGui::BeginTable("T", 1, ImGuiTableFlags_ScrollY, ImVec2(0.0f, 80.0f)))
+        {
+            inner = ImGui::GetWindowDrawList();
+            for (int row = 0; row < 9; row++)
+            {
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Text("A");
+            }
+            ImGui::EndTable();
+        }
+        printf("frame %d inner %d\n", frame, inner != NULL ? 1 : 0);
+        ImGui::End();
+        if (frame == 3 && inner != NULL)
+            DumpDrawListBody(*inner);
+        ImGui::EndFrame();
+    }
+}
+
 // windows_move: dragging a window by its title bar and by its body, and the clamp that keeps it
 // reachable when it is dragged off the display. Only the positions are dumped: the geometry of a
 // window is what windows_order already covers.
@@ -7694,6 +7744,13 @@ int main(int argc, char** argv)
         return 0;
     }
 
+
+    if (strcmp(name, "table_scroll_inner") == 0)
+    {
+        DumpTableScrollInner();
+        ImGui::DestroyContext();
+        return 0;
+    }
 
     if (strcmp(name, "progress_bar_indeterminate") == 0)
     {

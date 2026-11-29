@@ -193,7 +193,24 @@ El detalle por pieza y su peso, en `docs/progress.json`.
 La entrada de texto (peso 4), las curvas AA (peso 1) y el primer corte de las tablas (peso 1) están
 cerradas y su sección queda más abajo como referencia de lo ya medido. Lo que queda:
 
-### Medido: el scroll de tabla no existe todavia (ronda 70)
+### CORRECCION (ronda 68-70): la ventana interior de la tabla SI existe
+
+La nota de abajo era **incorrecta** y se deja como registro del error: el port **si** crea la ventana
+interior. `begin_table` calcula `use_child` con `SCROLL_X | SCROLL_Y` y llama a `begin_table_child(id,
+outer_rect, host_clip)` pasandole el `outer_rect` completo, altura incluida; el golden
+`tables_scroll_child` ya lo cubre (vuelca todas las listas de render, no solo la del host).
+
+Lo que estaba mal era **la medicion**: el driver capturaba `GetWindowDrawList()` **antes** de
+`BeginTable` (lista del host) mientras que el reference, dentro de la tabla, devuelve la lista de la
+**ventana interior**. Eran dos listas distintas: de ahi el 1 contra 3 comandos.
+
+Medido de nuevo, ahora si como toca (lista interior del reference, tabla de 80 px de alto con 9 filas);
+`vtx_count 20`, `idx_count 30`, un comando con `elems 30` y el comando de cierre vacio. **La barra no esta
+en la lista interior**: el port dibuja dentro de la ventana interior solo el contenido, y la barra de una
+tabla la pinta el reference fuera de esa lista. Localizarla es el siguiente paso, y ahora se sabe donde NO
+mirar.
+
+### (superada) Medido: el scroll de tabla no existe todavia (ronda 70)
 
 Sonda `table_scroll_bar` (no commiteada, se revirtio): ventana de 300x200 en (60,60), `BeginTable("T", 1,
 ImGuiTableFlags_ScrollY, ImVec2(0, 80))` con 9 filas de texto, 4 frames, volcado en el cuarto. Medido:
