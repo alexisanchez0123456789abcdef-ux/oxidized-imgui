@@ -261,6 +261,29 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 214): el freeze no se puede verificar antes que el ancho; hay que invertir la cola
+
+Reintento de las filas congeladas con el contrato de la ronda 22 y con los bordes y el fondo de cabecera ya
+arreglados (rondas 30 y 208). Implementado `setup_scroll_freeze`, el desplazamiento de la fila
+(`row_pos_y1/2 += scroll` durante la fila, restado al cerrarla) y `table.scroll_y` desde el child. **Revertido sin
+commitear** porque la escena no puede llegar a cero por una razon que no es el freeze:
+
+| escena (tabla con scroll, 20 filas, rueda en el frame 2) | diferencias |
+| --- | --- |
+| columnas stretch (por defecto) | **836** |
+| columnas de **ancho fijo** (64 px cada una) | **676** |
+
+En los dos casos el frame 0 cuadra y el desfase arranca en el frame 1, con la **misma** diferencia de ancho que ya
+estaba documentada: el borde derecho de la banda de fila sale en `x = 338` en el port y en `x = 351` en el
+reference. O sea: **el freeze esta bloqueado por el ancho de la tabla cuando la barra aparece**, no por la
+geometria de la fila congelada.
+
+Consecuencia para la cola: el orden correcto es **primero** el ancho de la tabla con barra (`SizingStretchProp` /
+`TableUpdateLayout`) y **despues** `TableSetupScrollFreeze`. Al reves se pierden rondas, como estas dos ultimas.
+El codigo del freeze esta escrito dos veces y las dos se revirtio; la receta completa (campos, desplazamiento,
+`scroll_y` desde el child) esta en el mensaje de la ronda 22 y en el de esta, y es portar `TableGetRowClipRect`
+cuando el ancho ya cuadre.
+
 ### MEDIDO (ronda 213): el reference tambien encoge a 338; la diferencia del frame 2 no es el clip
 
 Sonda de tres frames de la misma tabla con scroll, imprimiendo `OuterRect`, `InnerRect`, `InnerWindow->ScrollbarY`,
