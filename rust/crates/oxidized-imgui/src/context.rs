@@ -363,6 +363,9 @@ pub struct Context {
     /// The column resize in progress: the table id, the column, the mouse x where the drag started and
     /// the width the column had then.
     table_resize: Option<(u32, i32, f32, f32)>,
+    /// The name of the child that last shared the current draw list, so the list is recorded under the
+    /// child's name, which is what the reference's naming loop finds.
+    shared_child_list: Option<String>,
     /// `InnerWindow->DecoInnerSizeY1`: it belongs to the inner window, not to the table, so it outlives
     /// the table instance the port recreates every frame.
     table_deco_inner_size_y1: f32,
@@ -536,6 +539,7 @@ impl Default for Context {
             table_popup_memory: Vec::new(),
             table_width_memory: Vec::new(),
             table_resize: None,
+            shared_child_list: None,
             table_deco_inner_size_y1: 0.0,
             group_stack: Vec::new(),
             next_scroll: None,
@@ -2478,13 +2482,21 @@ impl Context {
                     .child_memory
                     .push((child.name.clone(), child.scroll, content, rect)),
             }
-            let child_list = core::mem::take(&mut self.draw_list);
-            self.frame_lists.push((child.name.clone(), child_list));
-            self.list_parents.push(self.pending_child_host.take());
-            self.draw_list = self
-                .parent_list
-                .take()
-                .unwrap_or_else(|| self.new_window_draw_list());
+            // The child shares the host's list, like the reference: a copy is recorded under the child's
+            // name (what the reference's naming loop finds) and the host keeps drawing into the same list.
+            match self
+                .frame_lists
+                .iter_mut()
+                .find(|(known, _)| *known == child.name)
+            {
+                Some(slot) => slot.1 = self.draw_list.clone(),
+                None => {
+                    self.frame_lists
+                        .push((child.name.clone(), self.draw_list.clone()));
+                    self.list_parents.push(self.pending_child_host.take());
+                }
+            }
+            self.shared_child_list = Some(child.name.clone());
         }
         self.pop_id();
         self.dummy(size);
@@ -2528,13 +2540,21 @@ impl Context {
                 .child_memory
                 .push((child.name.clone(), child.scroll, content, rect)),
         }
-        let child_list = core::mem::take(&mut self.draw_list);
-        self.frame_lists.push((child.name.clone(), child_list));
-        self.list_parents.push(self.pending_child_host.take());
-        self.draw_list = self
-            .parent_list
-            .take()
-            .unwrap_or_else(|| self.new_window_draw_list());
+        // The child shares the host's list, like the reference: a copy is recorded under the child's name
+        // (what the reference's naming loop finds) and the host keeps drawing into the same list.
+        match self
+            .frame_lists
+            .iter_mut()
+            .find(|(known, _)| *known == child.name)
+        {
+            Some(slot) => slot.1 = self.draw_list.clone(),
+            None => {
+                self.frame_lists
+                    .push((child.name.clone(), self.draw_list.clone()));
+                self.list_parents.push(self.pending_child_host.take());
+            }
+        }
+        self.shared_child_list = Some(child.name.clone());
         self.dummy(child.size);
     }
 
@@ -2569,10 +2589,25 @@ impl Context {
                 Some(slot) => *slot = entry,
                 None => self.memory.push(entry),
             }
-            // The frame's list for this window, kept for `render_lists`.
+            // The frame's list for this window, kept for `render_lists`. A child shared it with the host,
+            // so the list is recorded under the child's name: the reference names a list after the last
+            // window that shares it, and that is the child.
             let list = core::mem::take(&mut self.draw_list);
-            self.frame_lists.push((window.name.clone(), list.clone()));
-            self.list_parents.push(None);
+            let owner = self
+                .shared_child_list
+                .take()
+                .unwrap_or_else(|| window.name.clone());
+            match self
+                .frame_lists
+                .iter_mut()
+                .find(|(known, _)| *known == owner)
+            {
+                Some(slot) => slot.1 = list.clone(),
+                None => {
+                    self.frame_lists.push((owner, list.clone()));
+                    self.list_parents.push(None);
+                }
+            }
             self.last_list = list;
             self.id_stack.pop();
         }

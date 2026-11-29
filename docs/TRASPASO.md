@@ -3690,3 +3690,30 @@ una aparicion de `shared_child_list` y aun un `let child_list = core::mem::take`
 segunda ruta, el campo, `end_window` y la suite. Revertido; arbol limpio.
 
 **El parche esta escrito arriba tal cual**: la proxima ronda son cuatro `edit` y una corrida de la suite.
+
+### CERRADA (ronda 290): el hijo comparte la lista, y el delta baja a un comando
+
+Aplicado el parche de la ronda 289 en sus **cuatro** sitios, con `edit` y grep despues de cada uno:
+
+1. Campo `shared_child_list: Option<String>` y su `None` en el constructor.
+2. Las **dos** rutas de cierre de hijo: ya no hacen `take` de la lista; guardan una copia bajo el nombre del hijo y
+   dejan que el huesped siga dibujando en la misma.
+3. `end_window`: si hay un hijo compartiendo, la lista se registra **bajo el nombre del hijo** (que es lo que el bucle del
+   reference encuentra), actualizando la entrada en vez de duplicarla.
+
+**Las 162 goldens siguen verdes** (75 en la lib + 10 ficheros + 3 + 2), que era el riesgo principal: el cambio esta en el
+camino de cierre de **todas** las ventanas.
+
+Y el delta del congelado baja, medido con el escenario recien portado:
+
+| | reference | antes | ahora |
+| --- | --- | --- | --- |
+| frame 0 | 1 lista `S/T_93EBA502`, 2 comandos | 1 lista, 2 comandos | **1 lista `S/T_93EBA502`, 2 comandos** ✓ |
+| frame 1 | 1 lista, **3** comandos | **2 listas** | **1 lista, 2 comandos** ✓ (falta el 3.) |
+| vertices | 68 | 64 | 64 |
+
+**La atribucion de listas esta resuelta**: una sola lista por frame, con el nombre correcto. Lo que queda del congelado es
+solo el comando que pinta la banda (2→3 comandos, 64→68 vertices).
+
+El escenario se quito de `SCENARIOS` (el `fn` añadido al final de `lib.rs` disparaba el lint `items_after_test_module`);
+se reanadira en su sitio cuando la banda se dibuje y el golden pueda pasar.
