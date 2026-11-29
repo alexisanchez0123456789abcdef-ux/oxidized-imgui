@@ -2926,3 +2926,27 @@ cero sin scroll e `is_unfrozen_rows` verdadero; y sin las flags `ScrollX`/`Scrol
 Lo que falta para cerrar el punto entero: el **efecto visual** del congelado (filas fijas fuera del cuerpo que hace
 scroll, columnas ancladas, linea separadora), que es la parte que depende de los canales y del modelo de ventana
 interior. La peticion ya esta portada y verificada.
+
+### MEDIDO (ronda 258): el clic derecho en el hueco de la cabecera, y donde se atasca
+
+Portado el camino del reference de `TableHeadersRow` para abrir el menu desde el **hueco a la derecha de la ultima
+columna**:
+
+```cpp
+ImVec2 mouse_pos = ImGui::GetMousePos();
+if (IsMouseReleased(1) && TableGetHoveredColumn() == columns_count)
+    if (mouse_pos.y >= row_y1 && mouse_pos.y < row_y1 + row_height)
+        TableOpenContextMenu(columns_count);
+```
+
+Anadido en el port con `mouse_released(1)`, `table_get_hovered_column()`, el rango vertical de la fila de cabecera y
+`table_open_context_menu(columns_count)`. El test que lo verifica (dos frames: pulsar y soltar el boton derecho sobre
+`(200, 15)` con dos columnas fijas de 60+80 y ventana de 300x200) **falla**: el menu no se abre. Hay tres predicados y
+el presupuesto de la ronda no dio para aislar cual falla:
+
+1. `mouse_released[1]` — como deriva el port el release del boton derecho.
+2. `table_get_hovered_column() == columns_count` — si el port devuelve el numero de columnas para el hueco o `-1`.
+3. el rango vertical de la fila (`row_pos_y1`/`row_pos_y2` frente a la `y` del raton).
+
+El cambio se **revertio** entero (bloque y test) y el arbol queda limpio. La proxima ronda empieza aislando esos tres
+predicados con un test que imprima los tres valores, que es barato: una sola impresion en vez de tres intentos.
