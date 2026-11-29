@@ -3123,3 +3123,30 @@ La suite entera sigue verde: 66 en la lib + 10 ficheros + 3 + 2.
 **El punto (4) de la cola queda cerrado entero**: resolucion de columna, apertura desde el hueco, popup, items de
 visibilidad y las dos ordenes de tamano. Y las ordenes ya tienen detras la cadena completa del ancho automatico
 (peticion, calculo y aplicacion, rondas 263-265), asi que no son botones vacios.
+
+### LOCALIZADO (ronda 267): la banda con contenido ancho, y el desajuste real de la columna fija
+
+Instrumentado el punto (3) con un escenario nuevo (`tables_rowbg_wide_label`): las mismas dos columnas fijas de
+`tables_rowbg_two_columns` pero con una etiqueta de veinte caracteres en la segunda, imprimiendo la geometria de cada
+columna (`MinX`, `MaxX`, `WidthGiven` en bits). Lo que salio:
+
+| | columna 0 (declarada 60) | columna 1 (declarada 80) |
+| --- | --- | --- |
+| **reference** | min 43, max 112, width **60** | min 112, max 201, width **80** |
+| **port** (frame 1) | min 44, max 59, width **7** | min 59, max 203, width 80 |
+
+Dos cosas:
+
+1. El reference **mantiene los anchos declarados** aunque la etiqueta sea ancha: sin una peticion de reajuste
+   (`AutoFitQueue`), el ancho del contenido **no** sustituye al declarado. Coherente con lo de la ronda 265.
+2. El port **encoge la columna 0 a 7 px** (el ancho de la letra `A`) en una tabla `Resizable`, en vez de respetar los
+   60 declarados. Y en el frame 0 la deja en 4 px, sin medida todavia.
+
+Eso es **la medicion que pedia el punto (3)**: la banda de `RowBg` del port acaba en 59 donde el reference la acaba en
+112, y con contenido ancho el desfase es el doble (203 frente a 201 con la primera columna desplazada). El escenario se
+revertio (no hay golden que lo sostenga hasta que el ancho este bien), pero queda la tabla de arriba con los numeros
+exactos.
+
+Unidad siguiente, con nombre: **respetar `WidthFixed` con ancho explicito en una tabla `Resizable`** — el port toma
+`width_request` del contenido donde el reference conserva `InitStretchWeightOrWidth`. Se verifica con el escenario de
+esta ronda, que ya esta escrito y solo hay que volver a poner.
