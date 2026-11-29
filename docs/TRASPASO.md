@@ -5788,3 +5788,26 @@ mayor recuento de vertice de cualquier escenario de widget, porque los circulos 
 
 **Lo que hizo que entrara a la primera**: no inventar nada. Todo lo que el widget necesita ya estaba verificado por otro
 escenario (`aa_circles` para los circulos), y lo unico nuevo fue pegarlo con las constantes del reference.
+
+### NADA CERRADO (ronda 374): `bullet_text` **ya estaba verificado**, el inventario estaba desactualizado
+
+Intento de cerrar un hueco de verificacion en `bullet_text` y el hueco **no existia**: el escenario `bullet_text` y su golden ya
+estaban en master de una ronda anterior. Mi inventario de "widgets implementados sin golden" estaba **desactualizado**, y por eso
+el intento de anadir el escenario nuevo no cambio nada — el `if` de registro lo salto porque la funcion ya estaba, y lo que el
+diff de **239 lineas identicas** midio fue un escenario **contra si mismo**.
+
+**Lo unico que cambia en esta ronda es esta correccion**, y vale por si misma: el commit anterior afirmaba haber cerrado un hueco
+que no habia. Queda escrito para no volver a contarlo.
+
+**Como evitar el error la proxima vez**: el inventario se hace con **una consulta**, no de memoria —
+
+```powershell
+# widgets publicos del port que NO tienen escenario
+$api = Select-String -Path rust\crates\oxidized-imgui\src\context.rs -Pattern "pub fn (\w+)\(" |
+    ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique
+$scen = (Select-String -Path rust\crates\oxidized-imgui-conformance\src\lib.rs -Pattern '^    "').Line
+```
+
+y se contrasta con lo que ya hay. Es la misma leccion de siempre: **medir, no recordar**.
+
+`report.ps1 -Check` en verde; 192 tests; 169 escenarios con golden.
