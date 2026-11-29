@@ -4371,3 +4371,25 @@ escribir sin equivocarse. El codigo no cambio.
 cadena entera del atlas existe ya, pieza a pieza.
 
 `clippy -D` y `fmt` limpios; 137 tests.
+
+### MEDIDO Y REVERTIDO (ronda 318): el ensamblado compone, pero el bitmap sale vacio
+
+Escrito `glyph_bitmap.rs`, el ensamblado que llama en cadena a todo lo anterior (`init_font` -> `find_glyph_index` ->
+`glyph_shape` -> `flatten_curves` -> `edges_from_curves` -> `rasterize`), con la escala de altura de pixel y el **volteo
+del eje y** (la fuente apunta hacia arriba, el bitmap hacia abajo). Mas `number_of_glyphs` leyendo `maxp`.
+
+**No queda verificado y se revierte.** Estado exacto de la medicion, con un fixture de fuente sintetica de un cuadrado
+10x10 y `unitsPerEm = 10`:
+
+- `a_missing_codepoint_has_no_bitmap` **pasa**;
+- `the_box_follows_the_outline` **pasa**;
+- `a_codepoint_becomes_a_bitmap` **falla** en `the square covers some pixels`: el bitmap tiene el tamano correcto
+  (10x10) pero **ningun pixel es 255**, es decir el recorrido de scanline no rellena nada.
+
+Dos tropiezos previos, los dos del fixture y corregidos: faltaba una entrada en `loca` (hacia que el glifo 0 apuntara al
+cuadrado) y antes el empaquetado de deltas. Con esos arreglados siguen quedando dos tests verdes y uno rojo.
+
+**Lo que se sabe**: el problema esta en el paso de contorno a pixeles con el volteo, no en el parseo (los tests de `lifo`
+pasan) ni en las piezas por separado (137 tests verdes). La hipotesis mas probable para la proxima ronda: la **winding**
+del contorno cambia de signo al voltear `scale_y`, y el relleno se calcula sobre el complemento; la solucion del reference
+es pasar `invert = 1` en vez de negar la escala, que es lo que hay que probar. Arbol limpio; 137 tests.
