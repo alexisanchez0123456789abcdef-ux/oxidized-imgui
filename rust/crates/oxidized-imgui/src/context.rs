@@ -6342,6 +6342,47 @@ impl Context {
         }
         let active = self.active_id == Some(id);
 
+        // `RenderFrame` over the slider, then the grab, then the value centred in the frame.
+        self.draw_list.add_rect_filled(
+            min_pos,
+            frame_max,
+            self.style.color_u32(crate::style::Col::FrameBg),
+        );
+        let ratio = if max_value > min_value {
+            (*value - min_value) / (max_value - min_value)
+        } else {
+            0.0
+        };
+        let grab_t = usable_pos_min + usable_sz * ratio.clamp(0.0, 1.0);
+        let grab_min = Vec2 {
+            x: grab_t - grab_sz * 0.5,
+            y: min_pos.y + GRAB_PADDING,
+        };
+        let grab_max = Vec2 {
+            x: grab_min.x + grab_sz,
+            y: frame_max.y - GRAB_PADDING,
+        };
+        let grab_colour = if self.active_id == Some(id) {
+            crate::style::Col::SliderGrabActive
+        } else {
+            crate::style::Col::SliderGrab
+        };
+        self.draw_list
+            .add_rect_filled(grab_min, grab_max, self.style.color_u32(grab_colour));
+        // `RenderTextClipped` over the frame: the value, centred both ways.
+        let value_text = format!("{value:.3}");
+        let value_size = self.font.calc_text_size(&value_text, self.font.size);
+        let text_pos = Vec2 {
+            x: min_pos.x + (width - value_size.x) * 0.5,
+            y: min_pos.y + (frame_height - value_size.y) * 0.5,
+        };
+        self.draw_list.add_text(
+            &self.font,
+            self.font.size,
+            text_pos,
+            self.style.color_u32(crate::style::Col::Text),
+            &value_text,
+        );
         self.dummy(item_size);
         self.last_item_hovered = hovered;
         self.last_item_active = active;
