@@ -4102,3 +4102,28 @@ Lo que falta, y es el siguiente paso: `stbtt__fill_active_edges_new`, que **reco
 primitivas, y el ordenado de bordes que lo alimenta.
 
 `clippy -D warnings` y `fmt` limpios; 92 tests en la lib.
+
+### CERRADA (ronda 307): el recorrido de la scanline (`stbtt__fill_active_edges_new`)
+
+Tercera pieza de `fonts/raster`: `raster_scanline.rs`. Una llamada cubre **una** scanline: cada borde activo suma su
+cobertura, con la via rapida (los dos extremos dentro de la fila, partiendo el borde por los pixeles que cruza) o la via
+bruta del reference (un extremo fuera de la fila, partiendo por los bordes de la fila).
+
+**El truco del reference, hecho explicito**: el C guarda `scanline` y `scanline_fill = scanline + len` en **una sola
+asignacion** y llama a la primitiva de cobertura con `scanline_fill - 1`. `Coverage` guarda ese unico buffer y expone las
+dos vistas como accesores (`scanline(i)`, `fill(i)`), que es la unica forma de que los indices sigan siendo honestos con
+el C.
+
+**Cuatro tests**:
+
+1. un borde vertical por el centro del pixel 2 cubre `0.5` y rellena la fila a su derecha;
+2. un borde diagonal que cruza dos pixeles cubre **mas el de la derecha** que el de la izquierda, y el relleno empieza en
+   el pixel donde termina;
+3. **direcciones opuestas se cancelan** — asi un contorno y su hueco se anulan dentro de un glifo;
+4. un borde que empieza por encima de la scanline se recorta contra ella (via bruta) y no produce NaN.
+
+Dos tropiezos, los dos de herramienta y arreglados en la ronda: el primer diseno usaba dos buffers separados (no replica
+el truco del C) y lo rehice con uno contiguo; `clippy` cazo una asignacion de `dx` que no se leia.
+
+Con esto el rasterizador tiene sus tres piezas (aplanado, primitivas, recorrido). Falta el **ordenado de bordes** y la
+conversion de cobertura a alpha, y despues la mitad restante del atlas.
