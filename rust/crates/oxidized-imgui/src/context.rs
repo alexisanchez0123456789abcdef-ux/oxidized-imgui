@@ -376,6 +376,11 @@ pub struct Context {
     next_flags: Option<WindowFlags>,
     /// `SetNextWindowFocus` for the window about to start, which `Begin` applies as `FocusWindow`.
     next_focus: bool,
+    /// `SetNextWindowSizeConstraints`: the size this window is allowed to take on its next
+    /// `Begin`, as (min, max) with a negative bound meaning that axis is left as it was.
+    next_size_constraints: Option<(Vec2, Vec2)>,
+    /// `SetNextWindowSize`: the size the next `Begin` takes, in screen pixels.
+    next_size: Option<Vec2>,
     /// How many `BeginDisabled` are open, and the `Style::Alpha` the outermost one found.
     disabled_depth: u32,
     disabled_alpha_backup: Option<f32>,
@@ -518,6 +523,8 @@ impl Default for Context {
             next_scroll: None,
             next_flags: None,
             next_focus: false,
+            next_size_constraints: None,
+            next_size: None,
             disabled_depth: 0,
             disabled_alpha_backup: None,
             next_bg_alpha: None,
@@ -813,6 +820,27 @@ impl Context {
     /// SetNextWindowBgAlpha: the alpha the next window background is painted with.
     pub fn set_next_window_bg_alpha(&mut self, alpha: f32) {
         self.next_bg_alpha = Some(alpha);
+    }
+
+    /// `ImGui::SetNextWindowSize`: the next `Begin` takes this size, which is what the reference reads
+    /// out of its `NextWindowData` before any constructor value.
+    pub fn set_next_window_size(&mut self, size: Vec2) {
+        self.next_size = Some(size);
+    }
+
+    /// `ImGui::GetWindowSize`: the displayed size of the window being submitted, the title bar alone
+    /// while it is collapsed.
+    pub fn window_size(&self) -> Vec2 {
+        self.windows
+            .last()
+            .map(|window| window.size)
+            .unwrap_or_default()
+    }
+
+    /// `ImGui::SetNextWindowSizeConstraints`: the next `Begin` clamps the window to this range, and a
+    /// negative bound leaves that axis alone (the reference then keeps the window's own size).
+    pub fn set_next_window_size_constraints(&mut self, min: Vec2, max: Vec2) {
+        self.next_size_constraints = Some((min, max));
     }
 
     /// `ImGui::SetNextWindowFocus`: the next window `Begin` raises to the front and focuses.
@@ -1247,6 +1275,9 @@ impl Context {
         // `ImGui::Begin` takes the flags as an argument; the convenience constructors pass their
         // own, and `set_next_window_flags` overrides them for a window opened that way.
         let flags = self.next_flags.take().unwrap_or(opts.flags);
+        // `SetNextWindowSize`: the size the last call queued wins over the constructor's, and the
+        // request is consumed here whether it is used or not, like every `NextWindowData` entry.
+        let size = size.or(self.next_size.take());
         let remembered = WindowMemory::find(&self.memory, name);
         // A window that has just appeared has no grips yet: the reference only handles them from
         // its second frame on.
@@ -1333,6 +1364,18 @@ impl Context {
         // shows the unclamped value here, and no scenario content is small enough to tell them
         // apart otherwise.
         let mut size_full = size_full;
+        // `SetNextWindowSizeConstraints`: each axis is clamped when both of its bounds are given, and
+        // otherwise keeps the size the window already had, as `CalcWindowSizeAfterConstraint` does.
+        if let Some((min, max)) = self.next_size_constraints.take() {
+            if min.x >= 0.0 && max.x >= 0.0 {
+                size_full.x = size_full.x.clamp(min.x, max.x);
+            }
+            if min.y >= 0.0 && max.y >= 0.0 {
+                size_full.y = size_full.y.clamp(min.y, max.y);
+            }
+            size_full.x = size_full.x.trunc();
+            size_full.y = size_full.y.trunc();
+        }
         // `CalcWindowMinSize`: `WindowMinSize` for a normal window, the 1 pixel hard minimum for an
         // auto-sized one, which is why an auto-sized window can end up smaller than the style says.
         // A size *asked for* by API also wins over the auto-fit, as `!window_size_x_set_by_api`.
