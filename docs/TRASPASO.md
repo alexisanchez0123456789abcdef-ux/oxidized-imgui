@@ -261,6 +261,34 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO Y APLAZADO (ronda 199): el InputText inactivo no dibuja ni el valor ni la etiqueta
+
+Sonda sobre un `InputText` con etiqueta visible `"T"`, buffer `"A"` y el raton fuera (frame 0, campo inactivo),
+vertice a vertice contra el reference:
+
+| vertices | reference | port |
+| --- | --- | --- |
+| fondo de ventana | 4 | 4 |
+| borde del marco | 8 | 8 |
+| relleno del marco | 4 | 4 |
+| **valor `"A"`** | 4 | **0** |
+| **etiqueta `"T"`** | 4 | **0** |
+| total | **24** | **20** |
+
+O sea, no es un quad: son **dos**, y el que falta no es solo la etiqueta. La etiqueta se dibuja en el reference a
+`frame_bb.Max.x + ItemInnerSpacing.x` (202 = 198 + 4) en la misma linea de texto (`y = frame_bb.Min.y +
+FramePadding.y`), con el color de texto y el clip de la ventana. El **valor** tambien se dibuja con el campo
+inactivo, tomado del buffer del llamador.
+
+Al intentar arreglarlo se anadio el dibujo de la etiqueta en el port (codigo correcto segun el reference) y la
+escena siguio dando 20 vertices: el bloque de dibujo del texto **no se alcanza** cuando el campo no tiene estado
+(no se ha pulsado nunca), asi que el valor tampoco sale. Falta averiguar donde corta ese camino —el `if let
+Some(state) = self.input_text_state.as_mut()` de la seccion de scroll/scroll_x es el candidato— antes de
+reintentar: la unidad entera es «dibujar valor y etiqueta con el campo inactivo», con su golden con listas
+volcadas, y **no** se puede cerrar con solo la etiqueta.
+
+Se revirtio sin commitear. La escena `ime_input_queue` (ronda 198) sigue comparando solo buffer y cola por esto.
+
 ### CERRADA (ronda 198): la cola de caracteres de la entrada
 
 Golden `ime_input_queue` (caracteres acentuados encolados antes del frame), **0 lineas de diferencia**. Cierra
