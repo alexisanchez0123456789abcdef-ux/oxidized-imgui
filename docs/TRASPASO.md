@@ -261,6 +261,27 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 192): AlignTextToFramePadding
+
+Golden `align_text_frame_padding` (A, mismo renglon, `AlignTextToFramePadding` y B), **0 lineas de diferencia**.
+Cierra `layout_align`, sacado de `layout_full` (3 -> 2, sin cambiar el peso del area).
+
+Lo que hace el reference y quedo modelado:
+
+- **`AlignTextToFramePadding`** sube el renglon a `FontSize + FramePadding.y*2` (19 con la fuente de 13) y pone
+  `CurrLineTextBaseOffset = max(actual, FramePadding.y)`.
+- **`TextEx` dibuja en `CursorPos.y + CurrLineTextBaseOffset`** pero el **item** del texto sigue empezando en
+  `CursorPos`. Medido: B se dibuja 3 px mas abajo que el cursor y el cursor tras el queda en `(8,31)`.
+
+En el port: campo `Window::text_base_offset`, `Context::align_text_to_frame_padding()`, el offset aplicado en
+`text_with_colour` y `line_text_base_offset()` devolviendo ese campo en layout vertical.
+
+- **Pendiente y medido**: el reset del offset al **cerrar** el renglon no esta modelado. Con un `Text("C")`
+  detras, el reference lo dibuja con offset 0 y el port lo dibujaba 3 px bajo, porque el port resetea el campo
+  dentro de `dummy` (despues de dibujar) y el reference lo limpia al terminar la linea, antes del siguiente
+  `TextEx`. La escena se corto en B para no fijar ese comportamiento a medias; para cerrarlo hace falta
+  comparar `ItemSize`/`EndLine` del reference y quitar el reset de `dummy`.
+
 ### CERRADA (ronda 190): BeginGroup / EndGroup
 
 Golden `group` (A, un grupo con B y C, y D detras), **0 lineas de diferencia**. Lo que hace el reference
