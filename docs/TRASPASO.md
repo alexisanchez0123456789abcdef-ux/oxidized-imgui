@@ -5674,3 +5674,24 @@ calma. El escenario, el golden, el fixture y la implementacion van fuera.
 
 **El siguiente intento empieza a un color de distancia**, y sabe exactamente cual: por que el segundo checkbox pinta su marco con
 `3c3228` cuando el codigo del port usa `Col::FrameBg` para los dos.
+
+### MEDIDO Y REVERTIDO (ronda 370): el checkbox **cuadra byte a byte**, pero rompe un test compartido
+
+Segundo intento, y esta vez **el golden coincide**: 126 lineas identicas, marco, marca de verificacion y etiqueta, vertice a
+vertice. Por el camino aparecio la causa del color de ayer:
+
+**`ImGuiCol_CheckboxSelectedBg`** — una constante que el port **no tenia** y que el reference usa para el marco del checkbox
+marcado. Su valor no es fijo: es un **lerp del estilo**, `ImLerp(FrameBg, FrameBgHovered, 0.65f)`, que con los colores del port
+da exactamente **`0xFF3C3228`**. Añadida como `Col::CheckboxSelectedBg => 34` con su valor fijado, el diff cae a **cero**.
+
+**Y sin embargo se revierte**, por un motivo distinto y concreto: `every_scenario_has_a_dump` —el test que recorre **todos** los
+escenarios— **peta** al llegar a `checkbox` con *"the atlas line-texture table is not pinned (index 39)"*, mientras el binario
+`conformance-dump checkbox` lo dibuja perfecto. La marca de verificacion es una polilinea AA con grosor ~3, que pide un indice de
+la tabla de lineas mas alto que el que usa `plot_lines` (grosor 1), y **algo del camino del test** no le llega la tabla que el
+escenario si fija.
+
+**Lo que queda escrito para el siguiente intento**: el checkbox ya tiene su implementacion y su color exactos; lo que falta es
+entender **por que el escenario ve la tabla de lineas en el binario y no en el test**. Son dos llamadas: mirar el indice real y
+el tamaño de la tabla que `parse_line_uvs` devuelve para este fixture.
+
+**Revertido**: `style.rs`, `context.rs`, `lib.rs`, el driver, el golden y el fixture.
