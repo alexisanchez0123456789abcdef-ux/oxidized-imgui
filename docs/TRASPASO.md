@@ -3568,3 +3568,27 @@ incluye el id de la tabla (`S/T_93EBA502`), como ya sabiamos de la ronda 244.
 El driver se revirtio (era una sonda) y el volcado queda como **artefacto de referencia** para el trabajo de dibujo. La
 proxima ronda porta ese escenario al lado Rust y mide el delta exacto — que sera grande, porque al port le falta la
 banda congelada entera.
+
+### MEDIDO (ronda 286): el delta exacto del congelado
+
+Portado el escenario `tables_freeze` al lado Rust y medido contra el oracle de la ronda anterior. El delta es preciso y
+dice exactamente que falta:
+
+| frame | reference | port |
+| --- | --- | --- |
+| 0 | 1 lista `S/T_93EBA502`, 2 comandos, **68** vertices | 1 lista `S/T_93EBA502`, 2 comandos, **64** vertices |
+| 1 (rueda) | 1 lista, **3** comandos | **2 listas** (`S` con 1 comando + `S/T_93EBA502` con 2) |
+| 2 | 1 lista, 3 comandos | 2 listas |
+
+Dos deltas, los dos ya conocidos por separado y ahora juntos:
+
+1. **Faltan 4 vertices en todos los frames**: un quad de menos. Es la banda/linea del congelado, que el port no pinta.
+2. **En los frames desplazados el port emite DOS listas** (`S` la ventana huesped y la de la tabla) donde el reference
+   emite **una**. Es el problema de atribucion de listas de las rondas 244-248: el reference mete todo el contenido de la
+   tabla en la lista de su ventana interior; el port saca parte al huesped.
+
+El volcado del port queda junto al del reference en `docs/reference/tables_freeze_port.txt` (883 lineas) para poder
+comparar cada paso intermedio.
+
+El escenario se revirtio (no hay golden sin coincidencia), pero **el delta esta cuantificado**: 4 vertices y una lista de
+menos son los dos numeros a mover.
