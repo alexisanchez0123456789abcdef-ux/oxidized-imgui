@@ -261,7 +261,39 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CORREGIDO Y APLAZADO (ronda 205): el freeze choca con los bordes, no con los canales
+
+La conclusion de la ronda 204 (**«el bloqueo es el reparto host/child»**) era **falsa**: era un fallo de mi
+escena. El driver del reference abria la ventana con fondo y mi lado del port pasaba `background: false`, asi que
+la lista del host del port quedaba vacia y desaparecia. Repetido con **el fondo en los dos lados**, el frame 0 da
+**2 listas en ambos**. No hay nada que repartir: la lista del host solo lleva el fondo y el borde de la ventana.
+
+Con la escena bien montada, el freeze **si** se puede medir, y lo que falla es otra cosa:
+
+- Con `TableSetupScrollFreeze(0, 1)` y 20 filas la tabla desborda y el reference aplica la fila congelada; el
+  port, con el desplazamiento de fila ya escrito, llega a **880 lineas de diferencia** (antes eran 1348 con los
+  flags de borde a medias).
+- La diferencia esta en la **geometria de los bordes** de una tabla con `Borders`: el port dibuja quads de borde
+  de mas (por ejemplo dos en los vertices 12-13 y 124-125 que el reference no tiene) y su **clip por comando** no
+  coincide (el reference recorta la fila en `(69,69)-(189,187)`, el port usa el rect interior entero).
+- Detalle de la escena: `ImGuiTableFlags_Borders` **no** es `BORDERS_INNER_V`; hay que pasar los cuatro bits
+  (`BORDERS_OUTER_H|OUTER_V|INNER_H|INNER_V`) o el port dibuja la mitad de los bordes y el recuento de vertices
+  no cuadra (36 elementos de comando frente a 96).
+
+Plan siguiente, en este orden:
+
+1. Igualar los **bordes** de una tabla con scroll y `Borders` (sin freeze): un escenario propio
+   `tables_borders_scroll` con 20 filas, que es donde el port dibuja de mas.
+2. Despues, el clip por fila (`TableGetRowClipRect`) y por ultimo la fila congelada, cuyo desplazamiento
+   `row_pos_y1/2 += scroll` ya esta probado como idea y no llego a commitearse.
+
 ### MEDIDO Y APLAZADO (ronda 204): el freeze necesita el reparto host/child del reference
+
+### MEDIDO Y APLAZADO (ronda 204): una conclusion que resulto FALSA
+
+> Corregido en la ronda 205: el «reparto host/child» no era el bloqueo, sino que mi escena abria la ventana sin
+> fondo en el lado del port. Con el fondo en los dos lados, ambos dan 2 listas. Se deja aqui como registro de la
+> medicion y de la conclusion equivocada.
 
 Primer intento de implementar las filas congeladas con el contrato de la ronda 203 (desplazar la fila congelada
 sin el scroll). **Revertido sin commitear**: la escena diverge **desde el frame 0**, antes de que la rueda mueva
