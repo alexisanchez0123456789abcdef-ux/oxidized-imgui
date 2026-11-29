@@ -363,6 +363,9 @@ pub struct Context {
     /// The column resize in progress: the table id, the column, the mouse x where the drag started and
     /// the width the column had then.
     table_resize: Option<(u32, i32, f32, f32)>,
+    /// `InnerWindow->DecoInnerSizeY1`: it belongs to the inner window, not to the table, so it outlives
+    /// the table instance the port recreates every frame.
+    table_deco_inner_size_y1: f32,
     /// `BeginGroup`/`EndGroup`: the layout state each open group saved.
     group_stack: Vec<GroupSnapshot>,
     /// `SetNextWindowScroll` for the window about to start.
@@ -533,6 +536,7 @@ impl Default for Context {
             table_popup_memory: Vec::new(),
             table_width_memory: Vec::new(),
             table_resize: None,
+            table_deco_inner_size_y1: 0.0,
             group_stack: Vec::new(),
             next_scroll: None,
             next_flags: None,
@@ -5136,6 +5140,9 @@ impl Context {
             let n = border as usize;
             self.table_resize = Some((table.id, border, mouse_x, table.columns[n].width_request));
         } // The widths have to outlive the table instance for a resize to stick.
+        // The rows half of the freeze decoration is read here, after the rows closed, because the port
+        // locks its layout on the first row while the reference runs it in `EndTable`.
+        self.table_deco_inner_size_y1 = table.last_frozen_height;
         let widths: Vec<f32> = table
             .columns
             .iter()
@@ -5440,6 +5447,11 @@ impl Context {
         self.io.mouse_cursor
     }
 
+    /// `InnerWindow->DecoInnerSizeY1`: how far down the frozen rows reach from the table's top edge.
+    pub fn table_deco_inner_size_y1(&self) -> f32 {
+        self.table_deco_inner_size_y1
+    }
+
     /// `InnerWindow->DecoInnerSizeX1`: how far the frozen columns reach from the table's left edge.
     pub fn table_deco_inner_size_x1(&self) -> f32 {
         self.table
@@ -5624,6 +5636,13 @@ impl Context {
         }
         if let Some(window) = self.windows.last_mut() {
             window.cursor.y = table.row_pos_y2;
+        }
+        // `TableEndRow` when the frozen rows end: closing the last one records where it ends, from the
+        // table's top and including the one pixel separator line. It uses the *request*, because the count
+        // only becomes non zero once the inner window is scrolled.
+        if table.freeze_rows_request > 0 && table.current_row + 1 == table.freeze_rows_request {
+            let y0 = (table.row_pos_y2 + 1.0).max(table.inner_clip.0.y);
+            table.last_frozen_height = y0 - table.outer_rect.0.y;
         }
         // `TableEndRow` paints the row background, soft-clipped to `BgClipRect`, into the background
         // channel so it merges before the columns.
@@ -9141,6 +9160,57 @@ mod freeze_deco_tests {
         assert!(
             deco.0 > 0.0,
             "two frozen columns reach somewhere, got {deco:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod freeze_rows_deco_tests {
+    use super::*;
+
+    /// `TableEndRow` records where the last frozen row ends and the frame reads it for the inner window
+    /// decoration. The read cannot live in the layout: the port locks it on the first row, before the rows
+    /// close, so the value is read at the end of the frame instead.
+    #[test]
+    fn the_frozen_rows_record_their_height() {
+        let mut ctx = Context::new();
+        let mut measured = 0.0f32;
+        for frame in 0..2 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "S",
+                Some(Vec2 { x: 40.0, y: 40.0 }),
+                Some(Vec2 { x: 400.0, y: 300.0 }),
+                false,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::RESIZABLE | crate::tables::table_flags::SCROLL_Y,
+                Vec2 { x: 0.0, y: 100.0 },
+            );
+            ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+            ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+            ctx.table_setup_scroll_freeze(0, 2);
+            ctx.table_headers_row();
+            for _row in 0..4 {
+                ctx.table_next_row_min(20.0);
+                ctx.table_next_column();
+                ctx.text("A");
+                ctx.table_next_column();
+                ctx.text("B");
+            }
+            ctx.end_table();
+            if frame == 1 {
+                measured = ctx.table_deco_inner_size_y1();
+            }
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert!(
+            measured > 0.0,
+            "two frozen rows must record a height, got {measured}"
         );
     }
 }

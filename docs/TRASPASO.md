@@ -3506,3 +3506,18 @@ fichero se volvio a romper en el ultimo `Replace` del test — **la quinta vez**
 Lo que queda escrito y comprobado aqui es lo que importa: **la condicion es `freeze_rows_request`, el indice llega, y la
 lectura va en `end_table`**. La proxima ronda lo aplica con `edit` en los cuatro sitios y el test de la ronda 279 con la
 asercion desde el principio.
+
+### CERRADA (ronda 283): la mitad vertical del congelado
+
+`DecoInnerSizeY1`, con los cuatro sitios y **todas** las trampas por delante:
+
+1. `Table::last_frozen_height`: al cerrar la **ultima fila congelada** (condicion `freeze_rows_request > 0 && current_row + 1 == freeze_rows_request`, que la ronda 282 confirmo) se guarda `max(RowPosY2 + 1, InnerClip.Min.y) - OuterRect.Min.y`.
+2. **El campo vive en el `Context`, no en la tabla**: `DecoInnerSizeY1` es de la **ventana interior**, y la tabla del port se recrea cada frame, asi que un campo en `Table` moria antes de poder leerse. Esto explica el `got 0` que costo tres intentos.
+3. La lectura va en `end_table`, **despues** de las filas (el layout del port corre antes, al contrario que el reference).
+4. Accesor `table_deco_inner_size_y1()`.
+
+Verificado con `the_frozen_rows_record_their_height`: dos filas congeladas de cuatro, y la decoracion vertical mide **38** (dos filas de 20 mas el pixel de separador menos el borde superior de la tabla), leida despues de `end_table`.
+
+**Con esto la decoracion del congelado esta completa**: el alcance horizontal de las columnas (r279) y el vertical de las filas (hoy). Lo que queda es el dibujo (filas fijas, columnas ancladas, linea separadora), que necesita los canales.
+
+La suite entera sigue verde: 74 en la lib + 10 ficheros + 3 + 2.
