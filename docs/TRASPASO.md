@@ -3739,3 +3739,25 @@ tabla), consultado en las dos rutas de cierre. Las ventanas `S/BAR_...` no lo ac
 reference.
 
 Todo revertido; arbol limpio. `tables_scroll_bar` y el congelado son ahora **los dos oraculos** del trabajo.
+
+### LOCALIZADO (ronda 294): el hijo anidado tampoco comparte
+
+Medidas dos variantes del discriminante, las dos fallando en `tables_scroll_bar`:
+
+1. **Flag global** `share_child_list` que solo activa `begin_table_child`: falla. El puerto produce **una** lista
+   (`S/BAR_BC260AA7`) donde el reference tiene **dos** (`S` + `S/BAR_...`).
+2. **Flag con nombre** (`share_child_list = Some(child_name)` del hijo de la tabla, comparado al cerrar): **falla igual**.
+
+Con eso queda claro el hecho que faltaba: la ventana `S/BAR_...` **se crea anidada dentro de la ventana interior de la
+tabla**, asi que al cerrarla se aplica el mismo trato que al hijo de la tabla. Pero en el reference esa ventana **no
+comparte**: es la barra de scroll de la ventana interior, y el reference le da lista propia.
+
+**Regla que se deduce**: solo comparte el **hijo de primer nivel** que dibuja en el espacio del huesped; un hijo **anidado**
+dentro de el no hereda el reparto y conserva su lista. El discriminante no es "quien lo crea" sino **la profundidad**: el
+que comparte es el hijo inmediato del huesped.
+
+**Unidad siguiente, con nombre**: repartir por **profundidad** — al abrir el hijo de la tabla se anota su indice de ventana,
+y solo se comparte cuando cierra **ese** indice, no cualquier hijo abierto debajo.
+
+Todo revertido; arbol limpio. Tres oraculos ya: `tables_scroll_bar` (dos listas), `tables_freeze` (una) y los 160 restantes
+que no deben moverse.
