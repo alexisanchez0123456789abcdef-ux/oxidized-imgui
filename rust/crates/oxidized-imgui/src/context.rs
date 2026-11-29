@@ -4480,6 +4480,17 @@ impl Context {
             }
             self.table_header(name);
         }
+        // `TableUpdateBorders` asks for the horizontal resize cursor over a border, which is how the user
+        // learns the column can be dragged, and keeps it while a drag is in progress.
+        if self.table_hovered_column_border() >= 0
+            || self
+                .table
+                .as_ref()
+                .map(|t| self.table_resize.map(|(id, _, _, _)| id) == Some(t.id))
+                .unwrap_or(false)
+        {
+            self.set_mouse_cursor(crate::io::MouseCursor::ResizeEW);
+        }
         // `TableHeadersRow` also lets a right click on the space past the last column open the table-wide
         // context menu: it passes the column count, which the resolution turns into -1.
         let hovered = self.table_get_hovered_column();
@@ -5424,6 +5435,11 @@ impl Context {
         self.table = None;
     }
 
+    /// `io.MouseCursor`, for the scenario that checks the resize cursor.
+    pub fn mouse_cursor(&self) -> crate::io::MouseCursor {
+        self.io.mouse_cursor
+    }
+
     /// `table->HoveredColumnBorder`: the column whose right border the mouse is on, `-1` when none.
     pub fn table_hovered_column_border(&self) -> i32 {
         self.table
@@ -5568,6 +5584,13 @@ impl Context {
                     if (mouse.x - column.max_x).abs() <= 4.0 {
                         table.hovered_column_border = n as i32;
                     }
+                }
+                // `TableUpdateBorders` also asks for the horizontal resize cursor over a border, which is
+                // how the user learns the column can be dragged.
+                if table.hovered_column_border >= 0
+                    || self.table_resize.map(|(id, _, _, _)| id) == Some(table.id)
+                {
+                    self.set_mouse_cursor(crate::io::MouseCursor::ResizeEW);
                 }
             }
         }
@@ -9018,5 +9041,48 @@ mod resize_drag_tests {
             widths[2] > widths[1],
             "the drag must widen the column, got {widths:?}"
         );
+    }
+}
+
+#[cfg(test)]
+mod resize_cursor_tests {
+    use super::*;
+
+    /// Over a column border the cursor becomes the horizontal resize one, which is how the user learns
+    /// the column can be dragged; away from a border it stays the arrow.
+    #[test]
+    fn the_border_asks_for_the_resize_cursor() {
+        let mut ctx = Context::new();
+        let mut cursors = Vec::new();
+        for x in [112.0f32, 60.0] {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.io_mut().mouse_pos = Some(Vec2 { x, y: 60.0 });
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "S",
+                Some(Vec2 { x: 40.0, y: 40.0 }),
+                Some(Vec2 { x: 400.0, y: 300.0 }),
+                false,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+            ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+            ctx.table_headers_row();
+            cursors.push(ctx.mouse_cursor());
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert_eq!(
+            cursors[0],
+            crate::io::MouseCursor::ResizeEW,
+            "on the border"
+        );
+        assert_eq!(cursors[1], crate::io::MouseCursor::Arrow, "away from it");
     }
 }
