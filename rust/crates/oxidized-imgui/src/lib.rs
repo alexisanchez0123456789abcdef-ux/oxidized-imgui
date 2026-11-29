@@ -38,6 +38,7 @@ pub mod menu_columns;
 pub mod mouse_cursors;
 pub mod raster_coverage;
 pub mod raster_scanline;
+pub mod rasterize;
 pub mod rect_ops;
 pub mod rect_pack;
 pub mod render_data;

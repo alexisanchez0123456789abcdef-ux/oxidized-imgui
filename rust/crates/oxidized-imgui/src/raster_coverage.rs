@@ -104,6 +104,8 @@ pub struct Edge {
     pub x1: f32,
     /// End of the edge.
     pub y1: f32,
+    /// `invert`: whether the edge counts as going the other way, which flips its winding.
+    pub invert: bool,
 }
 
 /// `STBTT__COMPARE`: edges are ordered by their starting y, which is what the scanline walk needs so
@@ -136,7 +138,13 @@ mod edge_sort_tests {
     use super::*;
 
     fn edge(x0: f32, y0: f32, x1: f32, y1: f32) -> Edge {
-        Edge { x0, y0, x1, y1 }
+        Edge {
+            x0,
+            y0,
+            x1,
+            y1,
+            invert: false,
+        }
     }
 
     /// The scanline walk inserts edges as their start passes the row's bottom, so the array has to be

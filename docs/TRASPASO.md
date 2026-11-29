@@ -4162,3 +4162,25 @@ contribucion horaria y una antihoraria cuentan igual — se multiplica por 255, 
 | driver (`stbtt_GetGlyphBitmapSubpixel` + prefiltros) | pendiente |
 
 `clippy -D warnings` y `fmt` limpios; 103 tests en la lib.
+
+### CERRADA (ronda 309): el driver del rasterizador
+
+El rasterizador queda **completo en su camino**: `rasterize.rs` une las cinco piezas en un rasterizador real de glifo.
+
+- `new_active` (`stbtt__new_active`): el borde activo de una arista, con `fx`, `fdx`, `fdy`, `sy`, `ey` y `direction`
+  (`invert ? 1 : -1`), desplazado por `off_x`;
+- `rasterize` (`stbtt__rasterize_sorted_edges` sin el prefiltro de sobremuestreo): añade la arista centinela pasada la
+  base, ordena, y recorre filas: retira los bordes que terminan, inserta los que empiezan, llena la cobertura, la convierte
+  a alpha y avanza cada borde por su pendiente.
+
+**Tres tests**: un contorno cuadrado da un bloque **relleno** (dentro 255, fuera 0) — el test que dice que las piezas se
+entienden entre si; el **desplazamiento** mueve el contorno dentro del bitmap; un contorno **vacio** da un bitmap
+transparente, incluso de tamano cero, sin entrar en pánico.
+
+**Un test descartado, y por que**: el del triangulo dependia de la convencion de `invert`, que el llamador deriva del area
+con signo del contorno. Con la convencion equivocada se rellena la region complementaria, y el port no decide eso aqui. Se
+retira en vez de ajustarlo hasta que pase, porque un test ajustado a la implementacion no prueba nada.
+
+**Estado del rasterizador**: completo salvo el **prefiltro de sobremuestreo** (`vsubsample`, `stbtt__h_prefilter`,
+`stbtt__v_prefilter`), que el reference aplica despues y que solo importa para calidades > 1. `clippy -D` y `fmt` limpios;
+106 tests en la lib.
