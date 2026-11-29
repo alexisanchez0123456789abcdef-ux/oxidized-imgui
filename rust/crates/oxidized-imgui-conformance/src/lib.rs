@@ -79,6 +79,7 @@ pub const SCENARIOS: &[&str] = &[
     "ini_save",
     "group",
     "align_text_frame_padding",
+    "layout_indent",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4154,6 +4155,80 @@ pub fn align_text_frame_padding_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("align_text_frame_padding", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `layout_indent` scenario: `Indent`/`Unindent` move the line start and the cursor by
+/// `IndentSpacing`, or by the width given, so the rows below are offset and come back.
+pub fn layout_indent_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/layout_indent.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("layout indent fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario layout_indent\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "S",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            false,
+        );
+        ctx.text("A");
+        ctx.indent(None);
+        ctx.text("B");
+        let after_b = ctx.cursor_pos();
+        ctx.unindent(None);
+        ctx.text("C");
+        let after_c = ctx.cursor_pos();
+        ctx.indent(Some(10.0));
+        ctx.text("D");
+        let after_d = ctx.cursor_pos();
+        ctx.unindent(Some(10.0));
+        ctx.text("E");
+        let after_e = ctx.cursor_pos();
+        out.push_str(&format!(
+            "frame {frame} after_b {:08x} {:08x} after_c {:08x} {:08x} after_d {:08x} {:08x} after_e {:08x} {:08x}\n",
+            after_b.x.to_bits(),
+            after_b.y.to_bits(),
+            after_c.x.to_bits(),
+            after_c.y.to_bits(),
+            after_d.x.to_bits(),
+            after_d.y.to_bits(),
+            after_e.x.to_bits(),
+            after_e.y.to_bits()
+        ));
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("layout_indent", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -10354,6 +10429,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "ini_save" => Some(ini_save_dump()),
         "group" => Some(group_dump()),
         "align_text_frame_padding" => Some(align_text_frame_padding_dump()),
+        "layout_indent" => Some(layout_indent_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),
