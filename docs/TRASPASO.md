@@ -6115,3 +6115,25 @@ el centro del marco.
 **Y un detalle de clippy**: `slider_scalar` tiene 8 argumentos y el crate prohibe mas de 7. Se justifica con
 `#[allow(clippy::too_many_arguments)]` y un comentario: son los de `SliderScalar` mas el paso de redondeo, y agruparlos en una
 estructura solo moveria la misma lista.
+
+### CERRADA (ronda 391): `color_button`, familia nueva y a la primera (175 goldens)
+
+`ColorButton` **no existia** en el port. Se eligio por delante de `drag_float` por una razon medida: el arrastre necesita un
+**acumulador con resto** (`DragCurrentAccum`, que resta la parte ya aplicada para que un arrastre lento no pierda precision), y
+eso son dos campos de estado y mas rondas; el boton de color es **marco + rectangulo**, sin estado.
+
+**Implementado** lo que hace el reference con color opaco y flags por defecto:
+
+- tamano por defecto `GetFrameHeight()`, o el que pida el llamante por eje;
+- **rectangulo relleno** con el color, empaquetado como `ColorConvertFloat4ToU32` (rojo en el byte bajo, que es como estan
+  escritos todos los colores del port);
+- **borde** de un pixel con `FrameBg`, porque `FrameBorderSize` es 0 en este estilo —la rama del reference que dibuja con
+  `AddRect`;
+- devuelve si hubo pulsacion, como cualquier item.
+
+**Escenario `color_button`** en los dos lados: **94 lineas identicas**, 24 vertices, **diff cero a la primera**.
+
+**175 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Lo que no se porta, y se dice**: alfa, el tablero de ajedrez de `RenderColorRectWithAlphaCheckerboard` y todos los
+`ImGuiColorEditFlags`. Solo existe el caso opaco, que es el que tiene oraculo.
