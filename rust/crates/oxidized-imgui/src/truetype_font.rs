@@ -98,6 +98,15 @@ pub fn number_of_fonts(data: &[u8]) -> usize {
     u32_at(data, 8).unwrap_or(0) as usize
 }
 
+/// The number of glyphs a font holds, from `maxp`, which is what bounds a glyph index.
+pub fn number_of_glyphs(data: &[u8], fontstart: u32) -> u16 {
+    let maxp = find_table(data, fontstart, b"maxp");
+    if maxp == 0 {
+        return 0;
+    }
+    u16_at(data, maxp as usize + 4).unwrap_or(0)
+}
+
 /// `stbtt_fontinfo`'s table offsets: everything the rasterizer needs, found once.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FontInfo {
