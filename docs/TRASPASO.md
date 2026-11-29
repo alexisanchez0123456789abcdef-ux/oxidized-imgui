@@ -261,6 +261,26 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 195): las banderas de captura, y con ellas el ciclo de frame
+
+Golden `frame_capture` (ocioso, hover, pulsacion, suelta y ocioso otra vez), **0 lineas de diferencia a la
+primera**. Cierra `frame` (peso 4) con la evidencia de los escenarios de IO.
+
+Lo que se anadio, leido de `UpdateHoveredWindowAndCaptureFlags`:
+
+- **`io.MouseDownOwned[i]`** se fija en el frame del clic: el boton pertenece a ImGui si el clic cayo sobre una
+  ventana o sobre un popup abierto.
+- **`io.WantCaptureMouse`** = `mouse_avail && (hovered || algun boton abajo) || popup abierto`, donde
+  `mouse_avail` mira el boton mas antiguo: una pulsacion que empezo dentro de una ventana sigue capturando el
+  raton aunque el cursor salga.
+- **`io.WantCaptureKeyboard`** = hay item activo. Se calcula al **empezar** el frame, asi que el boton pulsado
+  en el frame 2 toma el teclado en el 3 (medido: `mouse 1 keyboard 0` en el 2 y `keyboard 1` en el 3), y el
+  frame 4 vuelve a `0`.
+- `io.WantTextInput` queda en `false` (lo llena la plataforma), como el reference sin backend.
+
+Quedan fuera del item, y escritos: los `IM_ASSERT` de depuracion del reference y la estructura `DrawData`
+(totales de vertices/indices, `DisplayPos` y `FramebufferScale`), que pertenecen al item `render` de backends.
+
 ### CERRADA (ronda 194): las consultas de estado de ventana, y con ellas la pila
 
 Golden `windows_queries` (dos ventanas solapadas, el raton sobre A y un clic en A), **0 lineas de diferencia a

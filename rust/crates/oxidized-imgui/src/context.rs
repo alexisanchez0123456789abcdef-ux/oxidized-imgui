@@ -586,6 +586,27 @@ impl Context {
         self.update_keyboard_inputs();
         self.update_mouse_inputs();
         self.update_hovered_window();
+        // `UpdateHoveredWindowAndCaptureFlags`: a held button belongs to ImGui when its click landed on
+        // a window or on an open popup, and the capture flags follow from that, the hover and the
+        // active item.
+        for button in 0..crate::io::BUTTONS {
+            if self.io.mouse_clicked[button] {
+                self.io.mouse_down_owned[button] =
+                    self.hovered_window.is_some() || self.popup_open.is_some();
+            }
+        }
+        let mouse_any_down = self.io.mouse_down.iter().any(|&down| down);
+        let earliest = (0..crate::io::BUTTONS)
+            .find(|&button| self.io.mouse_down[button] || self.io.mouse_released[button]);
+        let mouse_avail = match earliest {
+            Some(button) => self.io.mouse_down_owned[button],
+            None => true,
+        };
+        self.io.want_capture_mouse = (mouse_avail
+            && (self.hovered_window.is_some() || mouse_any_down))
+            || self.popup_open.is_some();
+        self.io.want_capture_keyboard = self.active_id.is_some();
+        self.io.want_text_input = false;
         self.update_wheeling_window_lock();
         // `UpdateMouseMovingWindowNewFrame`: the window being dragged follows the mouse, and the
         // drag ends the moment the button comes up.
