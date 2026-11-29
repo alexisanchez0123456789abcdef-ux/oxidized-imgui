@@ -3258,3 +3258,27 @@ podrian coincidir. Luego **sin `Resizable` el reference tambien esta en 44** y e
 Siguiente paso, ya con nombre: comparar en el **driver** el `MinX` de la misma tabla con y sin `Resizable` (una sola
 compilacion, dos tablas en el mismo volcado) para ver si el reference cambia 43/44 segun la flag. Eso cierra la duda en
 una ronda en vez de deducirla.
+
+### CERRADA (ronda 272): el pixel que faltaba, y era una flag implicita
+
+El volcado comparado del reference, con las dos tablas en el mismo frame:
+
+| | outer | pad | spacing1 | spacing2 | padding | col0 min | col1 max |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **sin `Resizable`** | 48 | 0 | 4 | 4 | 0 | 44 | 200 |
+| **con `Resizable`** | 48 | **-4** | **1** | **0** | **4** | **43** | **201** |
+
+La clave: esos cinco valores salen **exactamente** de las formulas que el port ya tenia, si
+`ImGuiTableFlags_Resizable` implica `BordersInnerV` — que es lo que hace el reference:
+
+- con borde interior: `inner_spacing_explicit = 0`, `inner_spacing_for_border = BORDER_SIZE = 1` → `spacing1 = 1` ✓
+- `spacing2 = 0` ✓, `cell_padding_x = cell_padding.x = 4` ✓
+- `pad_outer_x` falso (no hay borde exterior) → `outer_padding_x = 0 + 0 - 4 = -4` ✓
+
+Arreglo: una linea en `begin_table`. Verificado con `resizable_tables_start_one_pixel_earlier`, que exige
+`(-4, 1, 0, 4)`, `min_x = 43` y `max_x = 201`: **los tres numeros del reference al bit**.
+
+**Y la suite entera sigue verde**: 68 en la lib + 10 ficheros de conformance + 3 + 2, sin un solo golden roto. El
+`BordersInnerV` implicito no cambia ningun vertice existente porque los escenarios con `Resizable` ya median sus bordes.
+
+Con esto el punto (3) queda **cerrado**: anchos iguales (60 y 80), banda igual (68) y bordes iguales (43..112..201).
