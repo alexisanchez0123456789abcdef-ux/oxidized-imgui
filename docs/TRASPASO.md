@@ -3711,3 +3711,31 @@ Windows y fallaba en Ubuntu, y el endpoint de logs devuelve solo la cabecera.
 `end_window`) deja de estar a ciegas.
 
 Run de la rama: **verde**.
+
+### LOCALIZADO AL ESCENARIO (ronda 293): `tables_scroll_bar` prueba que el hijo NO siempre comparte
+
+Con el parche de la lista compartida aplicado (los cinco sitios) la suite local se volvio **intermitente**: una de cada
+varias corridas fallaba en `golden_matches_reference` con:
+
+```
+scenario tables_scroll_bar differs from the reference dump
+  left:  ... lists 1   list 0 S/BAR_BC260AA7
+  right: ... lists 2   list 0 S  +  list 1 S/BAR_BC260AA7
+```
+
+O sea: en `tables_scroll_bar` el reference tiene **dos listas** — la barra de scroll en `S` y la ventana `S/BAR_...` por
+separado — mientras que el congelado (`tables_freeze`) tiene **una**. La intermitencia venia de un **flag global**
+(`shared_child_list`) que se filtraba a la siguiente ventana que cerraba.
+
+Dos intentos de arreglo, los dos medidos:
+
+1. Limpiar el flag al abrir ventana (`begin_window`): **sigue fallando** `tables_scroll_bar`. Es decir, la ventana
+   `S/BAR_...` del port **tambien cierra por la ruta de hijo**, asi que no es cuestion de limpiar el flag, sino de que esa
+   ventana **no deberia compartir**.
+2. Por tanto el discriminante no puede decidirse en el cierre del hijo: hay que marcarlo **al crearlo**.
+
+**Unidad siguiente, con nombre**: un flag `share_child_list` que sólo activa `begin_table_child` (la ventana interior de la
+tabla), consultado en las dos rutas de cierre. Las ventanas `S/BAR_...` no lo activan y siguen con lista propia, como el
+reference.
+
+Todo revertido; arbol limpio. `tables_scroll_bar` y el congelado son ahora **los dos oraculos** del trabajo.
