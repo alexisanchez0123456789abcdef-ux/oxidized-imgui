@@ -261,6 +261,25 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 201): el tamano pedido y sus restricciones
+
+Golden `window_size_constraints`, **0 lineas de diferencia**. Completa la evidencia de `windows_stack` (ya
+cerrado): hasta hoy el port solo sabia abrir una ventana con el tamano del constructor, no con
+`SetNextWindowSize`, y no tenia `SetNextWindowSizeConstraints`.
+
+`CalcWindowSizeAfterConstraint` (imgui.cpp:6932), tal cual:
+
+- **Cada eje se recorta** a `[min, max]` **solo si los dos limites son >= 0**; si alguno es negativo el eje se
+  queda con `window->SizeFull` (el tamano que la ventana ya tenia).
+- Despues se **trunca** a entero y se aplica el minimo de ventana (`CalcWindowMinSize`), que el port ya hacia.
+- Medido: pedir 400x300 con limites (100,80)-(250,160) da **250x160**; pedir 50x40 da **100x80**; con limites
+  negativos se queda en 100x80.
+- El port ya tenia `set_window_size(name, size)` (imperativo); lo anadido es `set_next_window_size` (el que lee
+  el siguiente `Begin`, consumido siempre para que no se filtre a otra ventana), `window_size()` y
+  `set_next_window_size_constraints`.
+- Queda sin cubrir la combinacion con `AlwaysAutoResize`: el reference aplica el auto-ajuste **antes** del
+  recorte y el port despues, y con tamanos explicitos da igual. Necesita su escena si se quiere fijar.
+
 ### CERRADA (ronda 200): la etiqueta del InputText inactivo
 
 Golden `input_text_label` (campo inactivo con valor `A` y etiqueta visible `T`), **0 lineas de diferencia**. La

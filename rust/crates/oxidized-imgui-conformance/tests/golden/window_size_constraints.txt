@@ -1,0 +1,8 @@
+header imgui 1.93.1 WIP 19303
+scenario window_size_constraints
+frame 0 size 437a0000 43200000
+frame 0 lists 0
+frame 1 size 42c80000 42a00000
+frame 1 lists 0
+frame 2 size 42c80000 42a00000
+frame 2 lists 0

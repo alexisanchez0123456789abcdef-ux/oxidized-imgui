@@ -86,6 +86,7 @@ pub const SCENARIOS: &[&str] = &[
     "text_newlines",
     "ime_input_queue",
     "input_text_label",
+    "window_size_constraints",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4634,6 +4635,75 @@ pub fn input_text_label_dump() -> String {
         for (i, (name, list)) in lists.iter().enumerate() {
             out.push_str(&format!("list {i} {name}\n"));
             let body = dump("input_text_label", list);
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `window_size_constraints` scenario: `SetNextWindowSizeConstraints` clamps the size the window
+/// asks for between its two bounds, and a negative bound leaves that axis as it was.
+pub fn window_size_constraints_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/window_size_constraints.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("window size constraints fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario window_size_constraints\n");
+
+    let flags = WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE;
+    for frame in 0..3 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(flags);
+        if frame == 0 {
+            ctx.set_next_window_size_constraints(
+                Vec2 { x: 100.0, y: 80.0 },
+                Vec2 { x: 250.0, y: 160.0 },
+            );
+            ctx.set_next_window_size(Vec2 { x: 400.0, y: 300.0 });
+        } else if frame == 1 {
+            ctx.set_next_window_size_constraints(
+                Vec2 { x: 100.0, y: 80.0 },
+                Vec2 { x: 250.0, y: 160.0 },
+            );
+            ctx.set_next_window_size(Vec2 { x: 50.0, y: 40.0 });
+        } else {
+            // A negative bound leaves the axis alone, so the window keeps what it had.
+            ctx.set_next_window_size_constraints(
+                Vec2 { x: -1.0, y: -1.0 },
+                Vec2 { x: -1.0, y: -1.0 },
+            );
+        }
+        ctx.begin_window_ex("S", Some(Vec2 { x: 60.0, y: 60.0 }), None, false);
+        let size = ctx.window_size();
+        out.push_str(&format!(
+            "frame {frame} size {:08x} {:08x}\n",
+            size.x.to_bits(),
+            size.y.to_bits()
+        ));
+        ctx.end_window();
+        ctx.end_frame();
+        let lists = ctx.render_lists();
+        out.push_str(&format!("frame {frame} lists {}\n", lists.len()));
+        for (i, (name, list)) in lists.iter().enumerate() {
+            out.push_str(&format!("list {i} {name}\n"));
+            let body = dump("window_size_constraints", list);
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
@@ -10841,6 +10911,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "text_newlines" => Some(text_newlines_dump()),
         "ime_input_queue" => Some(ime_input_queue_dump()),
         "input_text_label" => Some(input_text_label_dump()),
+        "window_size_constraints" => Some(window_size_constraints_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),
