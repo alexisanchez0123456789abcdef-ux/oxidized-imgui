@@ -5116,3 +5116,28 @@ escenario**, no del motor.
 mismos que en `header_menu`. Con eso arreglado, la lista `S` deberia cuadrar y el freeze estaria a un golden de distancia.
 
 `report.ps1 -Check` en verde; 179 tests.
+
+### MEDIDO (ronda 349): de 1186 lineas de diferencia a **54**, y las dos que quedan estan nombradas
+
+El escenario C++ del freeze pedia la ventana **con** barra de titulo y el del port **sin** ella, porque `begin_window_ex` no fija
+`title` y el port solo dibuja barra cuando `title.is_some()` (`context.rs:1406`). En vez de cambiar el motor se ha igualado el
+**escenario**: el driver pasa a `ImGuiWindowFlags_NoTitleBar`, que es lo que el escenario pretende medir (la tabla, no la
+decoracion de la ventana), y el oraculo se ha recapturado: **1045 lineas**.
+
+Con eso el volcado del port y el del reference difieren en **54 lineas** (antes 1186), y las dos causas estan nombradas:
+
+| | reference | port |
+| --- | --- | --- |
+| cmd 0 de la lista de la tabla | **30** elementos, vtx 68 | **24** elementos, vtx 64 |
+| clip interno, y-max (frames 1-2) | `43140000` con origen `43d80000` = **108** | `43d10000` = **104** |
+
+Es decir:
+
+1. **al comando de la cabecera le falta un quad** (6 indices, 4 vertices) — la re-emision del borde de la fila congelada, que
+   es exactamente lo que la cola pedia desde el principio;
+2. **el clip interno mide 4 pixeles menos de alto** en el port.
+
+Todo lo demas —las dos listas, el fondo de la ventana con su clip fullscreen, las 3 tramas, los vertices del cuerpo— coincide.
+
+**Es la primera vez que el `tables_freeze` tiene un oraculo con procedencia y un diff pequeno y nombrado.** Lo que queda es
+esos dos puntos, no un enigma.
