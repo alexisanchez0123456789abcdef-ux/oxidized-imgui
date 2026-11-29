@@ -2941,6 +2941,51 @@ static void DumpTextNewlines()
         }
     }
 }
+// ime_input_queue: the backend queues characters with `AddInputCharactersUTF8` before the frame and
+// the input text of that frame receives them; the queue is empty again on the next one.
+static void DumpImeInputQueue()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario ime_input_queue\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[3] = { 'A', (char)0xE1, (char)0xF1 };
+    for (int i = 0; i < 3; i++)
+        baked->FindGlyph((ImWchar)(unsigned char)bake_order[i]);
+    ImGui::NewFrame();
+    ImGui::EndFrame();
+    WriteWindowIconsFixture(font, bake_order, 3);
+
+    io.DeltaTime = 0.1f;
+    static const float xs[5] = { 0.0f, 70.0f, 70.0f, 70.0f, 0.0f };
+    static const float ys[5] = { 0.0f, 80.0f, 80.0f, 80.0f, 0.0f };
+    static const bool left[5] = { false, true, false, false, false };
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    char buffer[8] = "A";
+    for (int frame = 0; frame < 5; frame++)
+    {
+        io.MousePos = ImVec2(xs[frame], ys[frame]);
+        io.MouseDown[0] = left[frame];
+        if (frame == 2)
+            io.AddInputCharactersUTF8("\xC3\xA1\xC3\xB1");
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(200.0f, 120.0f));
+        ImGui::Begin("A", NULL, flags);
+        ImGui::InputText("T", buffer, sizeof(buffer));
+        ImGui::End();
+        printf("frame %d buffer %s queue %d\n", frame, buffer, io.InputQueueCharacters.Size);
+        ImGui::Render();
+    }
+}
 // tables_sort_multi: a Shift+click adds a second sorting column when the table is `SortMulti`. First
 // a plain click on A turns its default ascending sort into descending, then a Shift+click on B
 // appends it as the second spec, which makes B draw its order number "2".
@@ -3852,8 +3897,8 @@ static void WriteGlyphFixture(ImFont* font, const char* bake_order, int bake_cou
         Bits(baked->Descent));
     for (int i = 0; i < bake_count; i++)
     {
-        ImFontGlyph* g = baked->FindGlyph((ImWchar)bake_order[i]);
-        fprintf(f, "g %d %08x %08x %08x %08x %08x %08x %08x %08x %08x\n", (int)bake_order[i],
+        ImFontGlyph* g = baked->FindGlyph((ImWchar)(unsigned char)bake_order[i]);
+        fprintf(f, "g %d %08x %08x %08x %08x %08x %08x %08x %08x %08x\n", (int)(unsigned char)bake_order[i],
             Bits(g->AdvanceX), Bits(g->U0), Bits(g->V0), Bits(g->U1), Bits(g->V1),
             Bits(g->X0), Bits(g->Y0), Bits(g->X1), Bits(g->Y1));
     }
@@ -4521,8 +4566,8 @@ static void WriteWindowIconsFixture(ImFont* font, const char* bake_order, int ba
         Bits(baked->Descent));
     for (int i = 0; i < bake_count; i++)
     {
-        ImFontGlyph* g = baked->FindGlyph((ImWchar)bake_order[i]);
-        fprintf(f, "g %d %08x %08x %08x %08x %08x %08x %08x %08x %08x\n", (int)bake_order[i],
+        ImFontGlyph* g = baked->FindGlyph((ImWchar)(unsigned char)bake_order[i]);
+        fprintf(f, "g %d %08x %08x %08x %08x %08x %08x %08x %08x %08x\n", (int)(unsigned char)bake_order[i],
             Bits(g->AdvanceX), Bits(g->U0), Bits(g->V0), Bits(g->U1), Bits(g->V1),
             Bits(g->X0), Bits(g->Y0), Bits(g->X1), Bits(g->Y1));
     }
@@ -9498,6 +9543,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "text_newlines") == 0)
     {
         DumpTextNewlines();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "ime_input_queue") == 0)
+    {
+        DumpImeInputQueue();
         ImGui::DestroyContext();
         return 0;
     }

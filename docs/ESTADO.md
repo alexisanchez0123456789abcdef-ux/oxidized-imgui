@@ -2,9 +2,9 @@
 
 _Actualizado: 2026-11-26. Generado desde `docs/progress.json`: no editar a mano._
 
-## Reescritura a Rust: **82.6 %**
+## Reescritura a Rust: **83.2 %**
 
-Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 83.6 %.
+Del trabajo de reimplementación, esto es lo que está hecho **y demostrado**. El total del proyecto, contando la infraestructura que lo verifica, va al 84.3 %.
 
 Qué cuenta como hecho: solo lo que tiene una prueba que lo compara con el código C++ original.
 Un cambio de estado sin evidencia no sube el porcentaje.
@@ -14,7 +14,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 | Núcleo: contexto, IO, ventanas, identificadores, layout | 59 | 100 % |
 | Listas de dibujo y primitivas | 18 | 100 % |
 | Widgets | 41 | 98 % |
-| Fuentes y texto | 13 | 46 % |
+| Fuentes y texto | 13 | 54 % |
 | Docking y viewports | 10 | 0 % |
 | Backends y ejemplos | 8 | 0 % |
 | Infraestructura de verificación (no es la reescritura) | 10 | 100 % |
@@ -120,6 +120,7 @@ Un cambio de estado sin evidencia no sube el porcentaje.
 - **Métricas de glifos: avance y offsets, el tamaño de un texto con saltos de línea y retornos de carro, y el dibujo de varias líneas (kerning no lo aplica el reference)** — golden text_newlines (seis textos medidos y un A\nB dibujado en dos líneas) junto con font_metrics, calc_text_size, text_draw y text_wrapped
 - **Medida de texto (CalcTextSize) con tabla de avances fijada** — goldens font_metrics e item_heights (GetTextLineHeight/GetFrameHeight y sus variantes con espaciado); ademas golden font_metrics
 - **Salto de línea: CalcWordWrapPosition (espacios, puntuación y corte de palabras que no caben), TextWrapped, PushTextWrapPos/PopTextWrapPos, CalcTextSize con ancho y render por líneas** — golden text_wrapped (ventana de 300x200: un Text a 80 px de wrap y un TextWrapped al ancho de trabajo, con las posiciones del cursor tras cada uno y la lista entera)
+- **Edición de texto: la cola de caracteres del backend (AddInputCharacter/AddInputCharactersUTF8) que consume el InputText de ese frame** — golden ime_input_queue (caracteres acentuados encolados antes del frame, insertados en el cursor y la cola vacía después) junto con io_text_events, input_text*, input_text_edit y input_text_clipboard; el candidato IME de la plataforma (SetPlatformImeData) queda del lado del backend
 - **Oráculo de constantes y layouts desde el C++** — rust/tools/oracle
 - **Comparador de draw lists con golden y prueba negativa** — rust/tools/conformance + tests/golden
 - **CI que corre fmt, clippy y tests** — .github/workflows/oxidized-rust.yml

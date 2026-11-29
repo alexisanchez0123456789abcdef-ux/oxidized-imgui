@@ -7082,7 +7082,10 @@ impl Context {
         let mut render_cursor = active;
         if active && !just_activated && !release {
             let shift = self.io.key_shift;
+            // The widget consumes the queue: what it took is gone for the rest of the frame, which is
+            // what the reference's `InputQueueCharacters.resize(0)` after the input text does.
             let characters: Vec<char> = self.io.input_queue_characters.clone();
+            self.io.input_queue_characters.clear();
             for c in characters {
                 // `InputTextFilterCharacter`: control characters and Delete are dropped, and Tab is
                 // skipped by the caller of OnCharPressed.

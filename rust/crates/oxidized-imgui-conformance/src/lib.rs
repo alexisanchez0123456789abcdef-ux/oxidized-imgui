@@ -84,6 +84,7 @@ pub const SCENARIOS: &[&str] = &[
     "frame_capture",
     "table_ini_save",
     "text_newlines",
+    "ime_input_queue",
     "tables_sort_multi",
     "tables_sort_arrow",
     "tables_sort_click",
@@ -4528,6 +4529,63 @@ pub fn text_newlines_dump() -> String {
                 out.push('\n');
             }
         }
+    }
+    out
+}
+
+/// The `ime_input_queue` scenario: the backend queues characters with `add_input_characters_utf8`
+/// before the frame and the input text of that frame receives them; the queue is empty on the next.
+pub fn ime_input_queue_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/ime_input_queue.fixture.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("ime input queue fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+    let line_uvs = parse_line_uvs(&text);
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(line_uvs);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario ime_input_queue\n");
+
+    let xs = [0.0f32, 70.0, 70.0, 70.0, 0.0];
+    let ys = [0.0f32, 80.0, 80.0, 80.0, 0.0];
+    let left = [false, true, false, false, false];
+    let mut buffer = String::from("A");
+    for frame in 0..5 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 {
+            x: xs[frame],
+            y: ys[frame],
+        });
+        ctx.io_mut().mouse_down[0] = left[frame];
+        if frame == 2 {
+            ctx.io_mut().add_input_characters_utf8("áñ");
+        }
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "A",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 200.0, y: 120.0 }),
+            true,
+        );
+        ctx.input_text("T", &mut buffer);
+        ctx.end_window();
+        out.push_str(&format!(
+            "frame {frame} buffer {buffer} queue {}\n",
+            ctx.io().input_queue_characters.len()
+        ));
+        ctx.end_frame();
     }
     out
 }
@@ -10728,6 +10786,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "frame_capture" => Some(frame_capture_dump()),
         "table_ini_save" => Some(table_ini_save_dump()),
         "text_newlines" => Some(text_newlines_dump()),
+        "ime_input_queue" => Some(ime_input_queue_dump()),
         "tables_sort_multi" => Some(tables_sort_multi_dump()),
         "tables_sort_arrow" => Some(tables_sort_arrow_dump()),
         "tables_sort_click" => Some(tables_sort_click_dump()),
