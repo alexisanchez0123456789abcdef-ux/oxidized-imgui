@@ -3059,3 +3059,23 @@ La suite entera sigue verde: 63 en la lib + 10 ficheros + 3 + 2.
 
 Lo que falta para que se note: el **consumo** en el layout, o sea calcular el ancho a partir del contenido
 (`TableGetColumnWidthAuto`) cuando la cola lo pide. Eso es el corazon del punto (2).
+
+### CERRADA (ronda 264): el calculo del ancho automatico (`TableGetColumnWidthAuto`)
+
+Con las peticiones de la ronda anterior ya en su sitio, portado el **calculo**:
+
+- `table_get_column_width_auto(n)`: el ancho es el extremo del contenido menos el borde de trabajo de la columna, con
+  el minimo de `FramePadding.x` como suelo. La cabecera contribuye al mismo extremo en el port, asi que la parte de
+  `ContentMaxXHeadersIdeal` del reference queda cubierta por ahi (documentado en el comentario).
+- La regla que casi me hace escribir un test equivocado: **una columna fija que no se puede redimensionar conserva
+  su ancho declarado**, exactamente como dice el reference. Lo descubri porque el test esperaba que creciera y el
+  resultado fue 20 (el ancho declarado). La prueba correcta declara la tabla `Resizable`, que es cuando el ancho puede
+  cambiar.
+
+Verificado con `the_auto_width_follows_the_contents`: con una etiqueta ancha en una columna declarada de 20 px y la
+tabla `Resizable`, el ancho automatico supera los 20.
+
+La suite entera sigue verde: 64 en la lib + 10 ficheros + 3 + 2.
+
+Lo que queda: **consumir** ese ancho en el reparto cuando `auto_fit_queue > 1` (hoy se calcula pero el layout sigue
+usando el ancho declarado), que es lo que hara que las dos ordenes del menu y el punto (2) se noten en pantalla.

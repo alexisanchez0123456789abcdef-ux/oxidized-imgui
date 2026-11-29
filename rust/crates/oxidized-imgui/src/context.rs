@@ -4826,6 +4826,33 @@ impl Context {
         self.table = Some(table);
     }
 
+    /// `TableGetColumnWidthAuto`: the width the column would take if it fitted its contents, which is the
+    /// content extent past its work edge, floored by the table's minimum column width. A fixed column that
+    /// cannot be resized keeps the width it was declared with, like the reference.
+    ///
+    /// The reference also takes the header text extent into account (`ContentMaxXHeadersIdeal`); the port
+    /// tracks one body extent, which the header label contributes to, so the header case is covered by it.
+    pub fn table_get_column_width_auto(&self, column: usize) -> f32 {
+        let Some(table) = self.table.as_ref() else {
+            return 0.0;
+        };
+        let Some(column) = table.columns.get(column) else {
+            return 0.0;
+        };
+        let mut width_auto = column.content_max_x - column.work_min_x;
+        let fixed = column.flags & crate::tables::column_flags::WIDTH_FIXED != 0;
+        if fixed && column.init_width > 0.0 {
+            let resizable = table.flags & crate::tables::table_flags::RESIZABLE != 0;
+            let no_resize = column.flags & crate::tables::column_flags::NO_RESIZE != 0;
+            if !resizable || no_resize {
+                width_auto = column.init_width;
+            }
+        }
+        // `table->MinColumnWidth` is the frame padding; the port keeps it on the columns' layout, and the
+        // floor here uses the same value the distribution uses.
+        width_auto.max(self.style.frame_padding.x.max(1.0))
+    }
+
     /// `TableDrawDefaultContextMenu`, visibility section: one checkable entry per hideable column. The
     /// reference also offers sizing and reset commands here; the port starts with the visibility ones,
     /// which are the ones that call `TableSetColumnEnabled`.
@@ -8427,5 +8454,61 @@ mod autofit_tests {
         );
         assert_eq!(single, 0, "the visible column is recorded");
         assert_eq!(hidden_single, 0, "the hidden column is ignored");
+    }
+}
+
+#[cfg(test)]
+mod autofit_width_tests {
+    use super::*;
+
+    /// `TableGetColumnWidthAuto` fits the contents: with the column's text wider than the width it was
+    /// declared with, the auto width is the content extent, not the declared one. A fixed column that
+    /// cannot be resized keeps its declared width instead.
+    #[test]
+    fn the_auto_width_follows_the_contents() {
+        let mut ctx = Context::new();
+        let mut fitted = (0.0f32, 0.0f32);
+        for frame in 0..2 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "W",
+                Some(Vec2 { x: 0.0, y: 0.0 }),
+                Some(Vec2 { x: 400.0, y: 200.0 }),
+                true,
+            );
+            // Resizable, because a fixed column that cannot be resized keeps its declared width and the
+            // reference says so: the content fit only applies where the width may change.
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::SIZING_FIXED_FIT
+                    | crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            // A narrow declared width with a wide label: the auto width must follow the label.
+            ctx.table_setup_column("A", 0, 20.0);
+            ctx.table_setup_column("B", 0, 60.0);
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.text("WWWWWWWWWW");
+            ctx.table_next_column();
+            ctx.text("B");
+            if frame == 1 {
+                fitted = (
+                    ctx.table_get_column_width_auto(0),
+                    ctx.table_get_column_width_auto(1),
+                );
+            }
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        assert!(
+            fitted.0 > 20.0,
+            "the auto width fits the wide label, got {}",
+            fitted.0
+        );
+        assert!(fitted.1 > 0.0, "the second column has a width too");
     }
 }
