@@ -5198,3 +5198,37 @@ de la ultima columna en color **fuerte** precisamente para poder arrastrarlo, au
 `table_border_strong`, condicionado a `RESIZABLE` y a `NoResize`; cambiarlo sin medirlo contra el oraculo volveria a dejar codigo
 sin verificacion. **El siguiente paso es una edicion de pocas lineas con el oraculo al lado**, y probablemente tambien el
 desplazamiento de 4 px del clip interno.
+
+### CERRADA (ronda 352): el freeze **coincide byte a byte** — entrada (1) de la cola cerrada
+
+Aplicado el arreglo localizado en la ronda anterior. El reference (`imgui_tables.cpp`, `TableDrawBorders`) salta el borde de
+la ultima columna **solo si la tabla no es redimensionable**:
+
+```c
+if (column->NextEnabledColumn == -1 && !is_resizable)
+    if ((table->Flags & ImGuiTableFlags_SizingMask_) != ImGuiTableFlags_SizingFixedSame || (table->Flags & ImGuiTableFlags_NoHostExtendX))
+        continue;
+```
+
+El port saltaba **siempre**. Corregido:
+
+```rust
+if column.next_enabled_column == -1
+    && table.flags & RESIZABLE == 0
+    && table.flags & SIZING_MASK != SIZING_FIXED_SAME
+{
+    continue;
+}
+```
+
+**Resultado medido**: el volcado del port pasa de **54 lineas de diferencia a 0** — 1045 lineas iguales, vertice a vertice, y los
+4 pixeles del clip interno desaparecen tambien (venian del mismo borde).
+
+**Promovido a golden**: `tests/golden/tables_freeze.txt` con las 1045 lineas del reference, y `tables_freeze` entra en
+`SCENARIOS`. El arnes pasa de **163 a 164 escenarios**, los 164 con golden.
+
+**Verificado**: `cargo test` entero en verde (180 tests), `fmt` y `clippy -D` limpios. Ningun otro golden se ha movido, que era
+el riesgo de tocar el dibujo de bordes.
+
+**Con esto la cola del usuario queda cerrada del todo**: (2), (3), (4) y (5) tenian ya su golden, el arrastre de (1) tambien
+(`tables_scroll_drag`), y la re-emision del freeze —la unica que faltaba— ya lo tiene.
