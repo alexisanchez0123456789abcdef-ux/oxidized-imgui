@@ -2772,3 +2772,23 @@ note en el resumen.
 Con esto, de la cola quedan abiertos: (1) rueda/arrastre de la barra y `TableSetupScrollFreeze`, (2)
 `SizingStretchProp` derivado del contenido, (4) menu contextual de la cabecera y (5) `TextWrapped`, que ya tiene
 `calc_word_wrap_position` y `push_text_wrap_pos` en el port y solo le falta su escenario.
+
+### MEDIDO (ronda 251): auditoria de la cola contra el catalogo de escenarios
+
+Antes de crear nada, buscados los cinco puntos de la cola en el catalogo (**162 escenarios**). Resultado: **cuatro de
+los cinco ya estan cubiertos** por escenarios que pasan.
+
+| Punto de la cola | Escenarios que lo cubren | Estado |
+| --- | --- | --- |
+| (1) rueda y arrastre de la barra | `tables_scroll_wheel` (1549 lineas), `tables_scroll_drag` (3562), `tables_scroll_bar`, `tables_scroll_child`, `tables_borders_scroll` | **cubierto** |
+| (1b) `TableSetupScrollFreeze` | ninguno: `ScrollFreeze` aparece **0 veces** en el driver | abierto |
+| (2) `SizingStretchProp` del contenido | `tables_stretch_prop` (78), `tables_stretch`, `tables_stretch_weights`, `tables_auto_width` (87) | **cubierto** |
+| (3) `RowBg` con dos columnas | `tables_rowbg_two_columns` | **cubierto** (ronda 250) |
+| (4) menu contextual de la cabecera | ninguno especifico; existen `menu_bar`, `submenu`, `popup` | abierto |
+| (5) `TextWrapped` / `PushTextWrapPos` | `text_wrapped` (900) | **cubierto** |
+
+Lo que queda de la cola son por tanto **dos** cosas: (1b) el congelado de filas y columnas, que sigue bloqueado por el
+modelo de canales descrito en las rondas 244-248, y (4) el menu contextual de la cabecera, que no tiene escenario.
+
+Leccion de metodo, que ya costo la ronda anterior: **auditar el catalogo antes de planificar** evita escribir escenarios
+que ya existen. El resumen de la cola se quedo obsoleto cuando esos escenarios se cerraban en rondas anteriores.
