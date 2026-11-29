@@ -261,6 +261,34 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### SONDA COMPLETA (ronda 203): el freeze solo existe cuando la tabla scrollea
+
+Segunda sonda de `TableSetupScrollFreeze(0, 1)` sobre una tabla `ScrollY | RowBg | Borders` de 120 px de alto,
+con y sin freeze, rueda de -5 en los frames 2 y 4, y 20 filas:
+
+| frame | freeze pedido | freeze aplicado | scroll del child | listas |
+| --- | --- | --- | --- | --- |
+| 0 (sin rueda) | 0 1 | **0 0** | 0 | 2 |
+| 1 | 0 1 | **0 0** | 0 | 2 |
+| 2 (rueda) | 0 1 | **0 1** | **237** | 2 |
+| 3 | 0 1 | 0 1 | 237 | 2 |
+| 4 (rueda) | 0 1 | 0 1 | 237 | 2 |
+
+Lo que corrige la nota de la ronda 202 y fija el plan:
+
+1. **`TableSetupScrollFreeze` solo escribe la peticion** (`FreezeRowsRequest`); el contador **aplicado** se queda
+   en 0 hasta que la tabla **scrollea de verdad**, y pasa a 1 en el mismo frame en que la rueda mueve el child.
+   Con 6 filas (cabian en 120 px) nada scrollea y los dos contadores se quedan a 0: por eso la primera sonda no
+   decia nada. Cualquier escena del freeze necesita **contenido que desborde**.
+2. **El freeze no anade lista de dibujo**: con y sin el, la misma escena da **2 listas**. La fila congelada se
+   dibuja en la lista de siempre, con otro **clip** y con la **y sin restar el scroll**, que es lo que hay que
+   replicar en el port (su `row_origin_y = inner_min.y - scroll` es justo lo que no vale para esas filas).
+3. El scroll vive en el **child** de la tabla (`GetScrollY` ya dentro de la tabla = 237 tras la rueda).
+
+Siguiente unidad, con esto ya medido: en `tables.rs`/`context.rs`, dibujar las `FreezeRowsCount` primeras filas
+a `inner_min.y + fila * alto` con el clip del inner rect sin scroll, y dejar el resto como estan; el golden
+`tables_freeze_rows` sale de esta misma sonda volcando las listas.
+
 ### CERRADA (ronda 202): colocar la ventana con condicion
 
 Golden `window_pos_cond`, **0 lineas de diferencia**. Completa `windows_stack` por el otro lado que faltaba:
