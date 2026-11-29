@@ -5744,3 +5744,25 @@ stub del checkbox llevaba rondas ocultando que otro escenario lo usaba sin las t
 
 **Revertido** todo (estilo, widget, `widgets_basic`): el widget no tiene aun su golden, y sin el no hay unidad verificada. Lo que
 queda escrito es el camino completo: implementacion, color exacto y la linea que falta en `widgets_basic`.
+
+### CERRADA (ronda 372): el `checkbox` dibuja **y esta verificado**, 168 goldens
+
+Cuarta ronda con el checkbox, y esta entra entera. Lo que se commitea:
+
+1. **`Col::CheckboxSelectedBg`** (indice 34, `0xFF3C3228`): el reference lo **deriva** del estilo,
+   `ImLerp(FrameBg, FrameBgHovered, 0.65f)`, no es una constante.
+2. **El widget completo**: marco con `FrameBg` o el color de seleccion, marca de verificacion como polilinea de tres puntos
+   con `AALINE_ENDS` y grosor `sz/5`, y etiqueta con `add_text`. Cambia el valor y devuelve si hubo pulsacion, como el reference.
+3. **La linea que faltaba en `widgets_basic_dump`**: `set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64])`. Sin ella, el escenario
+   que ya llamaba al checkbox peta ahora que el widget dibuja.
+4. **Escenario nuevo `checkbox`** en los dos lados: un checkbox apagado y uno encendido, con **126 lineas identicas**, marco,
+   color de seleccion, marca y etiqueta, vertice a vertice.
+
+**168 goldens**; **192 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**El balance de las cuatro rondas**, que es la parte util: la primera encontro que el widget era un **stub**; la segunda, el
+color de seleccion; la tercera aislo el panico; la cuarta cerro. Cada una dejo escrito lo que sabia, y por eso la ultima fue de
+una sola pasada.
+
+**La leccion que queda en el metodo**: al tocar un widget, mirar **quien mas lo llama** (`widgets_basic` llamaba a `checkbox`
+desde hace rondas sin que nadie lo supiera).

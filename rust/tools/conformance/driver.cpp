@@ -1550,6 +1550,53 @@ static void DumpTablesNextColumn()
 // A three-point plot with explicit scale: the frame, then two anti-aliased segments between the
 // lerped points. The fixture carries the glyphs and the atlas line table, which the AA line samples.
 // The legacy value helpers: a formatted text line each, so the dump is three text quads.
+static void DumpCheckbox()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario checkbox\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[2] = { 'A', 'B' };
+    for (int i = 0; i < 2; i++) baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 2);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        if (frame == 0 && g_fixture_path != NULL)
+        {
+            FILE* f = fopen(g_fixture_path, "ab");
+            if (f != NULL)
+            {
+                ImDrawListSharedData* sd = ImGui::GetDrawListSharedData();
+                const int count = IM_DRAWLIST_TEX_LINES_WIDTH_MAX + 1 + IM_DRAWLIST_TEX_LINES_DETAILED_WIDTH_COUNT;
+                for (int n = 0; n < count; n++)
+                {
+                    const ImVec4& e = sd->TexUvLines[n];
+                    fprintf(f, "line %d %08x %08x %08x %08x\n", n, Bits(e.x), Bits(e.y), Bits(e.z), Bits(e.w));
+                }
+                fclose(f);
+            }
+        }
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        bool off = false;
+        bool on = true;
+        ImGui::Checkbox("A", &off);
+        ImGui::Checkbox("B", &on);
+        if (frame == 1) { printf("frame %d lists 1\n", frame); printf("list 0 W\n"); DumpDrawListBody(*dl); }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
+}
 static void DumpValueHelpers()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -10180,6 +10227,12 @@ int main(int argc, char** argv)
         return 0;
     }
 
+    if (strcmp(name, "checkbox") == 0)
+    {
+        DumpCheckbox();
+        ImGui::DestroyContext();
+        return 0;
+    }
     if (strcmp(name, "value_helpers") == 0)
     {
         DumpValueHelpers();

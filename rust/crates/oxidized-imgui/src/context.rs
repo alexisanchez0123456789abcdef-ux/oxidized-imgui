@@ -8212,15 +8212,82 @@ impl Context {
     /// `ImGui::Checkbox`: a square box plus a label. Returns true on the frame it is toggled.
     pub fn checkbox(&mut self, label: &str, value: &mut bool) -> bool {
         let id = self.get_id(label);
-        let frame = self.frame_height();
-        let text = self.font.calc_text_size(label, self.font.size);
+        let square = self.frame_height();
+        let label_size = self.font.calc_text_size(label, self.font.size);
+        let inner_spacing = self.style.item_inner_spacing.x;
+        let frame_padding = self.style.frame_padding;
         let size = Vec2 {
-            x: frame + self.style.item_inner_spacing.x + text.x,
-            y: frame,
+            x: square
+                + if label_size.x > 0.0 {
+                    inner_spacing + label_size.x
+                } else {
+                    0.0
+                },
+            y: label_size.y + frame_padding.y * 2.0,
         };
+        let pos = self.window().cursor;
         let pressed = self.interact(id, size);
         if pressed {
             *value = !*value;
+        }
+        // `RenderFrame` over the square: a checked box paints it with the selected colour, which the
+        // reference derives as a lerp of the two frame colours.
+        let check_min = pos;
+        let check_max = Vec2 {
+            x: pos.x + square,
+            y: pos.y + square,
+        };
+        let frame_colour = if *value {
+            crate::style::Col::CheckboxSelectedBg
+        } else {
+            crate::style::Col::FrameBg
+        };
+        self.draw_list
+            .add_rect_filled(check_min, check_max, self.style.color_u32(frame_colour));
+        if *value {
+            let pad = (square / 6.0).trunc().max(1.0);
+            let sz0 = square - pad * 2.0;
+            // `RenderCheckMark`: a three point polyline, thickness a fifth of its box, ends
+            // anti-aliased.
+            let thickness = (sz0 / 5.0).max(1.0);
+            let sz = sz0 - thickness * 0.5;
+            let p = Vec2 {
+                x: check_min.x + pad + thickness * 0.25,
+                y: check_min.y + pad + thickness * 0.25,
+            };
+            let third = sz / 3.0;
+            let bx = p.x + third;
+            let by = p.y + sz - third * 0.5;
+            let points = [
+                Vec2 {
+                    x: bx - third,
+                    y: by - third,
+                },
+                Vec2 { x: bx, y: by },
+                Vec2 {
+                    x: bx + third * 2.0,
+                    y: by - third * 2.0,
+                },
+            ];
+            self.draw_list.add_polyline(
+                &points,
+                self.style.color_u32(crate::style::Col::CheckMark),
+                thickness,
+                crate::draw_list::draw_flags::AALINE_ENDS,
+            );
+        }
+        if label_size.x > 0.0 {
+            let label_pos = Vec2 {
+                x: check_max.x + inner_spacing,
+                y: check_min.y + frame_padding.y,
+            };
+            self.draw_list.add_text(
+                &self.font,
+                self.font.size,
+                label_pos,
+                self.style.color_u32(crate::style::Col::Text),
+                label,
+            );
         }
         pressed
     }

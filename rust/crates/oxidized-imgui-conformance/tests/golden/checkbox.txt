@@ -1,0 +1,126 @@
+header imgui 1.93.1 WIP 19303
+scenario checkbox
+frame 1 lists 1
+list 0 W
+white_uv 3a800000 3b800000
+cmd_count 2
+cmd 0 clip 00000000 00000000 44a00000 44340000 elems 30 vtxoff 0 idxoff 0
+cmd 1 clip 42740000 42740000 43b38000 43818000 elems 48 vtxoff 0 idxoff 30
+vtx_count 38
+vtx 0 pos 42700000 42700000 uv 3a800000 3b800000 col ff262626
+vtx 1 pos 43b40000 42700000 uv 3a800000 3b800000 col ff262626
+vtx 2 pos 43b40000 43820000 uv 3a800000 3b800000 col ff262626
+vtx 3 pos 42700000 43820000 uv 3a800000 3b800000 col ff262626
+vtx 4 pos 42700000 42700000 uv 3a800000 3b800000 col 80806e6e
+vtx 5 pos 42740000 42740000 uv 3a800000 3b800000 col 80806e6e
+vtx 6 pos 43b40000 42700000 uv 3a800000 3b800000 col 80806e6e
+vtx 7 pos 43b38000 42740000 uv 3a800000 3b800000 col 80806e6e
+vtx 8 pos 43b40000 43820000 uv 3a800000 3b800000 col 80806e6e
+vtx 9 pos 43b38000 43818000 uv 3a800000 3b800000 col 80806e6e
+vtx 10 pos 42700000 43820000 uv 3a800000 3b800000 col 80806e6e
+vtx 11 pos 42740000 43818000 uv 3a800000 3b800000 col 80806e6e
+vtx 12 pos 42880000 42880000 uv 3a800000 3b800000 col ff1a1a1a
+vtx 13 pos 42ae0000 42880000 uv 3a800000 3b800000 col ff1a1a1a
+vtx 14 pos 42ae0000 42ae0000 uv 3a800000 3b800000 col ff1a1a1a
+vtx 15 pos 42880000 42ae0000 uv 3a800000 3b800000 col ff1a1a1a
+vtx 16 pos 42b80000 42940000 uv 3f690000 00000000 col ffffffff
+vtx 17 pos 42c40000 42940000 uv 3f6c0000 00000000 col ffffffff
+vtx 18 pos 42c40000 42a40000 uv 3f6c0000 3d800000 col ffffffff
+vtx 19 pos 42b80000 42a40000 uv 3f690000 3d800000 col ffffffff
+vtx 20 pos 42880000 42b60000 uv 3a800000 3b800000 col ff3c3228
+vtx 21 pos 42ae0000 42b60000 uv 3a800000 3b800000 col ff3c3228
+vtx 22 pos 42ae0000 42dc0000 uv 3a800000 3b800000 col ff3c3228
+vtx 23 pos 42880000 42dc0000 uv 3a800000 3b800000 col ff3c3228
+vtx 24 pos 42912ab1 42c5b812 uv 3ef68000 3e9e0000 col 00fa9642
+vtx 25 pos 428c04df 42cadde4 uv 3f024000 3e9e0000 col 00fa9642
+vtx 26 pos 429294bb 42c7221c uv 3ef68000 3e9e0000 col fffa9642
+vtx 27 pos 428d6ee9 42cc47ee uv 3f024000 3e9e0000 col fffa9642
+vtx 28 pos 4297199a 42cba6fb uv 3ef68000 3e9e0000 col fffa9642
+vtx 29 pos 4297199a 42d5f29f uv 3f024000 3e9e0000 col fffa9642
+vtx 30 pos 42a36b46 42bf554f uv 3ef68000 3e9e0000 col fffa9642
+vtx 31 pos 42a89118 42c47b21 uv 3f024000 3e9e0000 col fffa9642
+vtx 32 pos 42a4d550 42bdeb45 uv 3ef68000 3e9e0000 col 00fa9642
+vtx 33 pos 42a9fb22 42c31117 uv 3f024000 3e9e0000 col 00fa9642
+vtx 34 pos 42b80000 42c20000 uv 3f6c8000 00000000 col ffffffff
+vtx 35 pos 42c40000 42c20000 uv 3f6f8000 00000000 col ffffffff
+vtx 36 pos 42c40000 42d20000 uv 3f6f8000 3d800000 col ffffffff
+vtx 37 pos 42b80000 42d20000 uv 3f6c8000 3d800000 col ffffffff
+idx_count 78
+idx 0
+idx 1
+idx 2
+idx 0
+idx 2
+idx 3
+idx 4
+idx 7
+idx 5
+idx 4
+idx 6
+idx 7
+idx 6
+idx 9
+idx 7
+idx 6
+idx 8
+idx 9
+idx 8
+idx 11
+idx 9
+idx 8
+idx 10
+idx 11
+idx 10
+idx 5
+idx 11
+idx 10
+idx 4
+idx 5
+idx 12
+idx 13
+idx 14
+idx 12
+idx 14
+idx 15
+idx 16
+idx 17
+idx 18
+idx 16
+idx 18
+idx 19
+idx 20
+idx 21
+idx 22
+idx 20
+idx 22
+idx 23
+idx 24
+idx 26
+idx 27
+idx 24
+idx 27
+idx 25
+idx 26
+idx 28
+idx 29
+idx 26
+idx 29
+idx 27
+idx 28
+idx 30
+idx 31
+idx 28
+idx 31
+idx 29
+idx 30
+idx 32
+idx 33
+idx 30
+idx 33
+idx 31
+idx 34
+idx 35
+idx 36
+idx 34
+idx 36
+idx 37
