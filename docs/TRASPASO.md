@@ -261,6 +261,23 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 218): los 42 que quedan son UN pixel de la ultima columna
+
+Perseguido el resto de la escena de dos frames. Estado exacto:
+
+- `cmd 1 clip` de referencia en el frame 1: `(69,69)-(338,187)`; el del port: `(69,69)-(**337**,187)`.
+- Todas las lineas que quedan son el mismo pixel: `vtx 13/14` (banda de fila), `vtx 29/30` (borde exterior) y
+  `vtx 45/46` (borde claro) salen en `x = 337` en el port y `338` en el reference.
+- El ancho que quita la barra es **14**, no 13: `284 - (338 - 68)`. Con 14 las peticiones por columna son
+  **80/81/81**, exactamente las del reference (medidas con el volcado por columna). Restarle el borde (13) es
+  **peor**: las columnas se van a 164/254/... y la escena vuelve a **170** diferencias. Revertido.
+- El guard `has_bar = width_removed > 0` no cambia nada por si solo (42 igual).
+
+O sea: el reparto esta bien y lo que falla es el **ultimo pixel de la cadena de columnas**: el reference deja la
+ultima columna con `MaxX = 338` (el borde derecho del clip del child) y el port la deja en 337. Mirar en
+`tables.rs` el encadenado final (`column.max_x = min(min_x + width_given, inner_clip.1.x)` o el `-1` que se aplique
+al cerrar la ultima columna) y comparar con `TableUpdateLayout`; el resto de la escena ya no tiene nada que tocar.
+
 ### MEDIDO Y COMMITEADO (ronda 217): el ancho de las columnas si encoge con la barra
 
 La lectura de la ronda 216 (**«`width_avail` sale del ancho completo»**) era **falsa en la practica**: medida la
