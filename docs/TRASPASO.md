@@ -261,6 +261,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 241): nombres de teclas y acordes (`GetKeyName` / `GetKeyChordName`)
+
+La tabla de nombres sin traducir de las 155 teclas con nombre y la formacion de acordes, en
+`rust/crates/oxidized-imgui/src/key_names.rs`, **generada** desde el volcado del reference
+(`rust/tools/ranges/key_names.txt`, 160 lineas).
+
+Dos detalles del reference que se reproducen: un **flag de modificador solo** se convierte a la tecla izquierda
+correspondiente (`ConvertSingleModFlagToKey`: Ctrl -> `LeftCtrl`, id 527), y un acorde que es **solo modificadores**
+no arrastra el `+` final (`Ctrl`, no `Ctrl+`).
+
+Verificado con las 155 teclas y cinco acordes (Ctrl+A, Shift+Alt+F4, solo Ctrl, Space y los cuatro modificadores con
+Enter) contra el volcado.
+
+Nota de proceso: la sonda **no puede** empezar en `ImGuiKey_None` (el reference tiene un `IM_ASSERT` que exige tecla
+con nombre); hay que recorrer desde `ImGuiKey_NamedKey_BEGIN`.
+
 ### CERRADA (ronda 240): `ImGuiStorage`
 
 El mapa ordenado clave/valor que los widgets usan para su estado por item, en
