@@ -37,6 +37,7 @@ pub mod menu_columns;
 pub mod mouse_cursors;
 pub mod storage;
 pub mod style;
+pub mod style_colors;
 pub mod tables;
 pub mod text_encoding;
 pub mod text_filter;
