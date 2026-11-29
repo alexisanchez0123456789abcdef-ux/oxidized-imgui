@@ -5852,3 +5852,18 @@ ancho. La API de usuario queda verificada **por lo que dibuja**, no por un numer
 1. el ancho se fija **antes** de la primera fila (si no, el reference aborta);
 2. el volcado va **despues** de `EndTable` (si no, solo se ve el canal activo);
 3. el escenario se escribe de una vez, con anclas unicas, en lugar de editar el driver a ciegas.
+
+### CERRADA (ronda 377): `table_set_column_width_auto_all`, verificado a la primera (171 goldens)
+
+Segunda unidad sacada del **inventario medido**, y entra sin una vuelta. **Escenario `table_auto_widths`**: tres columnas
+`SizingStretchSame` con celdas `"a"`, `"bb"`, `"ccc"`, `TableSetColumnWidthAutoAll` en las dos tramas y volcado **despues** de
+`EndTable` —las dos lecciones de las rondas anteriores aplicadas de entrada—.
+
+**132 lineas identicas**, 44 vertices: los bordes interiores caen donde el auto-ajuste los pone, es decir donde el **contenido**
+manda, no donde una constante.
+
+**171 goldens**; **192 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Lo que confirma esta racha**: las unidades de tabla salen **a la primera** cuando el escenario se escribe con las dos reglas ya
+conocidas —ancho antes de la primera fila, volcado despues de `EndTable`— y con contenido real que medir. Las tres ultimas
+unidades verificadas (`table_widths`, `table_auto_widths`, `radio_button`) son **primer intento**.

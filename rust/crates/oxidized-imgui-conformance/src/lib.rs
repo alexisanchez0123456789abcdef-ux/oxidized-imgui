@@ -63,6 +63,7 @@ pub const SCENARIOS: &[&str] = &[
     "checkbox",
     "radio_button",
     "table_widths",
+    "table_auto_widths",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11117,6 +11118,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "checkbox" => Some(checkbox_dump()),
         "radio_button" => Some(radio_button_dump()),
         "table_widths" => Some(table_widths_dump()),
+        "table_auto_widths" => Some(table_auto_widths_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
         "io_events" => Some(io_events_dump()),
@@ -11388,6 +11390,69 @@ pub fn table_widths_dump() -> String {
             out.push_str("frame 1 lists 1\n");
             out.push_str("list 0 W\n");
             let body = dump("table_widths", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `table_auto_widths` scenario: `TableSetColumnWidthAutoAll` over three stretch columns whose
+/// cells hold text of different lengths, dumped after `EndTable` once the layout has settled.
+pub fn table_auto_widths_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags, table_flags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/table_auto_widths.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("table_auto_widths fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario table_auto_widths\n");
+
+    let tflags = table_flags::SIZING_STRETCH_SAME | table_flags::BORDERS_INNER_V;
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        if ctx.begin_table("T", 3, tflags, Vec2 { x: 0.0, y: 0.0 }) {
+            ctx.table_setup_column("a", 0, 0.0);
+            ctx.table_setup_column("b", 0, 0.0);
+            ctx.table_setup_column("c", 0, 0.0);
+            ctx.table_next_row();
+            ctx.table_next_column();
+            ctx.text("a");
+            ctx.table_next_column();
+            ctx.text("bb");
+            ctx.table_next_column();
+            ctx.text("ccc");
+            ctx.table_set_column_width_auto_all();
+            ctx.end_table();
+        }
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("table_auto_widths", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
