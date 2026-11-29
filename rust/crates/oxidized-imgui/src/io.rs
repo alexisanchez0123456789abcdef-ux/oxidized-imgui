@@ -250,6 +250,8 @@ pub struct Io {
     /// io.ConfigScrollbarScrollByPage: a click on a scrollbar's track scrolls a page instead of
     /// jumping to the clicked position.
     pub config_scrollbar_scroll_by_page: bool,
+    /// `io.ConfigIniSettingsSaveLastUsedDate`: the `.ini` writer adds the session date to each window.
+    pub config_ini_settings_save_last_used_date: bool,
     pub mouse_drag_threshold: f32,
     /// `ImGuiIO::MouseDragMaxDistanceSqr`: the furthest the mouse went since it was pressed,
     /// squared. It is what turns a held button into a drag.
@@ -302,6 +304,7 @@ impl Default for Io {
             mouse_double_click_time: 0.30,
             mouse_double_click_max_dist: 6.0,
             config_scrollbar_scroll_by_page: false,
+            config_ini_settings_save_last_used_date: true,
             config_windows_resize_from_edges: true,
             mouse_cursor: MouseCursor::Arrow,
             mouse_wheel: 0.0,

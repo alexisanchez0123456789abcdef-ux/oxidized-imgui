@@ -48,7 +48,8 @@
         { "id": "windows_stack", "label": "Pila de ventanas: colapso, scroll, foco, orden, auto-tamaño", "weight": 4, "done": false, "evidence": "" },
         { "id": "layout_full", "label": "Layout completo: wrap, columnas, alineación, grupos", "weight": 4, "done": false, "evidence": "" },
         { "id": "clip", "label": "Pila de recorte y cortes de comando", "weight": 2, "done": true, "evidence": "golden clip_stack" },
-        { "id": "settings", "label": "Persistencia de ajustes (.ini)", "weight": 2, "done": false, "evidence": "" }
+        { "id": "settings", "label": "Persistencia de ajustes: la sección de ventanas de SaveIniSettingsToMemory (Pos, Size, Collapsed, el orden de creación y la fecha de sesión inyectable)", "weight": 1, "done": true, "evidence": "golden ini_save (dos ventanas con posición y tamaño) + context::tests::ini_settings_write_the_windows_and_the_session_date" },
+        { "id": "settings_tables", "label": "Persistencia de ajustes: la sección de tablas del .ini y la carga de ajustes", "weight": 1, "done": false, "evidence": "" }
       ]
     },
     {

@@ -261,6 +261,29 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 189): la seccion de ventanas del .ini
+
+Golden `ini_save` (dos ventanas con posicion y tamano), **0 lineas de diferencia**, y un test unitario para la
+fecha. Lo que fija, leido del reference:
+
+- **Una entrada por ventana en orden de creacion**: `[Window][name]`, `Pos=%d,%d`, `Size=%d,%d` (truncados,
+  son `ImVec2ih`), `Collapsed=1` solo si esta colapsada, y **una linea en blanco** despues de cada entrada.
+  `Size` es `SizeFull`, no el tamano interior.
+- **`LastUsed=%08d`** es la fecha de sesion (`g.SessionDate`, que sale de `Platform_SessionDate`). El arnes no
+  fija esa fecha, asi que **no puede ir en el golden**: el escenario apaga
+  `io.ConfigIniSettingsSaveLastUsedDate` en los dos lados y el caso se cubre con
+  `context::tests::ini_settings_write_the_windows_and_the_session_date`, que inyecta `set_session_date`.
+  En el port el campo es `Io::config_ini_settings_save_last_used_date`.
+- **La ventana `Debug##Default`** que el arnes deja abierta sale en el `.ini` del reference y el port no la
+  tiene: el escenario filtra su bloque en los dos lados (mismo codigo de filtrado), y asi el golden compara
+  solo las ventanas de la escena.
+- **Hallazgo sin cerrar**: con `ImGuiWindowFlags_NoTitleBar`, `SetNextWindowCollapsed(true)` colapsa la
+  ventana en el port pero **no** en el reference (medido con 3 frames: su `.ini` sigue sin `Collapsed=1`). La
+  escena final no usa el colapso; conviene una sonda antes de modelar esa regla.
+
+Queda para otra unidad: la seccion de tablas del `.ini` (`[Table][0x...]` con `RefScale` y `ColumnWidth`) y la
+carga de ajustes.
+
 ### MEDIDO Y APLAZADO (ronda 188): el menu contextual de la cabecera aparece 3 frames tarde
 
 Intento de unidad `tables_context_menu` (ventana 300x200, tabla `Hideable` de tres columnas, 6 frames: raton
