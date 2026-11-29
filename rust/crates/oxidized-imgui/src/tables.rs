@@ -815,10 +815,17 @@ impl Table {
         // [Part 3b] The request of each column and, for the stretch ones, its weight.
         let mut sum_width_requests = 0.0f32;
         let mut stretch_sum_weights = 0.0f32;
-        for column in self.columns.iter_mut() {
+        let auto_fit_single = self.auto_fit_single_column;
+        for (column_n, column) in self.columns.iter_mut().enumerate() {
             if !column.enabled {
                 column.width_request = 0.0;
                 continue;
+            }
+            // `if (column->AutoFitQueue > 0x01 && table->IsInitializingColumnWidth)`: the column asked to
+            // re-fit its width from its contents, which is what the two size commands of the context menu
+            // and the single column request queue up.
+            if column.auto_fit_queue > 1 || auto_fit_single == column_n as i32 {
+                column.width_request = column.width_auto.max(min_column_width);
             }
             if column.flags & column_flags::WIDTH_FIXED != 0 {
                 // A fixed column that cannot be resized tracks its contents, unless it was declared

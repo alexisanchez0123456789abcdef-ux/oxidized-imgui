@@ -3079,3 +3079,27 @@ La suite entera sigue verde: 64 en la lib + 10 ficheros + 3 + 2.
 
 Lo que queda: **consumir** ese ancho en el reparto cuando `auto_fit_queue > 1` (hoy se calcula pero el layout sigue
 usando el ancho declarado), que es lo que hara que las dos ordenes del menu y el punto (2) se noten en pantalla.
+
+### CERRADA (ronda 265): el consumo del ancho automatico, y la cadena entera verificada
+
+La ultima pieza: en `[Part 3b]`, antes de repartir, la columna que pidio reajuste toma su ancho del contenido:
+
+```rust
+if column.auto_fit_queue > 1 || auto_fit_single == column_n {
+    column.width_request = column.width_auto.max(min_column_width);
+}
+```
+
+Es el `if (column->AutoFitQueue > 0x01 && table->IsInitializingColumnWidth)` del reference.
+
+Verificado **de punta a punta** con `the_auto_fit_queue_widens_the_column`: tres frames, una columna declarada de 20 px
+con la etiqueta `WWWWWWWWWW`, `table_set_column_width_auto_all()` en el segundo, y en el tercero el `width_given` de esa
+columna supera los 20. Ya no es una funcion probada en el vacio: es el efecto en el reparto.
+
+Con esto la cadena del punto (2) queda completa y verificada:
+
+1. **peticion** (`table_set_column_width_auto_single/all`, ronda 263),
+2. **calculo** (`table_get_column_width_auto`, ronda 264),
+3. **consumo** (`[Part 3b]`, ronda 265).
+
+La suite entera sigue verde: 65 en la lib + 10 ficheros + 3 + 2.
