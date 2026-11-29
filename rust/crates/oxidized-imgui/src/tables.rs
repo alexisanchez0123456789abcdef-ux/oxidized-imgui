@@ -243,6 +243,8 @@ pub struct Table {
     pub is_unfrozen_rows: bool,
     /// `table->AutoFitSingleColumn`: the column the single auto-fit applies to, `-1` when none.
     pub auto_fit_single_column: i32,
+    /// `table->HoveredColumnBorder`: the column whose right border the mouse is on, `-1` when none.
+    pub hovered_column_border: i32,
     /// `table->SortSpecs.Specs`: the columns the caller should sort by, with their direction.
     pub sort_specs: Vec<(usize, i32)>,
     /// `table->IsSortSpecsDirty`: set when the specs changed and cleared when they are handed out.

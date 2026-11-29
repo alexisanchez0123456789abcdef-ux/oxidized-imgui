@@ -5400,6 +5400,14 @@ impl Context {
         self.table = None;
     }
 
+    /// `table->HoveredColumnBorder`: the column whose right border the mouse is on, `-1` when none.
+    pub fn table_hovered_column_border(&self) -> i32 {
+        self.table
+            .as_ref()
+            .map(|table| table.hovered_column_border)
+            .unwrap_or(-1)
+    }
+
     /// `ImGui::TableGetRowIndex`, and 0 when no table is open.
     pub fn table_get_row_index(&self) -> i32 {
         self.table.as_ref().map(|t| t.current_row).unwrap_or(0)
@@ -5523,6 +5531,18 @@ impl Context {
                     let unused_x1 = table.columns.last().map(|c| c.clip[2]).unwrap_or(0.0);
                     if mouse.x >= unused_x1 {
                         table.hovered_column_body = table.columns.len() as i32;
+                    }
+                }
+                // `TableUpdateBorders`: the resize border of a column is a band of four pixels on each
+                // side of its right edge, and only a column that may be resized offers one.
+                table.hovered_column_border = -1;
+                for (n, column) in table.columns.iter().enumerate() {
+                    if !column.enabled || column.flags & crate::tables::column_flags::NO_RESIZE != 0
+                    {
+                        continue;
+                    }
+                    if (mouse.x - column.max_x).abs() <= 4.0 {
+                        table.hovered_column_border = n as i32;
                     }
                 }
             }
@@ -8868,6 +8888,56 @@ mod set_column_width_tests {
         assert_eq!(
             widths[1].1, 80.0,
             "the neighbour keeps its width, got {widths:?}"
+        );
+    }
+}
+
+#[cfg(test)]
+mod border_hover_tests {
+    use super::*;
+
+    /// The resize border is a four pixel band on each side of a column's right edge, and only a column
+    /// that may be resized offers one.
+    #[test]
+    fn the_border_under_the_mouse_is_reported() {
+        let mut ctx = Context::new();
+        let mut seen = Vec::new();
+        for x in [112.0f32, 200.0, 60.0] {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.io_mut().mouse_pos = Some(Vec2 { x, y: 60.0 });
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "S",
+                Some(Vec2 { x: 40.0, y: 40.0 }),
+                Some(Vec2 { x: 400.0, y: 300.0 }),
+                false,
+            );
+            ctx.begin_table(
+                "T",
+                2,
+                crate::tables::table_flags::RESIZABLE,
+                Vec2 { x: 0.0, y: 0.0 },
+            );
+            ctx.table_setup_column("A", crate::tables::column_flags::WIDTH_FIXED, 60.0);
+            ctx.table_setup_column("B", crate::tables::column_flags::WIDTH_FIXED, 80.0);
+            ctx.table_headers_row();
+            seen.push(ctx.table_hovered_column_border());
+            ctx.end_table();
+            ctx.end_window();
+            ctx.end_frame();
+        }
+        // The columns end at 112 and 201, and the band reaches four pixels on each side of the edge.
+        assert_eq!(
+            seen[0], 0,
+            "the border between the two columns is column 0's, got {seen:?}"
+        );
+        assert_eq!(
+            seen[1], 1,
+            "one pixel from the last column edge is its border, got {seen:?}"
+        );
+        assert_eq!(
+            seen[2], -1,
+            "inside a column, away from an edge, there is none, got {seen:?}"
         );
     }
 }
