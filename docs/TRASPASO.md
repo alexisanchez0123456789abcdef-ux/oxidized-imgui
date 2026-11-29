@@ -4184,3 +4184,29 @@ retira en vez de ajustarlo hasta que pase, porque un test ajustado a la implemen
 **Estado del rasterizador**: completo salvo el **prefiltro de sobremuestreo** (`vsubsample`, `stbtt__h_prefilter`,
 `stbtt__v_prefilter`), que el reference aplica despues y que solo importa para calidades > 1. `clippy -D` y `fmt` limpios;
 106 tests en la lib.
+
+### CERRADA (ronda 310): el constructor de aristas cierra el rasterizador
+
+`raster_glyph.rs`: el paso que faltaba entre el contorno aplanado y el recorrido de scanline, portado de
+`stbtt__rasterize`.
+
+- `edges_from_curves`: cada contorno cerrado se convierte en aristas, **saltando las horizontales** (no cubren area entre
+  dos scanlines) y **orientando** el resto hacia abajo. La orientacion es lo que el reference guarda en el `invert` de la
+  arista, y es exactamente lo que faltaba en la ronda anterior: **el flag no es propiedad del glifo, es lo que el
+  constructor deduce del orden de los puntos del contorno**. Por eso la lista escrita a mano rellenaba el complemento.
+- `RasterParams`: escala, desplazamiento, `vsubsample` e `invert` de la llamada.
+- `rasterize_outline`: contorno aplanado -> aristas -> bitmap, en una llamada.
+
+**Cinco tests**, todos verdes a la primera:
+
+1. un contorno cuadrado da **dos** aristas (las dos horizontales se saltan) y las dos apuntan hacia abajo;
+2. las aristas construidas **rellenan la figura** (dentro 255, fuera 0);
+3. **el triangulo, ahora si**: la base cubre mas que el punta — el test que habia que descartar en la ronda 308 porque
+   la lista escrita a mano adivinaba la orientacion; con el constructor, se deduce y el test pasa;
+4. el desplazamiento mueve el contorno dentro del bitmap;
+5. un contorno vacio no produce aristas ni pixeles.
+
+**El rasterizador queda completo**: aplanado, primitivas, recorrido, ordenado, alpha, driver y constructor. Lo unico que
+falta es el **prefiltro de sobremuestreo**, que solo afecta a calidades mayores que uno.
+
+`clippy -D` y `fmt` limpios; 111 tests en la lib.
