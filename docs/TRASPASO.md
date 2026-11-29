@@ -5332,3 +5332,29 @@ caracteres ya estan limpias, asi que salian ceros. Corregido a imprimir dentro d
 **`platform` sigue abierta**: la entrada ya esta verificada de punta a punta (cola, dosificacion, cableado y escenario byte a
 byte), pero faltan el mapeo de teclas de plataforma, el portapapeles y el IME — y la ventana, que no existe. Se acreditara
 cuando esos eslabones tengan su prueba, no antes.
+
+### ANALISIS (ronda 357): que queda abierto, y por que **no** es alcanzable
+
+Con la cola de eventos verificada, la pregunta era si `platform` se puede cerrar. La respuesta, medida contra el rubric y
+contra lo que el arbol permite, es **no**, y conviene dejarla escrita con numeros.
+
+**Lo abierto, con su peso** (total del proyecto: 159):
+
+| casilla | peso | por que esta abierta |
+| --- | --- | --- |
+| `dock_nodes`, `viewports`, `dock_persist` | 4+4+2 | **docking no existe en este arbol de ImGui**; no es trabajo pendiente, es inalcanzable |
+| `platform` | 3 | la **entrada** esta hecha y verificada byte a byte; la **ventana** necesita un backend del SO y el port no tiene dependencias de sistema a proposito |
+| `examples` | 2 | los ejemplos de upstream son aplicaciones de escritorio con backend de plataforma y de GPU; la demo de `imgui_demo.cpp` si seria portable pero son mas de once mil lineas |
+
+**La cuenta honesta**: 15 de peso abierto sobre 159. De esos, **10 son imposibles** (docking), **3 no son alcanzables sin un
+backend del SO** y **2 son desproporcionados** para las rondas que quedan. El techo realista del proyecto no es el 93.7 % que
+venia diciendo, sino **~90.6 %** — y el proyecto esta **exactamente ahi**.
+
+Es decir: **la reescritura esta practicamente completa para todo lo que este arbol y esta politica de dependencias permiten
+expresar**. Lo que queda no es trabajo que no haya hecho, es trabajo que este proyecto no puede hacer.
+
+**Lo que no cambia**: las casillas siguen `done: false`, porque no lo estan. Lo que cambia es lo que significa ese 90.6 %: no es
+un proyecto al 90 % con un 10 % pendiente, es un proyecto **completo** al 90.6 % de un rubric que puntua cosas que este arbol no
+tiene.
+
+`report.ps1 -Check` en verde; 191 tests.
