@@ -46,13 +46,42 @@ comparar.
 
 ## Estado al escribir esto
 
-- `master` limpio. **PRs fusionados: 158** al cerrar esta sesion (2026-11-26). Ese numero es una foto
+- `master` limpio. **PRs fusionados: 431** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **142 escenarios** con golden propio, todos en verde, más la prueba negativa.
-- **Reescritura: 69.9 %.** Proyecto (contando el arnés): **71.8 %**.
-- 43 tests unitarios en 6 binarios (7 de ellos cubren la lógica pura de tablas: linealización de
-  órdenes, direcciones disponibles, append con Shift, orden de display y estado persistido).
+- **184 escenarios** con golden propio, todos en verde, mas la prueba negativa.
+- **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
+  falta es docking, viewports y backends de plataforma.
+- **214 tests** en veintiun binarios.
+- **Tres ejemplos ejecutables** que dibujan y escriben un PNG: `hello`, `table` y `gallery`; la galeria
+  esta en `docs/gallery.png` y el README la muestra.
+- **Un solo aparcado**: `tab_bar`, con su objetivo **medido y escrito** (ronda 414 de este documento:
+  los 36 vertices del reference con una sola pestana). El resto de lo que queda es docking (imposible
+  en este arbol: no existe) y plataforma (fuera de alcance por diseno).
+
+### Donde esta la verdad, y como comprobarla
+
+Ninguna cifra de arriba se sostiene sola: cada una tiene un comando.
+
+| que | donde | como se comprueba |
+| --- | --- | --- |
+| reescritura y peso | `docs/progress.json`, `docs/ESTADO.md` | `pwsh -NoProfile -File .\rust\tools\progress\report.ps1 -Check` |
+| los 184 goldens | `rust/crates/oxidized-imgui-conformance/tests/golden/` | `cargo test -p oxidized-imgui-conformance` |
+| los 214 tests | todo el workspace | `cargo test` |
+| que el port **dibuja** | `rust/crates/oxidized-imgui/examples/` | `cargo run -p oxidized-imgui --example gallery` y mirar el PNG |
+| que el README no miente | `rust/crates/oxidized-imgui-conformance/tests/readme_goldens.rs` | `cargo test --test readme_goldens` |
+
+### Por donde se seguia cuando se cerro la sesion
+
+La cola de unidades estaba **acabada**: las cinco que el usuario dejo escritas se cerraron y verificaron
+byte a byte. Lo que un sucesor deberia hacer, por orden de valor:
+
+1. **`tab_bar`** si aparecen ganas de 4-6 rondas: es la unica unidad grande que queda, y su medicion ya
+   esta hecha (el layout, no el dibujo, es el coste).
+2. **Mas ejemplos** o el mismo con mas contenido: es lo unico que un lector del repo puede *ver*.
+3. **Nada mas de cobertura.** El port esta en el techo realista; seguir anadiendo goldens solo repite
+   lo que ya hay.
+- ~~43 tests unitarios en 6 binarios~~ — cifra de la ronda 50; hoy son **214 tests en veintiun binarios** (ver la tabla de arriba).
 - La rama concreta está en el último commit de `master`; compruébala con `git log --oneline -1`.
 
 ## Método que funciona (y lo que cuesta caro)
@@ -6971,3 +7000,28 @@ Ese comando **no estaba escrito en ningun sitio** —se reconstruia de memoria c
 verificados**.
 
 `report.ps1 -Check` en verde; 184 goldens; 214 tests.
+
+### CERRADA (ronda 428): la **portada del traspaso** estaba a 200 rondas de distancia
+
+`docs/TRASPASO.md` es lo primero que lee una sesion nueva, y su seccion **«Estado al escribir esto»** decia:
+
+| | decia | real |
+| --- | --- | --- |
+| PRs fusionados | 158 | **431** |
+| escenarios | 142 | **184** |
+| reescritura | 69.9 % | **89.9 %** |
+| tests | 43 | **214** |
+
+Una foto fija **de la ronda 50** en la portada de un documento de 7.000 lineas. Actualizada, y con tres cosas
+que antes no estaban:
+
+1. **el techo realista explicado** — 90.6 % de proyecto, porque lo que falta es docking (que **no existe en este
+   arbol**) y plataforma (fuera de alcance por diseno);
+2. **una tabla «donde esta la verdad, y como comprobarla»**: cada cifra con **el comando** que la verifica;
+3. **«por donde se seguia»**, con el unico aparcado (`tab_bar`), donde esta su medicion, y la advertencia de que
+   **mas cobertura ya no aporta**.
+
+La linea de `43 tests unitarios` queda **tachada con la correccion al lado**, no borrada: el historico se corrige,
+no se reescribe.
+
+**7.003 lineas**; `report.ps1 -Check` en verde; 214 tests.
