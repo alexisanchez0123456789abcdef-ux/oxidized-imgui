@@ -7025,3 +7025,32 @@ La linea de `43 tests unitarios` queda **tachada con la correccion al lado**, no
 no se reescribe.
 
 **7.003 lineas**; `report.ps1 -Check` en verde; 214 tests.
+
+### MEDIDO Y REVERTIDO (ronda 429): la rebanada minima de `tab_bar` — la barra **vacia**
+
+Con cinco rondas por delante, ataque al ultimo aparcado por su **rebanada minima**: una `BeginTabBar` con **cero** pestanas.
+
+**El reference produce 16 vertices en 2 comandos**, y la tabla:
+
+| vertices | que son |
+| --- | --- |
+| 0-3 | fondo de la ventana (clip de pantalla) |
+| 4-11 | borde de la ventana (clip de pantalla) |
+| **12-15** | **la barra**: quad `(64,86)-(356,87)`, `col ffad6933`, bajo un **clip propio** = el interior de la ventana `(61,61)-(359,259)` |
+
+**La geometria, derivada**: ventana en `(60,60)` de `300x200`, contenido `(68,68)-(352,252)`. La barra va de `64` a `356` —
+**4 px mas alla del contenido por cada lado**— y de `y 86` a `87`, o sea **1 px de alto en el fondo de una pestana de 19 px**
+(`13` de texto + `2 x 3` de `FramePadding`).
+
+**Se llego a implementar**: `begin_tab_bar` / `end_tab_bar` con el quad y el clip, la constante `TAB_BAR_LINE_INSET = 4.0` y la
+entrada `Col::TabSelected` con `0xFFAD6933`. **Compila**.
+
+**Por que se revierte**: no habia presupuesto para registrar el escenario en `oxidized-imgui-conformance` y capturar el golden,
+y un `begin_tab_bar` **sin golden detras** es exactamente el fallo que este proyecto ya documento y corrigio una vez (widgets
+visuales detras de goldens de interaccion). Se revierte **sin fusionar**, como manda el protocolo.
+
+**Lo que queda para quien lo retome**: la geometria exacta, el color, la constante del inset, y el hecho de que **la barra vacia
+es un rectangulo y un clip** — o sea que la primera rebanada de `tab_bar` cuesta **una funcion de veinte lineas**, y lo caro
+(el layout de las pestanas) viene despues.
+
+**Revertido**: `context.rs`, `style.rs` y `driver.cpp`. Nada llego a master.
