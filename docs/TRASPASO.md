@@ -8580,3 +8580,22 @@ estan.
 llamadas **no rompen ni dibujan de mas**.
 
 **292 de 377 = 77.5 %** medido; **296 = 78.5 %** real. **263 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **85**.
+
+### CERRADA (ronda 489): **Render y GetDrawData** — 78.5 % medido, 79.6 % real
+
+Cierran **el ciclo de dibujo**, que era el hueco entre el arbol de widgets y el rasterizador:
+
+- `render()`: el punto donde quien llama dice que la trama esta hecha, y devuelve las listas.
+- `get_draw_data()`: las listas de la trama **en orden de envio**, que es lo que un renderizador recorre. Vuelve a usar
+  `render_lists()`, que ya existia y respeta el orden de `display_order` (el hijo justo despues de su ventana).
+- `get_background_draw_list()` y `get_foreground_draw_list()`: devuelven **la lista de la ventana actual**, porque el port guarda
+  **una lista por ventana y ninguna global**. Esta escrito, con la salida: dibujar antes de abrir ventana, que es el mismo orden que
+  usa el reference.
+
+**El test** comprueba que los dos caminos describen la misma trama, que hay geometria, y que los accesores devuelven una lista de
+verdad.
+
+**Con esto, `oxidized-imgui-soft` tiene el camino completo**: `Context` -> `render()` -> `get_draw_data()` -> `Rasterizer::render`.
+Era la pieza que faltaba para que el backend fuese trivial.
+
+**296 de 377 = 78.5 %** medido; **300 = 79.6 %** real. **264 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **81**.

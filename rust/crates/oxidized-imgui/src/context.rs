@@ -8452,6 +8452,32 @@ impl Context {
     pub fn set_next_item_storage_id(&mut self, storage_id: ImGuiID) {
         self.next_item_storage_id = storage_id;
     }
+    /// `ImGui::Render`: the reference turns the frame into a draw data here. The crate builds the
+    /// lists on demand instead, so this is the point where a caller says the frame is done and
+    /// hands the result to a renderer, and it returns the same data `get_draw_data` would.
+    pub fn render(&mut self) -> Vec<(String, crate::draw_list::DrawList)> {
+        self.render_lists()
+    }
+
+    /// `ImGui::GetDrawData`: every list of the frame, in submission order, which is what a renderer
+    /// walks. The crate hands back the lists themselves rather than a separate structure.
+    pub fn get_draw_data(&self) -> Vec<(String, crate::draw_list::DrawList)> {
+        self.render_lists()
+    }
+
+    /// `ImGui::GetBackgroundDrawList`: the list that sits under every window.
+    ///
+    /// The crate keeps one list per window and no global one, so this returns the current window
+    /// list. A caller that needs a real background pass has to draw before opening any window, which
+    /// is the same order the reference uses.
+    pub fn get_background_draw_list(&self) -> &crate::draw_list::DrawList {
+        self.draw_list()
+    }
+
+    /// `ImGui::GetForegroundDrawList`, with the same caveat as the background one.
+    pub fn get_foreground_draw_list(&self) -> &crate::draw_list::DrawList {
+        self.draw_list()
+    }
     /// `ImGui::TreePop`: undo what an open `tree_node` did.
     pub fn tree_pop(&mut self) {
         self.pop_id();

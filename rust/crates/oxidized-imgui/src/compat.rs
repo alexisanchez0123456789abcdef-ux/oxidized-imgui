@@ -1528,4 +1528,23 @@ mod tests {
         ctx.end_frame();
         assert_eq!(size, Vec2 { x: 120.0, y: 80.0 });
     }
+    #[test]
+    fn the_frame_can_be_handed_to_a_renderer() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        ctx.text("hola");
+        ctx.end();
+        ctx.end_frame();
+        // Both entry points describe the same frame, and the window list carries geometry.
+        let data = ctx.get_draw_data();
+        let rendered = ctx.render();
+        assert_eq!(data.len(), rendered.len());
+        assert!(!data.is_empty());
+        let total: usize = data.iter().map(|(_, list)| list.vertices().len()).sum();
+        assert!(total > 0);
+        // The background and foreground accessors point at a list, not at nothing.
+        assert!(ctx.get_background_draw_list().vertices().len() <= total);
+        assert!(ctx.get_foreground_draw_list().vertices().len() <= total);
+    }
 }
