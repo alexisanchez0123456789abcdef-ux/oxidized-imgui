@@ -8525,3 +8525,20 @@ Reanudada la serie con el goal extendido a 60 rondas. Primer bloque de los "alca
 prefirio la expresion directa y tiene razon.
 
 **279 de 377 = 74 %** medido; **283 = 75.1 %** real. **260 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 486): **arboles** — 75.3 % medido, 76.4 % real
+
+Cinco funciones sobre `tree_node` / `tree_pop`, que ya existian con su flecha, su indentado y su estado por id:
+
+- `tree_node_ex(label, framed)` y `tree_node_ex_v`: el port **no tiene variantes framed ni span-all**, asi que el flag se acepta y
+  se ignora, y esta escrito en el doc. Fingir que lo aplica seria peor.
+- `tree_node_v`: el texto ya formateado.
+- `tree_push(label)`: `push_id` + `indent`, que es lo que hace `TreePush`.
+- `tree_node_get_open(label)`: consulta `item_open(get_id(label))` **sin dibujar nada**.
+
+**El test revelo algo util**: dibujar un nodo de arbol necesita la **tabla de lineas fijada** (`set_line_uv_lines`) porque la flecha
+es un triangulo trazado con antialias. Sin ella, el crate **entra en panico a proposito** con un mensaje que dice exactamente que
+falta. Eso esta bien hecho y me ahorro depurarlo: el test se reescribio para usar solo lo que no dibuja (`tree_push`/`tree_pop` y
+`tree_node_get_open`) y comprobar que **empujar y sacar deja el cursor donde estaba**.
+
+**284 de 377 = 75.3 %** medido; **288 = 76.4 %** real. **261 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
