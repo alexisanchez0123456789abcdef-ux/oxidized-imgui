@@ -2251,6 +2251,40 @@ static void DumpTabBarEmpty()
         ImGui::End();
         ImGui::EndFrame();
     }
+}// The empty tab bar in another window, to prove the inset and the height are not one window's luck.
+static void DumpTabBarEmptySmall()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tab_bar_empty_small\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    baked->FindGlyph((ImWchar)'A');
+    const char bake_order[1] = { 'A' };
+    WriteGlyphFixture(font, bake_order, 1);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(100.0f, 40.0f));
+        ImGui::SetNextWindowSize(ImVec2(220.0f, 140.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImGui::BeginTabBar("##tb");
+        ImGui::EndTabBar();
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
 }static void DumpValueHelpers()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -10986,6 +11020,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "tab_bar_empty") == 0)
     {
         DumpTabBarEmpty();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "tab_bar_empty_small") == 0)
+    {
+        DumpTabBarEmptySmall();
         ImGui::DestroyContext();
         return 0;
     }
