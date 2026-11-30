@@ -7879,7 +7879,7 @@ impl Context {
                     y: window.inner_rect.0.y,
                 },
                 Vec2 {
-                    x: window.inner_rect.0.x + window.size_full.x,
+                    x: window.pos.x + window.size_full.x,
                     y: window.inner_rect.0.y + window.menu_bar_height,
                 },
                 self.style.window_padding,
@@ -7889,13 +7889,16 @@ impl Context {
         // the bar is clipped inside the window border, with the right edge pulled in by the rounding.
         let border = self.style.window_border_size;
         let rounding = self.style.window_rounding;
+        // `border_half = IM_ROUND(WindowBorderSize * 0.5)`, and every edge is floored:
+        // `ImFloor(ImMax(bar.Min.x, bar.Max.x - ImMax(WindowRounding, border_half)))`.
+        let border_half = (border * 0.5).round();
         let clip = (
             Vec2 {
-                x: (bar_min.x + border * 0.5).round(),
+                x: (bar_min.x + border_half).floor(),
                 y: (bar_min.y + border * 0.5).round(),
             },
             Vec2 {
-                x: (bar_max.x - rounding.max(border * 0.5)).round(),
+                x: bar_min.x.max(bar_max.x - rounding.max(border_half)).floor(),
                 y: bar_max.y.round(),
             },
         );

@@ -7659,3 +7659,30 @@ Es decir: hay otro `push_clip_rect` posterior que gana, o la altura 0 revela que
 **Revertido**: el cambio en `begin_menu_bar` y la sonda. Estado en **179 de 191**. La proxima ronda debe **enumerar los
 `push_clip_rect` con su nombre y su rect** (sonda que recorra la pila del draw list, no solo la cima) en vez de razonar sobre el
 codigo: es la unica forma de saber cual gana.
+
+### CERRADA (ronda 450): los **tres de menus** — un **bug mio** de traduccion — **182 de 191**
+
+La causa de las 1 pixel era yo. Al traducir la formula del reference en la ronda anterior escribi:
+
+```cpp
+// reference
+ImRect clip_rect(..., ImFloor(ImMax(bar_rect.Min.x, bar_rect.Max.x - ImMax(WindowRounding, border_half))), ...);
+```
+```rust
+// port (mal)
+x: bar_max.x.max(bar_min.x).max(bar_max.x - rounding.max(border_half)).floor(),
+```
+
+`bar_max.x.max(bar_min.x)` **anula la resta**: el `ImMax` del reference es entre **`bar.Min.x`** y **`bar.Max.x - inset`**, no entre
+`bar_max.x` y el resultado. Con `bar_max.x = 360` e inset 1: el reference da `max(68, 359) = 359`; el port daba
+`max(360, 359) = 360`.
+
+**Corregido**: `bar_min.x.max(bar_max.x - rounding.max(border_half)).floor()`. Los tres —`menu_bar`, `menu_bar_separator`,
+`submenu`— dan **DIFF 0 a la vez**.
+
+**Como se encontro**, porque el razonamiento solo no bastaba: se sustituyo el max por `x: bar_max.x` para **leer su valor a traves
+del clip del volcado** (dio 360 exacto), y ahi se vio que el `max(bar_max.x, …)` era el que impedia bajar a 359. Ese truco
+—poner la variable en el sitio del resultado y leerla en el dump— es mas fiable que instrumentar con `eprintln`, que en este
+port no sale por el `eprintln` sino que hay que escribirlo a fichero.
+
+**182 de 191**; quedan **9**. **191** tests, `fmt` y `clippy -D` limpios.
