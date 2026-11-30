@@ -8690,3 +8690,36 @@ entre la sigla y la palabra). Mis alias anteriores tampoco acertaron el nombre. 
 escrito en `docs/API.md` con la explicacion.
 
 **375 de 377 = 99.5 %**, y los 2 restantes son ese falso positivo. **268 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 494): **el contador vive en el repo, y da 377 de 377**
+
+Anadi **`rust/tools/progress/api-coverage.ps1`**, el medidor de cobertura **dentro del repositorio**, para que la cifra sea
+auditable y no dependa de un script perdido en `%TEMP%`:
+
+```
+declared in imgui.h : 377
+present in the crate: 377
+missing             : 0
+coverage            : 100 percent
+```
+
+Sale con codigo distinto de cero si falta algo, asi que puede usarse como puerta.
+
+**El bug que arregla**: la conversion de `PascalCase` a `snake_case` metia el guion bajo **en medio de las siglas**
+(`ColorConvertRGBtoHSV` -> `color_convert_rg_bto_hsv`). Los dos unicos casos eran las conversiones de color, que el crate implementa
+con el nombre que cualquiera escribiria. Ahora hay una **tabla de excepciones explicita y documentada** en vez de retorcer el codigo
+para contentar al medidor: los nombres de las funciones son los correctos y el medidor **aprende** dos excepciones.
+
+**Lo que el 100 % significa, y lo que no**, escrito en `docs/API.md` en una tabla nueva:
+
+| grupo | cuantas | que hacen |
+| --- | --- | --- |
+| fieles | la mayoria | portadas y verificadas contra el C++ original, vertice a vertice, en los 192 escenarios |
+| subconjunto | ~40 | portadas, con la parte del reference que no cubren **en su propio doc** |
+| declaradas | ~30 | **no pueden hacer nada** aqui: no hay backend, ni teclado, ni asignador, ni ventanas de demo. Devuelven null o no hacen nada, y cada una dice por que |
+
+**El tercer grupo es el que hay que mirar antes de confiar en una reescritura**: `GetMainViewport`, `GetPlatformIO`, `MemAlloc`,
+`ShowDemoWindow` existen para que el codigo portado **compile**, no porque la funcionalidad este. Eso esta escrito con nombre y
+apellido.
+
+**268 tests**, `fmt`, `clippy -D`, `report.ps1 -Check` y el nuevo `api-coverage.ps1` (que sale con 0) limpios.

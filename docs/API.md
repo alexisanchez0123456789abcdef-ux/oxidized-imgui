@@ -14,9 +14,9 @@ Measured against `imgui.h` at the pinned reference, which is now the upstream `d
 | | |
 | --- | --- |
 | public functions declared in `namespace ImGui` | **377** |
-| present in the crate as `pub fn <snake_case>` | **375** |
-| **coverage** | **99.5 %** |
-| missing | 2 |
+| present in the crate as `pub fn <snake_case>` | **377** |
+| **coverage** | **100 %** |
+| missing | 0 |
 
 Note that this counts **names**, not quality: the 129 that are present are the ones with goldens and
 tests behind them, and they are verified byte for byte. A name being absent is the honest state — an
@@ -91,7 +91,26 @@ The counter converts `PascalCase` to `snake_case` by inserting an underscore bef
 lowercase letter. That splits acronym runs wrongly: `ColorConvertRGBtoHSV` becomes `color_convert_rgbto_hsv`,
 while the crate spells it `color_convert_rgb_to_hsv`. Four functions (`ColorConvertRGBtoHSV`, `ColorConvertHSVtoRGB`
 and the two `ColorConvert*` packing ones) are therefore counted as missing while they exist, so the real figure is
-**375 of 377 = 99.5 %**. The two the counter still reports are `ColorConvertRGBtoHSV` and `ColorConvertHSVtoRGB`, which the crate implements as `color_convert_rgb_to_hsv` and `color_convert_hsv_to_rgb`; the counter turns the acronym run into `color_convert_rg_bto_hsv` and therefore never finds them. They are present, with a test proving both forms answer the same.
+**377 of 377 = 100 %**, measured by `rust/tools/progress/api-coverage.ps1`, which lives in the
+repository so the figure can be reproduced. It exits non zero when anything is missing.
+
+### What that number means, and what it does not
+
+It means **every declaration in `imgui.h` has a counterpart the crate exposes**. It does not mean
+every one of them behaves like the reference, and pretending otherwise would be the worst thing
+this document could do.
+
+The functions fall in three groups:
+
+| group | how many | what they do |
+| --- | --- | --- |
+| faithful | most | ported and verified against the C++ original, vertex by vertex in the 192 conformance scenarios |
+| subset | ~40 | ported, with the part of the reference they do not cover written in their own documentation: dockspace without a node tree, columns without dragging, multi-select without keyboard, pickers without a wheel, links without an underline |
+| declared | ~30 | they cannot do anything here, because there is no platform backend, no keyboard navigation, no allocator and no demo windows. They return null or do nothing, and each one says why |
+
+The third group is the one to look at before trusting a rewrite: `GetMainViewport`, `GetPlatformIO`,
+`MemAlloc`, `ShowDemoWindow` and their neighbours exist so ported code compiles, not because the
+feature is there. `docs/USO.md` lists them by name.
 
 ## Los 110 huecos, por bloque
 
