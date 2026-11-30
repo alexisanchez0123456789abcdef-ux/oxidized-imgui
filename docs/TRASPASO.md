@@ -6751,3 +6751,22 @@ Tercer ejemplo, y el que **resume el port**: una sola ventana con **ocho familia
 **Lo que aporta**: es el artefacto que un lector del repo puede ejecutar **en un segundo** para ver que el port dibuja — y esa es la unica prueba que no depende de comparar volcados. Los tres ejemplos juntos (`hello` basico, `table` centrado en la tabla, `gallery` con todo) cubren desde "funciona" hasta "esto es lo que hay".
 
 `fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 417): el README dice **como ejecutarlo**
+
+Con tres ejemplos en el repo, el README —la puerta de entrada— **no decia que existian**. Se añade una seccion
+**«Running it»** al principio, antes de la tabla de verificado:
+
+```sh
+cargo run -p oxidized-imgui --example hello     # texto, checkboxes, radios, tabla, plot
+cargo run -p oxidized-imgui --example table     # tres columnas, cabecera, cuatro filas
+cargo run -p oxidized-imgui --example gallery   # todas las familias verificadas
+```
+
+Con la distincion que importa escrita al lado: los goldens comparan **volcados de la lista de dibujo** contra el arbol C++;
+los ejemplos **no comparan nada** y prueban otra cosa —que el port **dibuja**— porque rasterizan con el renderizador por
+software (`render_cpu.rs`).
+
+**El README pasa de 329 a 344 lineas** y la primera pantalla ya responde a «¿y esto como se ve?» sin leer 400 filas de tabla.
+
+`report.ps1 -Check` en verde; 184 goldens; 199 tests.

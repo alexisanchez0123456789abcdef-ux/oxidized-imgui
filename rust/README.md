@@ -3,6 +3,21 @@
 Pre-alpha. This directory is where the implementation lives; everything outside it is upstream
 Dear ImGui, kept unmodified as the reference.
 
+## Running it
+
+Three examples build an atlas from `misc/fonts/ProggyClean.ttf`, draw, and write a PNG under
+`target/`. None of them needs a GPU or a window:
+
+```sh
+cargo run -p oxidized-imgui --example hello     # text, checkboxes, radios, a table, a plot
+cargo run -p oxidized-imgui --example table     # three columns, a header row, four body rows
+cargo run -p oxidized-imgui --example gallery   # every verified widget family in one window
+```
+
+The goldens below compare **draw-list dumps** against the C++ tree, byte for byte; these three
+compare nothing and prove something different, that the port **draws**: they rasterise the list with
+the software renderer (`render_cpu.rs`), so `target/gallery.png` is what the port actually paints.
+
 ## Verified against the reference
 
 Nothing here is "done"; these are the pieces that have a test proving them against the C++ tree
