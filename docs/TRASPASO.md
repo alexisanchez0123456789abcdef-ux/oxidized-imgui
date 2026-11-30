@@ -7179,3 +7179,52 @@ y la barra calculada desde el borde en vez del cursor.
 **Lo que queda, sin adornos**: las **pestanas** de `tab_bar` (686 lineas de layout), docking (que **no existe** en
 este arbol de ImGui) y los backends de plataforma (fuera de alcance por diseno). Todo lo demas que un lector pueda
 querer esta hecho, probado y visible.
+
+### MEDIDO, SIN FUSIONAR (ronda 434): `tab_item`, la geometria exacta y una incognita localizada
+
+Primer asalto a las **pestanas** con el metodo que funciono con la barra: medir el reference, no adivinar. El driver se
+instrumento (nunca el reference) para saber **que llamada anade que vertices**, con estos resultados.
+
+**Metricas del reference** (todas leidas del propio codigo, no supuestas):
+
+| | valor |
+| --- | --- |
+| `CalcTextSize("A")` | **7 x 13** |
+| `TabItemCalcSize("A", false)` | **16 x 19** (7 + 4 de padding + 4 + 1) |
+| `TabItemCalcSize("", false)` | **9 x 19** |
+| `Style.FramePadding` | `4 x 3` |
+| `Style.ItemInnerSpacing` | `4 x 4` |
+| `Style.TabRounding` | **5** |
+| `Style.TabBarBorderSize` | **1** |
+
+**Conteo por llamada**, en una trama estable (frame 5, sin el fade de aparicion que enmascara la geometria):
+
+- `BeginTabBar` anade **4** (la linea).
+- `BeginTabItem("A")` anade **20**.
+- `BeginTabItem("AA")` anade **24** → **4 por caracter adicional**.
+- `EndTabItem` y `EndTabBar` anaden **0**.
+
+**La estructura de esos 20 vertices**, con coordenadas absolutas (ventana en (60,60)):
+
+| vertices | que es |
+| --- | --- |
+| 16-23 | **dos quads de 6x6** con uv `0.5938..0.6055, 0.0078..0.0547`, en `x 68..74` y `x 78..84`, `y 69..75`, color del tab (`ffad6933`) |
+| 24-31 | **dos quads degenerados** (altura 0) en `y 86`, mismo uv, mismo color |
+| 32-35 | **el label**: `(73,74)-(79,82)`, uv `0.9102..0.9219, 0..0.0625`, color **blanco** |
+
+**El glifo del label queda identificado**: el fixture de la barra dice `g 65 ... 3f690000 00000000 3f6c0000 3d800000` — o sea
+que **'A' esta en uv `0x3f69`** y su tinta es `6x8`. El quad blanco de `(73,74)` es exactamente eso: **el label es el quad
+blanco**, y el port ya sabe dibujarlo (es el mismo `add_text` de todos los escenarios).
+
+**La incognita, localizada y con nombre**: los otros **16 vertices** usan uv `0x3f18`, que **no es 'A'** y que el tab bar dibuja
+**dos veces** (una real en `y 69..75`, una degenerada en `y 86`) con el color del tab. La hipotesis de trabajo es el **ellipsis**
+de `RenderTextEllipsis` (que dibuja un glifo aparte), pero no esta confirmada.
+
+**Lo que falta para seguir**: **una** compilacion que imprima, para cada caracter ASCII, su `U0` del atlas. Con eso se sabe que
+caracter es `0x3f18` y la incognita desaparece. Es barato y es el siguiente paso, no una suposicion.
+
+**Por que no se fusiona nada**: un `begin_tab_item` que dibujara solo el label blanco pasaria **parcialmente** el diff, y este
+proyecto ya pago una vez el precio de un widget visual detras de un golden que no lo miraba entero. Sin la estructura completa
+medida, no hay unidad verificable.
+
+**Revertido**: el driver (los tres probes). Nada de codigo llega a master en esta ronda.
