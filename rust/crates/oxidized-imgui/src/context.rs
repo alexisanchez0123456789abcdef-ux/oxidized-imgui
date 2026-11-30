@@ -7688,6 +7688,46 @@ impl Context {
 
     /// `ImGui::InputInt`: the reference formats the number, hands it to `InputText` and parses the
     /// edited text back, so the port does the same instead of growing a second editing path.
+    /// `ImGui::InputDouble`: the same text field parsed as a double.
+    pub fn input_double(&mut self, label: &str, value: &mut f64) -> bool {
+        let mut buffer = format!("{value:.3}");
+        let changed = self.input_text(label, &mut buffer);
+        if changed {
+            if let Ok(parsed) = buffer.trim().parse::<f64>() {
+                *value = parsed;
+            }
+        }
+        changed
+    }
+
+    /// `ImGui::InputScalar` over floats.
+    pub fn input_scalar(&mut self, label: &str, value: &mut f32) -> bool {
+        self.input_float(label, value)
+    }
+
+    /// `ImGui::InputScalarN` over floats.
+    /// `ImGui::InputTextWithHint`: the hint is drawn after the frame, so it sits on top of it.
+    pub fn input_text_with_hint(&mut self, label: &str, hint: &str, buffer: &mut String) -> bool {
+        let was_empty = buffer.is_empty();
+        let frame_min = self.cursor_screen_pos();
+        let changed = self.input_text(label, buffer);
+        if was_empty {
+            let pad = self.style.frame_padding;
+            let hint_pos = Vec2 {
+                x: frame_min.x + pad.x,
+                y: frame_min.y + pad.y,
+            };
+            let disabled = self.style.color_u32(crate::style::Col::TextDisabled);
+            self.draw_list.add_text(
+                &self.font,
+                self.font.size,
+                hint_pos,
+                disabled,
+                rendered_text(hint),
+            );
+        }
+        changed
+    }
     pub fn input_int(&mut self, label: &str, value: &mut i32) -> bool {
         let mut buffer = format!("{value}");
         let changed = self.input_text(label, &mut buffer);
