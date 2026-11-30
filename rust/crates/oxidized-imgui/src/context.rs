@@ -4038,6 +4038,48 @@ impl Context {
         -1
     }
 
+    /// `ImGui::Image`, which in this tree is `ImageWithBg`: the border size is a padding around the
+    /// picture, the picture is a quad, and a border is stroked around the padded box. The padded box is
+    /// what `ItemSize` reports, so the cursor advances by the picture plus twice the padding.
+    pub fn image(&mut self, size: Vec2, uv0: Vec2, uv1: Vec2) {
+        if self
+            .windows
+            .last()
+            .map(|window| window.collapsed)
+            .unwrap_or(false)
+        {
+            return;
+        }
+        let padding = self.style.image_border_size;
+        let min = self.window().cursor;
+        let max = Vec2 {
+            x: min.x + size.x + padding * 2.0,
+            y: min.y + size.y + padding * 2.0,
+        };
+        self.dummy(Vec2 {
+            x: max.x - min.x,
+            y: max.y - min.y,
+        });
+        let image_min = Vec2 {
+            x: min.x + padding,
+            y: min.y + padding,
+        };
+        let image_max = Vec2 {
+            x: max.x - padding,
+            y: max.y - padding,
+        };
+        self.draw_list
+            .prim_rect_uv(image_min, image_max, uv0, uv1, 0xFFFF_FFFF);
+        if padding > 0.0 {
+            self.draw_list.add_rect_stroke(
+                min,
+                max,
+                self.style.color_u32(crate::style::Col::Border),
+                padding,
+            );
+        }
+    }
+
     pub fn plot_lines(
         &mut self,
         label: &str,

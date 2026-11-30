@@ -6491,3 +6491,31 @@ cierre, cosa que el port no tiene.
 **Lo que se revierte**: `context.rs` (la funcion), `style.rs` (los dos campos nuevos), `lib.rs`, el driver, el golden y el
 fixture. Los campos `image_border_size` e `image_rounding` son correctos y haran falta, pero sin la estructura de comandos no
 sirven de nada.
+
+### CERRADA (ronda 407): `Image`, y el `ImageBorderSize` que es **cero** (181 goldens)
+
+Quinto intento sobre `Image`, y el que acierta. La clave no fue la estructura de comandos que la ronda anterior culpaba: fue
+**leer el volcado entero** en vez de solo los comandos.
+
+Los **16 vertices** del reference son:
+
+- **vtx 0-3**: fondo de la ventana;
+- **vtx 4-11**: **borde de la ventana** (un rect AA de 8 vertices con `col 80806e6e`);
+- **vtx 12-15**: **el quad de la imagen y nada mas**, en `(68,68)-(108,98)`, con uv `0..1`.
+
+O sea: **no hay borde de imagen ni relleno**, porque **`Style.ImageBorderSize` vale 0 por defecto** en este arbol. Mi version
+pintaba un borde de 1 px que el reference **no dibuja**, y ese era todo el desajuste. Con `image_border_size = 0.0`:
+
+**62 lineas identicas, diff cero**.
+
+**Lo que se anade al port**, y sirve mas alla de `Image`:
+
+- `Style::image_border_size` (0.0) e `image_rounding` ya estaban previstos; entra el primero;
+- **`push_texture` / `pop_texture` / `set_texture`** en el draw list, con el campo `current_tex`, que es lo que parte un comando
+  cuando cambia la textura. `Image` con borde cero no los necesita, pero son la infraestructura que cualquier widget con textura
+  propia usara;
+- **`Image`** (14 lineas): relleno de `ImageBorderSize`, quad con las uv, y borde solo si el relleno no es cero.
+
+**181 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Y el inventario de aparcados queda en uno solo**: `tab_bar`, descartado por tamano con la cuenta escrita.

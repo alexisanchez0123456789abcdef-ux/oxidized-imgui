@@ -165,6 +165,11 @@ pub struct DrawList {
     /// thickness as `[u0, u1, v, 1/width]`. Empty until the atlas is built, like the reference's
     /// null pointer; the harness pins it from a fixture.
     pub tex_uv_lines: Vec<[f32; 4]>,
+    /// `ImDrawList::_CmdHeader.TexRef`: the texture the running command will carry. `None` means
+    /// "whatever the last command used", which is the single-atlas case this port starts in.
+    pub current_tex: Option<TexRef>,
+    /// The stack `PushTexture`/`PopTexture` save the previous texture on.
+    tex_stack: Vec<TexRef>,
     clip_stack: Vec<[f32; 4]>,
     current_clip: [f32; 4],
 }
@@ -244,12 +249,43 @@ impl DrawList {
     /// The header a new command would carry (`ImDrawList::_CmdHeader`): the clip in effect, the texture of
     /// the last command and the vertex offset.
     pub fn cmd_header(&self) -> ([f32; 4], TexRef, u32) {
+        if let Some(tex) = self.current_tex {
+            return (self.current_clip, tex, 0);
+        }
         let tex = self
             .cmd_buffer
             .last()
             .map(|cmd| cmd.tex_ref)
             .unwrap_or_default();
         (self.current_clip, tex, 0)
+    }
+
+    /// `ImDrawList::PushTexture` and the texture switch that splits the command: the running command is
+    /// closed with the texture it already had and the next primitive starts one with the new one.
+    pub fn push_texture(&mut self, tex: TexRef) {
+        let previous = self
+            .current_tex
+            .or_else(|| self.cmd_buffer.last().map(|cmd| cmd.tex_ref))
+            .unwrap_or_default();
+        self.tex_stack.push(previous);
+        self.set_texture(tex);
+    }
+
+    /// `ImDrawList::PopTexture`: returns to the saved texture, splitting the command again.
+    pub fn pop_texture(&mut self) {
+        let tex = self.tex_stack.pop().unwrap_or_default();
+        self.set_texture(tex);
+    }
+
+    fn set_texture(&mut self, tex: TexRef) {
+        // `TexRef` carries a raw pointer, so the comparison is field by field.
+        if let Some(current) = self.current_tex {
+            if current.tex_id == tex.tex_id && current.tex_data == tex.tex_data {
+                return;
+            }
+        }
+        self.current_tex = Some(tex);
+        self.add_draw_cmd();
     }
 
     /// `ImDrawList::AddDrawCmd`: opens a command with the current header.

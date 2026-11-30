@@ -150,6 +150,9 @@ pub struct Style {
     pub scrollbar_padding: f32,
 
     pub frame_rounding: f32,
+    /// `Style.ImageBorderSize`: the padding around a picture, and the border thickness stroked around
+    /// the padded box.
+    pub image_border_size: f32,
     pub window_rounding: f32,
     pub grab_rounding: f32,
     pub child_rounding: f32,
@@ -244,6 +247,7 @@ impl Default for Style {
             disabled_alpha: 0.6,
             scrollbar_padding: 2.0,
             frame_rounding: 0.0,
+            image_border_size: 0.0,
             window_rounding: 0.0,
             grab_rounding: 0.0,
             child_rounding: 0.0,
