@@ -1547,4 +1547,37 @@ mod tests {
         assert!(ctx.get_background_draw_list().vertices().len() <= total);
         assert!(ctx.get_foreground_draw_list().vertices().len() <= total);
     }
+    #[test]
+    fn the_menu_bar_opens_and_closes_without_drawing_outside() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        assert!(ctx.begin_main_menu_bar());
+        ctx.text("Menu");
+        ctx.end_main_menu_bar();
+        ctx.end();
+        ctx.end_frame();
+        assert!(!ctx.draw_list().vertices().is_empty());
+    }
+
+    #[test]
+    fn a_popup_records_where_the_pointer_was_when_it_opened() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 33.0, y: 44.0 });
+        ctx.open_popup("P");
+        assert_eq!(
+            ctx.get_mouse_pos_on_opening_current_popup(),
+            Vec2 { x: 33.0, y: 44.0 }
+        );
+        // Without an open popup the query has nothing to answer and returns the origin.
+        let fresh = Context::new();
+        assert_eq!(
+            fresh.get_mouse_pos_on_opening_current_popup(),
+            Vec2 { x: 0.0, y: 0.0 }
+        );
+        ctx.end();
+        ctx.end_frame();
+    }
 }

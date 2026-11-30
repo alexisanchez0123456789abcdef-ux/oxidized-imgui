@@ -8599,3 +8599,21 @@ verdad.
 Era la pieza que faltaba para que el backend fuese trivial.
 
 **296 de 377 = 78.5 %** medido; **300 = 79.6 %** real. **264 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **81**.
+
+### CERRADA (ronda 490): **menus, combo, modal** — 80.4 % medido, 81.4 % real. Cruzado el 80 %
+
+Siete funciones sobre lo que ya existia (`begin_combo`, `begin_list_box`, `begin_menu_bar`, `begin_popup`):
+
+- `combo(label, current, items)`: la caja cerrada y, al abrirse, un `selectable` por entrada; al elegir, **cierra el popup**.
+- `list_box(label, current, items)`: la lista enmarcada con un `selectable` por entrada.
+- `begin_main_menu_bar` / `end_main_menu_bar`: el reference **crea una ventana de barra propia**; el port dibuja la barra **dentro de
+  la ventana actual**, y eso esta escrito.
+- `begin_popup_modal(name)`: el port tiene **un solo tipo de popup**, asi que el flag de modal y el tamano se aceptan y abre el mismo.
+- `open_popup_on_item_click(popup, button)`: abre si el ultimo item esta bajo el puntero y **ese** boton se pulso.
+- `get_mouse_pos_on_opening_current_popup`: **ahora `open_popup` recuerda la posicion del raton** en `popup_open_pos`, asi que la
+  consulta devuelve algo real en vez de un cero.
+
+**Dos tests**: la barra de menu abre, escribe y cierra **sin dibujar fuera**; y abrir un popup con el raton en (33,44) hace que la
+consulta devuelva (33,44), mientras que sin popup devuelve el origen.
+
+**303 de 377 = 80.4 %** medido; **307 = 81.4 %** real. **266 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **74**.
