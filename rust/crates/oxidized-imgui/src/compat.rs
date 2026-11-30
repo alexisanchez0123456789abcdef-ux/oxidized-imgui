@@ -729,6 +729,26 @@ impl Context {
 
     /// `ImGui::EndDragDropTarget`.
     pub fn end_drag_drop_target(&mut self) {}
+    /// `ImGui::TextColoredV`: the text already formatted by the caller.
+    pub fn text_colored_v(&mut self, text: &str, colour: [f32; 4]) {
+        self.text_colored(text, colour);
+    }
+
+    /// `ImGui::TextDisabledV`.
+    pub fn text_disabled_v(&mut self, text: &str) {
+        self.text_disabled(text);
+    }
+
+    /// `ImGui::TextWrappedV`.
+    pub fn text_wrapped_v(&mut self, text: &str) {
+        self.text_wrapped(text);
+    }
+
+    /// `ImGui::Value` over text: a label, a colon and the value, which is what the typed variants
+    /// do for numbers.
+    pub fn value(&mut self, prefix: &str, text: &str) {
+        self.text_v(&format!("{prefix}: {text}"));
+    }
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -1410,6 +1430,40 @@ mod tests {
         assert!(!ctx.v_slider_int("VI", &mut whole, 0, 10, size));
         assert!(!ctx.v_slider_scalar("VS", &mut single, 0.0, 1.0, size));
         assert_eq!(whole, 2);
+        ctx.end();
+        ctx.end_frame();
+        assert!(!ctx.draw_list().vertices().is_empty());
+    }
+    #[test]
+    fn the_scroll_setters_change_what_the_getters_report() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        ctx.set_scroll_y(42.0);
+        assert_eq!(ctx.get_scroll_y(), 42.0);
+        ctx.set_scroll_x(7.0);
+        assert_eq!(ctx.get_scroll_x(), 7.0);
+        // Setting the scroll from a position never goes negative.
+        ctx.set_scroll_from_pos_y(0.0, 0.5);
+        assert!(ctx.get_scroll_y() >= 0.0);
+        ctx.set_scroll_here_y();
+        assert!(ctx.get_scroll_y() >= 0.0);
+        ctx.end();
+        ctx.end_frame();
+    }
+
+    #[test]
+    fn the_text_variants_draw_and_value_writes_a_pair() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        ctx.text_colored_v("a", [1.0, 0.0, 0.0, 1.0]);
+        ctx.text_disabled_v("b");
+        ctx.text_wrapped_v("c");
+        ctx.value("clave", "texto");
+        // A link is a button underneath, so without a click it reports false.
+        assert!(!ctx.text_link("enlace"));
+        assert!(!ctx.text_link_open_url("https://example.com"));
         ctx.end();
         ctx.end_frame();
         assert!(!ctx.draw_list().vertices().is_empty());

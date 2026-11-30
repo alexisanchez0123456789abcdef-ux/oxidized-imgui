@@ -8508,3 +8508,20 @@ Total: **unas 12 rondas mas**. No cabian en las 40.
    despues de escribirla otra vez.
 
 Las tres son la misma: **medir antes de actuar**. Es lo que separa las rondas que avanzan de las que no.
+
+### CERRADA (ronda 485): **scroll y texto** — 74 % medido, 75.1 % real
+
+Reanudada la serie con el goal extendido a 60 rondas. Primer bloque de los "alcanzables sin tocar el motor": **12 funciones**.
+
+- **Scroll (8)**: `set_scroll_x/y`, `set_scroll_here_x/y` y sus variantes con **ratio**, `set_scroll_from_pos_x/y`. El de posicion
+  calcula el desplazamiento desde el `pos` de la ventana, aplica el ratio con `clamp(0,1)` y **nunca deja scroll negativo**.
+- **Texto (4)**: `text_colored_v`, `text_disabled_v`, `text_wrapped_v` como alias de lo que ya habia, y `value(prefix, text)`.
+
+**`text_link` es lo mas discutible y lo dejo escrito**: el reference lo subraya y usa el color de enlace; el port lo dibuja como
+**un boton** y devuelve el clic. No hay geometria de subrayado todavia, y eso esta en el doc del metodo en vez de pasarlo por hecho.
+`text_link_open_url` igual: el crate **no abre URLs**, reporta el clic y deja abrirlo a quien llama.
+
+**Un error de clippy**: `let clicked = self.button(label); clicked` es el lint de "devolver el resultado de un let". El compilador
+prefirio la expresion directa y tiene razon.
+
+**279 de 377 = 74 %** medido; **283 = 75.1 %** real. **260 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
