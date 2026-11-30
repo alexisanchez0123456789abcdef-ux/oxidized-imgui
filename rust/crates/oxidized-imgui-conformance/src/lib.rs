@@ -172,6 +172,7 @@ pub const SCENARIOS: &[&str] = &[
     "window_bg_alpha",
     "item_heights",
     "cursor_pos_xy",
+    "drag_float",
     "item_width",
     "content_avail",
     "style_color",
@@ -4067,6 +4068,66 @@ pub fn menu_item_check_dump() -> String {
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
+            }
+        }
+    }
+    out
+}
+
+/// The `drag_float` scenario: the pointer presses on the widget and then moves to the right.
+pub fn drag_float_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/drag_float.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("drag float fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+    let line_uvs = parse_line_uvs(&glyphs);
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(line_uvs);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario drag_float\n");
+    let mut value = 0.0f32;
+    for frame in 0..7 {
+        ctx.io_mut().delta_time = 0.1;
+        let x = if (3..=5).contains(&frame) {
+            100.0 + (frame - 2) as f32 * 10.0
+        } else {
+            100.0
+        };
+        ctx.io_mut().mouse_pos = if frame >= 2 {
+            Some(Vec2 { x, y: 77.0 })
+        } else {
+            None
+        };
+        ctx.io_mut().mouse_down[0] = (2..=5).contains(&frame);
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.drag_float("D", &mut value, 1.0, 0.0, 100.0);
+        out.push_str(&format!(
+            "frame {frame} value {:08x} active {}\n",
+            bits(value),
+            u8::from(ctx.is_item_active())
+        ));
+        ctx.text("0");
+        ctx.end_window();
+        if frame == 6 {
+            let body = dump("drag_float", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(&format!("{line}\n"));
             }
         }
     }
@@ -11226,6 +11287,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "window_bg_alpha" => Some(window_bg_alpha_dump()),
         "item_heights" => Some(item_heights_dump()),
         "cursor_pos_xy" => Some(cursor_pos_xy_dump()),
+        "drag_float" => Some(drag_float_dump()),
         "item_width" => Some(item_width_dump()),
         "content_avail" => Some(content_avail_dump()),
         "style_color" => Some(style_color_dump()),

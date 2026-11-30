@@ -6922,6 +6922,110 @@ impl Context {
         self.last_item_active = active;
         changed
     }
+    /// `ImGui::DragFloat`: the row is the slider one without the bar and the grab, and the value
+    /// follows the mouse delta while the pointer is held instead of the position of a grab.
+    pub fn drag_float(
+        &mut self,
+        label: &str,
+        value: &mut f32,
+        speed: f32,
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        let id = self.get_id(label);
+        let frame_height = self.frame_height();
+        let shown = rendered_text(label);
+        let text = self.font.calc_text_size(shown, self.font.size);
+        let width = self.calc_item_width();
+        let item_size = Vec2 {
+            x: width + self.style.item_inner_spacing.x + text.x,
+            y: frame_height,
+        };
+        let (min_pos, window_pos, window_size) = {
+            let window = self.window();
+            (window.cursor, window.pos, window.size)
+        };
+        let frame_max = Vec2 {
+            x: min_pos.x + width,
+            y: min_pos.y + frame_height,
+        };
+        let over_window = self
+            .io
+            .mouse_pos
+            .map(|m| {
+                m.x >= window_pos.x
+                    && m.x < window_pos.x + window_size.x
+                    && m.y >= window_pos.y
+                    && m.y < window_pos.y + window_size.y
+            })
+            .unwrap_or(false);
+        let hovered = over_window
+            && self
+                .io
+                .mouse_pos
+                .map(|m| {
+                    m.x >= min_pos.x && m.x < frame_max.x && m.y >= min_pos.y && m.y < frame_max.y
+                })
+                .unwrap_or(false);
+        if hovered {
+            self.hovered_id = Some(id);
+        }
+        if hovered && self.io.mouse_clicked[0] {
+            self.active_id = Some(id);
+        }
+        // `frame_col` is read from `ActiveId` before the release clears it, so the frame that lets go
+        // still paints the active frame even though it no longer moves the value.
+        let held = self.active_id == Some(id);
+        if self.io.mouse_released[0] && held {
+            self.active_id = None;
+        }
+        let was_active = self.active_id == Some(id);
+        let mut changed = false;
+        if was_active {
+            let passed =
+                self.io.mouse_drag_max_distance_sqr[0].sqrt() > self.io.mouse_drag_threshold;
+            if passed {
+                let adjust = self.io.mouse_delta.x * speed;
+                if adjust != 0.0 {
+                    let next = (*value + adjust).clamp(min_value, max_value);
+                    let rounded = (next * 1000.0).round() / 1000.0;
+                    if rounded != *value {
+                        *value = rounded;
+                        changed = true;
+                    }
+                }
+            }
+        }
+        let active = self.active_id == Some(id);
+        let frame_col = if held {
+            crate::style::Col::FrameBgActive
+        } else if hovered {
+            crate::style::Col::FrameBgHovered
+        } else {
+            crate::style::Col::FrameBg
+        };
+        self.draw_list
+            .add_rect_filled(min_pos, frame_max, self.style.color_u32(frame_col));
+        let value_text = format!("{value:.3}");
+        let value_size = self.font.calc_text_size(&value_text, self.font.size);
+        let text_pos = Vec2 {
+            x: min_pos.x + (width - value_size.x) * 0.5,
+            y: min_pos.y + (frame_height - value_size.y) * 0.5,
+        };
+        let text_col = self.style.color_u32(crate::style::Col::Text);
+        self.draw_list
+            .add_text(&self.font, self.font.size, text_pos, text_col, &value_text);
+        let label_pos = Vec2 {
+            x: frame_max.x + self.style.item_inner_spacing.x,
+            y: min_pos.y + self.style.frame_padding.y,
+        };
+        self.draw_list
+            .add_text(&self.font, self.font.size, label_pos, text_col, shown);
+        self.dummy(item_size);
+        self.last_item_hovered = hovered;
+        self.last_item_active = active;
+        changed
+    }
 
     /// `ImGui::CollapsingHeader`: a framed, full-width header with a collapsing arrow. Returns true
     /// while it is open, and the caller decides what to draw under it.

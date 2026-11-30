@@ -10104,6 +10104,46 @@ static void DumpTabItemHover()
     }
 }
 
+// drag_float: the pointer presses on the widget and then moves to the right. A line of text follows
+// so the list does not end on an empty command created by closing the window.
+static void DumpDragFloat()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario drag_float\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[6] = { 'D', '0', '.', '1', '2', '3' };
+    for (char c : bake_order)
+        baked->FindGlyph((ImWchar)c);
+    WriteGlyphFixture(font, bake_order, 6);
+    io.DeltaTime = 0.1f;
+    float value = 0.0f;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    for (int frame = 0; frame < 7; frame++)
+    {
+        const float x = (frame >= 3 && frame <= 5) ? (100.0f + (frame - 2) * 10.0f) : 100.0f;
+        io.MousePos = (frame >= 2) ? ImVec2(x, 77.0f) : ImVec2(-FLT_MAX, -FLT_MAX);
+        io.MouseDown[0] = (frame >= 2 && frame <= 5);
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImGui::DragFloat("D", &value, 1.0f, 0.0f, 100.0f);
+        printf("frame %d value %08x active %d\n", frame, Bits(value),
+            ImGui::IsItemActive() ? 1 : 0);
+        ImGui::Text("0");
+        ImGui::End();
+        if (frame == 6)
+            DumpDrawListBody(*dl);
+        ImGui::EndFrame();
+    }
+}
+
 int main(int argc, char** argv)
 {
     if (argc > 2)
@@ -11242,6 +11282,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "tab_item_hover") == 0)
     {
         DumpTabItemHover();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "drag_float") == 0)
+    {
+        DumpDragFloat();
         ImGui::DestroyContext();
         return 0;
     }
