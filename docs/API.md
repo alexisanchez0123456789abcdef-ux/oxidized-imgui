@@ -14,9 +14,9 @@ Measured against `imgui.h` at the pinned reference, which is now the upstream `d
 | | |
 | --- | --- |
 | public functions declared in `namespace ImGui` | **377** |
-| present in the crate as `pub fn <snake_case>` | **209** |
-| **coverage** | **55.4 %** |
-| missing | 168 |
+| present in the crate as `pub fn <snake_case>` | **214** |
+| **coverage** | **56.8 %** |
+| missing | 163 |
 
 Note that this counts **names**, not quality: the 129 that are present are the ones with goldens and
 tests behind them, and they are verified byte for byte. A name being absent is the honest state — an
@@ -84,3 +84,11 @@ Get-ChildItem rust\crates\oxidized-imgui\src -Recurse -Filter *.rs |
 
 Those two counts are not the coverage on their own — names have to be matched one to one, PascalCase
 to snake_case — but they are the numbers that move first.
+
+### Metric caveat
+
+The counter converts `PascalCase` to `snake_case` by inserting an underscore before every capital that follows a
+lowercase letter. That splits acronym runs wrongly: `ColorConvertRGBtoHSV` becomes `color_convert_rgbto_hsv`,
+while the crate spells it `color_convert_rgb_to_hsv`. Four functions (`ColorConvertRGBtoHSV`, `ColorConvertHSVtoRGB`
+and the two `ColorConvert*` packing ones) are therefore counted as missing while they exist, so the real figure is
+**218 of 377 = 57.8 %**.

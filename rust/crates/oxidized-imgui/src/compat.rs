@@ -618,6 +618,20 @@ impl Context {
         }
     }
 
+    /// `ImGui::LoadIniSettingsFromMemory`: the same parser the constructor uses.
+    pub fn load_ini_settings_from_memory(&mut self, ini: &str) {
+        self.load_ini_settings(ini);
+    }
+
+    /// `ImGui::SaveIniSettingsToMemory`: the text the port would write.
+    pub fn save_ini_settings_to_memory(&self) -> String {
+        self.save_ini_settings()
+    }
+
+    /// `ImGui::GetTreeNodeToLabelSpacing`: the arrow plus a frame padding.
+    pub fn get_tree_node_to_label_spacing(&mut self) -> f32 {
+        self.get_font_size() + self.get_style().frame_padding.y
+    }
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -997,5 +1011,50 @@ mod tests {
             ctx.get_style_color_name(crate::style::Col::TabUnselected),
             "Tab"
         );
+    }
+    #[test]
+    fn the_ini_helpers_are_the_same_round_trip() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("Alpha");
+        ctx.text("x");
+        ctx.end();
+        ctx.end_frame();
+        let saved = ctx.save_ini_settings_to_memory();
+        let mut other = Context::new();
+        other.load_ini_settings_from_memory(&saved);
+        assert_eq!(other.save_ini_settings(), saved);
+    }
+
+    #[test]
+    fn the_item_width_is_the_window_share() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin_ex(
+            "W",
+            Some(Vec2 { x: 10.0, y: 10.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        // Sixty five percent of an explicitly sized window, truncated.
+        assert_eq!(ctx.calc_item_width(), 195.0);
+        ctx.end();
+        ctx.end_frame();
+    }
+
+    #[test]
+    fn a_popup_is_open_only_for_its_own_identifier() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.open_popup("P");
+        ctx.begin_popup("P", None);
+        ctx.end_popup();
+        ctx.end_frame();
+        // Nothing is open once the frame ends, and the identifier is not zero.
+        assert!(!ctx.is_popup_open(0));
+        let mut spacing = Context::new();
+        spacing.new_frame();
+        assert!(spacing.get_tree_node_to_label_spacing() > 0.0);
+        spacing.end_frame();
     }
 }

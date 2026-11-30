@@ -3549,7 +3549,8 @@ impl Context {
     /// item's own width wins, then the one `PushItemWidth` left on the stack (zero meaning the
     /// default), then the window's: 65 % of an explicitly sized window, sixteen font sizes otherwise.
     /// A negative width is that much less than the content available from the cursor.
-    pub(crate) fn calc_item_width(&mut self) -> f32 {
+    /// `ImGui::CalcItemWidth`: the width the reference would give this item.
+    pub fn calc_item_width(&mut self) -> f32 {
         let width = match self.next_item_width.take() {
             Some(width) => width,
             None => match self.item_width_stack.last() {
@@ -3738,6 +3739,15 @@ impl Context {
     }
 
     /// `GetCursorScreenPos`.
+    /// `ImGui::GetCursorStartPos`: where the cursor started when the window opened.
+    pub fn cursor_start_pos(&self) -> Vec2 {
+        self.window().cursor_start
+    }
+
+    /// `ImGui::IsPopupOpen`: whether that popup identifier is the one currently open.
+    pub fn is_popup_open(&self, id: ImGuiID) -> bool {
+        self.popup_open == Some(id)
+    }
     pub fn cursor_screen_pos(&self) -> Vec2 {
         self.window().cursor
     }
