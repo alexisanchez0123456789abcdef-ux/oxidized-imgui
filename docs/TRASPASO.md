@@ -7309,3 +7309,35 @@ verdes, lo que confirma que el hover no altera el caso sin raton.
 | `TabSelected` | `ffad6933` | la linea de la barra vacia |
 | `TabUnselected` | `dc94592e` | la segunda pestana de `tab_item_two` |
 | `TabHovered` | `ccfa9642` | el raton sobre la primera de `tab_item_hover` |
+
+### MEDIDO, SIN FUSIONAR (ronda 438): el **clic** en una pestana, y por que depende del foco
+
+Siguiente pieza de `tab_bar`, medida con el driver instrumentado. El resultado es claro y **complica la implementacion**, que
+es justo lo que hay que saber antes de escribir codigo.
+
+**Sin foco de ventana**, con la pestana 1 seleccionada y el raton sobre la 2:
+
+| trama | que pasa | `SelectedTabId` |
+| --- | --- | --- |
+| 0 | la barra aparece, `AutoSelectNewTabs` elige la primera | `0` → `25635ae9` |
+| 2 | raton sobre la pestana 2 | `25635ae9` (no cambia) |
+| **3** | **press** sobre la pestana 2 | `25635ae9` (no cambia) |
+| **4** | **release** sobre la pestana 2 | `25635ae9` (**no cambia**) |
+| **5** | segundo press | `25635ae9` |
+| **6** | segundo release | **`7acadd62`** (la 2) |
+
+**El primer clic no selecciona**: se consume en **enfocar la ventana**. El segundo si. El port no tiene por que reproducir ese
+matiz en un escenario de dibujo; lo correcto es **aislarlo**, y eso pide foco de ventana en el escenario — que es una pieza
+aparte (`windows_focus` existe, pero el acoplamiento con la barra hay que medirlo).
+
+**Y lo que si queda fijado, con el estado ya cambiado**:
+
+- pestana 1: `dc94592e` (`TabUnselected`) — deja de estar seleccionada;
+- pestana 2: **`ccfa9642`** (`TabHovered`), **no** `TabSelected`, porque el raton sigue encima: **el hover gana al selected**,
+  que es el orden que ya implementa el port y que este escenario confirma.
+
+**Lo que falta para cerrar la pieza**: un escenario con foco de ventana explicito donde **un solo clic** seleccione, y entonces
+implementar el estado de seleccion entre tramas (`tab_bar_selected`) con `pressed` en `begin_tab_item`.
+
+**Revertido**: el driver. Nada de codigo a master en esta ronda: la pieza no esta verificada y el protocolo no permite fusionar
+a medias.
