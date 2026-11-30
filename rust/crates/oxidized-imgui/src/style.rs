@@ -50,10 +50,12 @@ pub enum Col {
     PlotLinesHovered,
     /// `ImGuiCol_CheckboxSelectedBg`: the frame of a checked checkbox.
     CheckboxSelectedBg,
+    /// `ImGuiCol_TabSelected`: the bar line of a tab bar, and the selected tab once tabs are ported.
+    TabSelected,
 }
 
 impl Col {
-    pub const COUNT: usize = 35;
+    pub const COUNT: usize = 36;
 
     pub(crate) fn index(self) -> usize {
         match self {
@@ -92,6 +94,7 @@ impl Col {
             Col::PlotLines => 32,
             Col::PlotLinesHovered => 33,
             Col::CheckboxSelectedBg => 34,
+            Col::TabSelected => 35,
         }
     }
 }
@@ -300,6 +303,7 @@ impl Default for Style {
                 0xFF9C_9C9C, // PlotLines (pinned from the reference)
                 0xFFFF_6E59, // PlotLinesHovered (pinned from the reference)
                 0xFF3C_3228, // CheckboxSelectedBg (Lerp of FrameBg and FrameBgHovered, 0.65)
+                0xFFAD_6933, // TabSelected (pinned from the bar line of the empty tab bar)
             ],
         }
     }

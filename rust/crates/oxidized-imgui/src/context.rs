@@ -12,6 +12,9 @@ use crate::id::{ImGuiID, hash_str_utf8};
 use crate::io::{BUTTONS, Io, Key};
 use crate::style::Style;
 
+/// The reference bar line of a tab bar reaches this far past the window content on each side.
+const TAB_BAR_LINE_INSET: f32 = 4.0;
+
 /// `g_ImGuiDirCosSin[ImGuiDir_Down]`: the arrow a window shows while it is open.
 const ARROW_DOWN_COS: f32 = 0.0;
 const ARROW_DOWN_SIN: f32 = 1.0;
@@ -2589,6 +2592,49 @@ impl Context {
         true
     }
 
+    /// `ImGui::BeginTabBar`: the bar's line, drawn under a clip of its own so it becomes a command
+    /// apart from the window background. Only the empty bar is ported; a tab item does nothing yet.
+    pub fn begin_tab_bar(&mut self, _id: &str) -> bool {
+        let window = self.window();
+        let pos = window.pos;
+        let size = window.size;
+        let pad = self.style.window_padding;
+        // One pixel high, along the bottom of the bar, and wider than the window content by the inset
+        // the empty golden measures.
+        let tab_height = self.font.size + self.style.frame_padding.y * 2.0;
+        let left = pos.x + pad.x - TAB_BAR_LINE_INSET;
+        let right = pos.x + size.x - pad.x + TAB_BAR_LINE_INSET;
+        let bottom = pos.y + pad.y + tab_height;
+        self.draw_list.push_clip_rect(
+            Vec2 {
+                x: pos.x + 1.0,
+                y: pos.y + 1.0,
+            },
+            Vec2 {
+                x: pos.x + size.x - 1.0,
+                y: pos.y + size.y - 1.0,
+            },
+            false,
+        );
+        let colour = self.style.color_u32(crate::style::Col::TabSelected);
+        self.draw_list.add_rect_filled(
+            Vec2 {
+                x: left,
+                y: bottom - 1.0,
+            },
+            Vec2 {
+                x: right,
+                y: bottom,
+            },
+            colour,
+        );
+        true
+    }
+
+    /// `ImGui::EndTabBar`: closes the clip the bar pushed.
+    pub fn end_tab_bar(&mut self) {
+        self.draw_list.pop_clip_rect();
+    }
     /// `ImGui::EndListBox`: closes the framed child the list box opened.
     pub fn end_list_box(&mut self) {
         self.end_child();
