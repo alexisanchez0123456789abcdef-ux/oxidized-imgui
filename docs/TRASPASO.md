@@ -7780,3 +7780,26 @@ con las formas planas, y exige el **mismo numero de vertices**.
 no quiere ser.
 
 **175 de 377 = 46.4 %**; faltan **202**. **226** tests, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 455): los **Input*N** y `ImageWithBg` — **48.3 %**
+
+Siete funciones mas, y la primera vez en la fase 2 que se anade **maquinaria** y no un alias:
+
+- `input_float2/3/4`, `input_int2/3/4` sobre dos ayudantes privados `input_float_n` / `input_int_n`;
+- `image_with_bg`.
+
+**Se porto `InputScalarN` al pie de la letra** (`imgui_widgets.cpp`): `BeginGroup`, `PushID(label)`, y por componente `PushID(i)`,
+`SameLine(0, ItemInnerSpacing.x)` salvo el primero, el campo con etiqueta vacia y `PopItemWidth`; al final la etiqueta con
+`SameLine` y `EndGroup`. El ancho de cada campo sale de `PushMultiItemsWidths`:
+`((item_width - spacing * (n - 1)) / n).floor()`.
+
+**Verificacion**: el test de `input_float2` **compone a mano** exactamente lo que el reference hace y exige el **mismo numero de
+vertices** que la funcion. Es la unica forma honesta de verificarlo sin un golden nuevo, y si la composicion y la funcion divergen,
+el test lo dice.
+
+**Dos tropiezos utiles**, anotados: `compat.rs` es un modulo **hermano** de `context`, asi que no ve sus campos privados — hubo que
+usar las vias publicas (`get_style()`, `cursor_screen_pos()`, `is_window_collapsed()`, `draw_list_mut()`) y abrir
+`calc_item_width` a `pub(crate)`. Y un `-replace` de PowerShell con un bloque multilinea **fallo con una excepcion de cultura**;
+se rehizo localizando el bloque por lineas y verificando los indices antes de sustituir.
+
+**182 de 377 = 48.3 %**; faltan **195**. **228** tests, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

@@ -313,6 +313,116 @@ impl Context {
         self.io().mouse_down.iter().any(|down| *down)
     }
 
+    // ---- multi-component inputs --------------------------------------------------------------
+
+    /// `ImGui::InputScalarN` over floats: the components share the item width, are pushed one after
+    /// another on the same line with `ItemInnerSpacing.x` between them, and the label goes last.
+    fn input_float_n(&mut self, label: &str, values: &mut [f32]) -> bool {
+        let spacing = self.get_style().item_inner_spacing.x;
+        let count = values.len() as f32;
+        let width = self.calc_item_width();
+        // `PushMultiItemsWidths`: every field is the same width and the spacing between them comes
+        // out of the total, not out of the fields.
+        let each = ((width - spacing * (count - 1.0)) / count).floor();
+        let mut changed = false;
+        self.begin_group();
+        self.push_id(label);
+        for (i, value) in values.iter_mut().enumerate() {
+            if i > 0 {
+                self.same_line_with(0.0, spacing);
+            }
+            self.push_item_width(each);
+            self.push_id(&i.to_string());
+            changed |= self.input_float("", value);
+            self.pop_id();
+            self.pop_item_width();
+        }
+        self.pop_id();
+        self.same_line_with(0.0, spacing);
+        self.text(label);
+        self.end_group();
+        changed
+    }
+
+    /// `ImGui::InputScalarN` over integers.
+    fn input_int_n(&mut self, label: &str, values: &mut [i32]) -> bool {
+        let spacing = self.get_style().item_inner_spacing.x;
+        let count = values.len() as f32;
+        let width = self.calc_item_width();
+        let each = ((width - spacing * (count - 1.0)) / count).floor();
+        let mut changed = false;
+        self.begin_group();
+        self.push_id(label);
+        for (i, value) in values.iter_mut().enumerate() {
+            if i > 0 {
+                self.same_line_with(0.0, spacing);
+            }
+            self.push_item_width(each);
+            self.push_id(&i.to_string());
+            changed |= self.input_int("", value);
+            self.pop_id();
+            self.pop_item_width();
+        }
+        self.pop_id();
+        self.same_line_with(0.0, spacing);
+        self.text(label);
+        self.end_group();
+        changed
+    }
+
+    /// `ImGui::InputFloat2`.
+    pub fn input_float2(&mut self, label: &str, values: &mut [f32; 2]) -> bool {
+        self.input_float_n(label, values)
+    }
+
+    /// `ImGui::InputFloat3`.
+    pub fn input_float3(&mut self, label: &str, values: &mut [f32; 3]) -> bool {
+        self.input_float_n(label, values)
+    }
+
+    /// `ImGui::InputFloat4`.
+    pub fn input_float4(&mut self, label: &str, values: &mut [f32; 4]) -> bool {
+        self.input_float_n(label, values)
+    }
+
+    /// `ImGui::InputInt2`.
+    pub fn input_int2(&mut self, label: &str, values: &mut [i32; 2]) -> bool {
+        self.input_int_n(label, values)
+    }
+
+    /// `ImGui::InputInt3`.
+    pub fn input_int3(&mut self, label: &str, values: &mut [i32; 3]) -> bool {
+        self.input_int_n(label, values)
+    }
+
+    /// `ImGui::InputInt4`.
+    pub fn input_int4(&mut self, label: &str, values: &mut [i32; 4]) -> bool {
+        self.input_int_n(label, values)
+    }
+
+    // ---- images ------------------------------------------------------------------------------
+
+    /// `ImGui::ImageWithBg`: a filled rectangle under the image, in the same border padding.
+    pub fn image_with_bg(&mut self, size: Vec2, uv0: Vec2, uv1: Vec2, bg_colour: u32) {
+        if self.is_window_collapsed() {
+            return;
+        }
+        let padding = self.get_style().image_border_size;
+        let min = self.cursor_screen_pos();
+        self.draw_list_mut().add_rect_filled(
+            Vec2 {
+                x: min.x + padding,
+                y: min.y + padding,
+            },
+            Vec2 {
+                x: min.x + size.x + padding,
+                y: min.y + size.y + padding,
+            },
+            bg_colour,
+        );
+        self.image(size, uv0, uv1);
+    }
+
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -474,5 +584,66 @@ mod tests {
         assert!(ctx.is_mouse_double_clicked(0));
         assert_eq!(ctx.get_mouse_clicked_count(0), 2);
         ctx.end_frame();
+    }
+    /// `InputFloat2` is `InputScalarN` over two floats: two fields on one line, the label after
+    /// them. Composing that by hand must produce the same drawing.
+    #[test]
+    fn input_float2_matches_the_composition_it_stands_for() {
+        let drawn = |variant: bool| {
+            let mut ctx = Context::new();
+            ctx.new_frame();
+            ctx.begin("W");
+            let mut values = [1.5f32, 2.5];
+            if variant {
+                ctx.input_float2("L", &mut values);
+            } else {
+                let spacing = ctx.get_style().item_inner_spacing.x;
+                let width = ctx.calc_item_width();
+                let each = ((width - spacing) / 2.0).floor();
+                ctx.begin_group();
+                ctx.push_id("L");
+                ctx.push_item_width(each);
+                ctx.push_id("0");
+                ctx.input_float("", &mut values[0]);
+                ctx.pop_id();
+                ctx.pop_item_width();
+                ctx.same_line_with(0.0, spacing);
+                ctx.push_item_width(each);
+                ctx.push_id("1");
+                ctx.input_float("", &mut values[1]);
+                ctx.pop_id();
+                ctx.pop_item_width();
+                ctx.pop_id();
+                ctx.same_line_with(0.0, spacing);
+                ctx.text("L");
+                ctx.end_group();
+            }
+            ctx.end();
+            ctx.end_frame();
+            ctx.draw_list().vertices().len()
+        };
+        assert_eq!(drawn(true), drawn(false));
+    }
+
+    /// An image with a background draws one rectangle more than the bare image.
+    #[test]
+    fn image_with_bg_adds_the_background() {
+        let drawn = |variant: bool| {
+            let mut ctx = Context::new();
+            ctx.new_frame();
+            ctx.begin("W");
+            let size = Vec2 { x: 16.0, y: 16.0 };
+            let uv0 = Vec2 { x: 0.0, y: 0.0 };
+            let uv1 = Vec2 { x: 1.0, y: 1.0 };
+            if variant {
+                ctx.image_with_bg(size, uv0, uv1, 0xFF00FF00);
+            } else {
+                ctx.image(size, uv0, uv1);
+            }
+            ctx.end();
+            ctx.end_frame();
+            ctx.draw_list().vertices().len()
+        };
+        assert!(drawn(true) > drawn(false));
     }
 }
