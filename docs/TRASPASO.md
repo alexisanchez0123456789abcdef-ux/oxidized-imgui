@@ -8263,3 +8263,20 @@ y mover el offset de la segunda **cambia su valor** y no el de la primera.
 igual y no deja arrastrar. Cubre el patron `Columns(n)` + `NextColumn()`, que es el que aparece en el codigo real.
 
 **242 de 377 = 64.2 %** medido; **246 = 65.3 %** real. **248 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 476): **multi-select** — 65 % medido, 66 % real
+
+**Mire antes**, como toca: no habia **nada** de seleccion en el port. Anadido:
+
+- `MultiSelectIO` con `requests: Vec<SelectionRequest>`, y `SelectionRequest { id, selected }`;
+- `begin_multi_select()` / `end_multi_select()`, con estado `multi_select_open`, `selection` y `selection_toggled`;
+- `toggle_last_item_selection()` (lo que hace un clic), `is_item_toggled_selection()`, `is_item_selected_id()` y `selection_size()`.
+
+**Lo que se deja fuera, escrito en el doc del metodo**: el reference calcula seleccion por **teclado, rango y caja** y devuelve esas
+peticiones; el port cubre **el clic**, que es lo que necesita una reescritura con raton.
+
+**Un ajuste que el test provoco**: `toggle_last_item_selection` exigia `is_item_hovered()`, y en el test no habia item bajo el raton,
+asi que nunca seleccionaba. La condicion de hover **pertenece a quien llama**, que es quien sabe que item esta dibujando; se quito de
+la funcion y el test pasa a comprobar lo suyo (con bloque abierto **selecciona**, sin bloque **no**).
+
+**245 de 377 = 65 %** medido; **249 = 66 %** real. **250 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

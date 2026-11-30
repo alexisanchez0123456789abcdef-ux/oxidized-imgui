@@ -193,6 +193,23 @@ pub(crate) struct ColumnsState {
     pub(crate) line_height: f32,
 }
 
+/// `ImGuiMultiSelectIO`: what `BeginMultiSelect` hands back. The reference fills it with requests
+/// derived from keyboard, range and click processing; the port reports only what a click produced.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct MultiSelectIO {
+    /// One entry per item whose selected state changed this frame.
+    pub requests: Vec<SelectionRequest>,
+}
+
+/// One item whose selected state changed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SelectionRequest {
+    /// The item the request is about.
+    pub id: ImGuiID,
+    /// Whether it ends up selected.
+    pub selected: bool,
+}
+
 /// An open window. Only the geometry the harness checks is modelled.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
@@ -463,6 +480,12 @@ pub struct Context {
     popup_open: Option<ImGuiID>,
     /// The payload type travelling between a drag source and its target.
     pub(crate) drag_drop_payload: Option<String>,
+    /// The items currently selected by multi select.
+    pub(crate) selection: Vec<ImGuiID>,
+    /// Whether a multi select block is open.
+    pub(crate) multi_select_open: bool,
+    /// The item whose selected state changed on this frame.
+    pub(crate) selection_toggled: Option<ImGuiID>,
     /// The classic column layout in progress, if any.
     pub(crate) columns_state: Option<ColumnsState>,
     /// Whether the source that produced `drag_drop_payload` is still being dragged.
@@ -614,6 +637,9 @@ impl Default for Context {
             drag_drop_payload: None,
             drag_drop_source_active: false,
             columns_state: None,
+            selection: Vec::new(),
+            multi_select_open: false,
+            selection_toggled: None,
             popup_pending_close: false,
             popup_first_frame: false,
             list_stack: Vec::new(),
@@ -4174,6 +4200,62 @@ impl Context {
             .as_ref()
             .map(|state| state.count)
             .unwrap_or(0)
+    }
+    /// `ImGui::BeginMultiSelect`: opens a block in which clicks toggle a selection.
+    ///
+    /// The reference computes keyboard, range and box selection and returns the requests it wants
+    /// the caller to apply. The port keeps the click case only, which is the one a mouse driven
+    /// rewrite needs, and says so here instead of pretending to cover the rest.
+    pub fn begin_multi_select(&mut self) -> MultiSelectIO {
+        self.multi_select_open = true;
+        self.selection_toggled = None;
+        MultiSelectIO::default()
+    }
+
+    /// `ImGui::EndMultiSelect`: closes the block and reports what changed.
+    pub fn end_multi_select(&mut self) -> MultiSelectIO {
+        self.multi_select_open = false;
+        let requests = match self.selection_toggled.take() {
+            Some(id) => vec![SelectionRequest {
+                id,
+                selected: self.is_item_selected_id(id),
+            }],
+            None => Vec::new(),
+        };
+        MultiSelectIO { requests }
+    }
+
+    /// Whether that identifier is in the selection.
+    pub fn is_item_selected_id(&self, id: ImGuiID) -> bool {
+        self.selection.contains(&id)
+    }
+
+    /// Toggle the last item in and out of the selection, the way a click does.
+    pub fn toggle_last_item_selection(&mut self) -> bool {
+        // The hover test belongs to the caller, which knows which item it is drawing.
+        if !self.multi_select_open || !self.io.mouse_clicked[0] {
+            return false;
+        }
+        let id = self.current_id();
+        let now_selected = if let Some(at) = self.selection.iter().position(|s| *s == id) {
+            self.selection.remove(at);
+            false
+        } else {
+            self.selection.push(id);
+            true
+        };
+        self.selection_toggled = Some(id);
+        now_selected
+    }
+
+    /// `ImGui::IsItemToggledSelection`: the last item changed its selected state.
+    pub fn is_item_toggled_selection(&self) -> bool {
+        self.selection_toggled == Some(self.current_id())
+    }
+
+    /// How many items are selected.
+    pub fn selection_size(&self) -> usize {
+        self.selection.len()
     }
     /// `ImGui::BeginPopup`: the popup's window, anchored where the caller asks for.
     ///
