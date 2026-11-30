@@ -1326,4 +1326,23 @@ mod tests {
         ctx.end();
         ctx.end_frame();
     }
+    #[test]
+    fn every_colour_widget_draws_and_keeps_its_channels() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        let mut rgb = [0.25f32, 0.5, 0.75];
+        let mut rgba = [0.25f32, 0.5, 0.75, 0.5];
+        assert!(!ctx.color_edit3("E3", &mut rgb));
+        assert_eq!(rgb, [0.25, 0.5, 0.75]);
+        assert!(!ctx.color_edit4("E4", &mut rgba));
+        assert_eq!(rgba, [0.25, 0.5, 0.75, 0.5]);
+        assert!(!ctx.color_picker3("P3", &mut rgb));
+        assert_eq!(rgb, [0.25, 0.5, 0.75]);
+        assert!(!ctx.color_picker4("P4", &mut rgba));
+        assert_eq!(rgba, [0.25, 0.5, 0.75, 0.5]);
+        ctx.end();
+        ctx.end_frame();
+        assert!(!ctx.draw_list().vertices().is_empty());
+    }
 }

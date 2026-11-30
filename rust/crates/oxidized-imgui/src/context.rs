@@ -7556,6 +7556,77 @@ impl Context {
         changed
     }
 
+    /// `ImGui::ColorEdit3`: the swatch followed by one drag per channel.
+    ///
+    /// The reference also draws a label, a drag-and-drop source and, with the `NoInputs` flag, no
+    /// fields at all. The port draws the swatch and the channels, which is what a rewrite of a
+    /// closed source app can rely on.
+    pub fn color_edit3(&mut self, label: &str, colour: &mut [f32; 3]) -> bool {
+        let mut rgba = [colour[0], colour[1], colour[2], 1.0];
+        let changed = self.draw_color_row(label, &mut rgba, 3);
+        colour.copy_from_slice(&rgba[0..3]);
+        changed
+    }
+
+    /// `ImGui::ColorEdit4`: the same row with the alpha channel.
+    pub fn color_edit4(&mut self, label: &str, colour: &mut [f32; 4]) -> bool {
+        self.draw_color_row(label, colour, 4)
+    }
+
+    /// `ImGui::ColorPicker3`: no wheel, three sliders over the current colour.
+    pub fn color_picker3(&mut self, label: &str, colour: &mut [f32; 3]) -> bool {
+        let mut rgba = [colour[0], colour[1], colour[2], 1.0];
+        let changed = self.draw_color_picker(label, &mut rgba, 3);
+        colour.copy_from_slice(&rgba[0..3]);
+        changed
+    }
+
+    /// `ImGui::ColorPicker4`: the same without the wheel and without the alpha bar drawing.
+    pub fn color_picker4(&mut self, label: &str, colour: &mut [f32; 4]) -> bool {
+        self.draw_color_picker(label, colour, 4)
+    }
+
+    /// The swatch plus one channel per component, which both `ColorEdit3` and `ColorEdit4` draw.
+    fn draw_color_row(&mut self, label: &str, colour: &mut [f32; 4], channels: usize) -> bool {
+        let id = self.get_id(label);
+        self.push_id(&format!("{id:08x}"));
+        self.color_button("##swatch", *colour, None);
+        let mut changed = false;
+        for (channel, slot) in colour.iter_mut().enumerate().take(channels) {
+            self.same_line();
+            self.push_item_width(64.0);
+            self.push_id(&channel.to_string());
+            let mut value = *slot;
+            if self.drag_float("", &mut value, 0.01, 0.0, 1.0) {
+                *slot = value;
+                changed = true;
+            }
+            self.pop_id();
+            self.pop_item_width();
+        }
+        self.pop_id();
+        changed
+    }
+
+    /// The swatch and the channels as sliders, which is what a picker does without its wheel.
+    fn draw_color_picker(&mut self, label: &str, colour: &mut [f32; 4], channels: usize) -> bool {
+        let id = self.get_id(label);
+        self.push_id(&format!("{id:08x}"));
+        self.color_button("##swatch", *colour, None);
+        let mut changed = false;
+        for (channel, slot) in colour.iter_mut().enumerate().take(channels) {
+            self.push_id(&channel.to_string());
+            let mut value = *slot;
+            if self.slider_float("", &mut value, 0.0, 1.0, 160.0) {
+                *slot = value;
+                changed = true;
+            }
+            self.pop_id();
+        }
+        self.pop_id();
+        // Fold the 3 component case back into the caller buffer through the same path.
+        changed
+    }
     /// `ImGui::CollapsingHeader`: a framed, full-width header with a collapsing arrow. Returns true
     /// while it is open, and the caller decides what to draw under it.
     ///
