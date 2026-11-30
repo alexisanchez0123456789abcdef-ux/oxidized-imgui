@@ -8018,3 +8018,27 @@ hizo fallar un test anterior que crei bloqueado por el sandbox. No era el sandbo
 `conformance-dump.exe` cambia. El binario se recompila.
 
 **Revertido**: codigo, escenario, golden y fixture. Cobertura en **182 de 377 (48.3 %)**.
+
+### LAS DOS CAUSAS REALES (ronda 463): el glifo `3` y el color del marco — a **una linea** de DIFF 0
+
+Septima ronda sobre `drag_float`, y por fin con las dos causas reales, despues de seis rondas equivocadas:
+
+**1. Faltaba el glifo `3` en el fixture.** El `bake_order` era `{ 'D', '0', '.' }` y el valor del volcado es `30.000`. Comparando
+posiciones vertice a vertice, el port empezaba el texto **7 px** a la derecha (145 contra 152): se estaba **comiendo el `3`**.
+Con los digitos `0 1 2 3` anadidos, **44 vertices en los dos**.
+
+**2. El color del marco en la trama del soltar.** El reference pinta `ff785436` (**active**) y el port `ff4f4030` (**hovered**):
+`frame_col` se lee de `ActiveId` **antes** de que el release lo limpie. El port limpiaba primero. Corregido capturando `held` antes
+del release: el color coincide.
+
+**Lo que queda: UNA linea.** `cmd_count 3` contra `2`. El reference deja un **comando vacio** al final
+(`cmd 2 clip … elems 0`) y el port lo **poda** en `render_lists` (`pop_unused_draw_cmd`, `context.rs:808`). Todo lo demas —44
+vertices, posiciones, uv, colores, los dos primeros comandos— **coincide**.
+
+**Por que no se toco**: quitar la poda afecta a **todos** los escenarios y no quedaba presupuesto en la ronda para hacerlo,
+verificar los 191 y revertir si rompia. La proxima ronda empieza por ahi, con el escenario ya medido.
+
+**La leccion de las seis rondas**: el fixture es la primera sospecha, **antes** que el codigo. Dos escenarios (`input_text_clipboard`
+y este) fallaban por glifos que faltaban en el `bake_order`, y en los dos el sintoma parecia del motor.
+
+**Revertido**: codigo, escenario, golden y fixture. Cobertura en **182 de 377 (48.3 %)**.
