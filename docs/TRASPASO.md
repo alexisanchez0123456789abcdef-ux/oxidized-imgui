@@ -8744,3 +8744,23 @@ culpar al port, y si es de viewport o demo, **reescribir esa parte** en vez de e
 **Aviso explicito**: `Shortcut` e `IsKeyChordPressed` **si** funcionan (leen el input); la navegacion **no**.
 
 **161 lineas** en `USO.md`. `report.ps1 -Check` limpio.
+
+### CERRADA (ronda 496): **el backend de ventana**, con `winit` de verdad — fase 4 completa
+
+Crate nuevo **`oxidized-imgui-winit`** con **`winit` 0.30.13** y **`softbuffer` 0.4** descargados y compilados aqui. **No es un esbozo:
+compila y pasa `clippy -D`.**
+
+- `run(titulo, ancho, alto, closure)`: abre la ventana, bombea eventos y llama a la closure **dentro de una trama**.
+- Raton (posicion, botones con clic y soltar calculados del estado anterior), **rueda** y **redimensionado** (que rehace el
+  rasterizador al tamano nuevo).
+- **La conversion de color esta escrita en el codigo** porque es donde se pierde un color: `softbuffer` quiere `0x00RRGGBB` y el crate
+  empaqueta `0xAABBGGRR`.
+- **`Escape`** y la X cierran.
+
+**Lo que no hace, y esta en el doc del crate**: una sola ventana, sin viewports, sin HiDPI mas alla de `winit`, sin portapapeles, sin
+IME y sin limitador de tramas.
+
+**El camino completo de la fase 4 queda cerrado**: `Context` -> widgets -> `render()` -> `get_draw_data()` -> `Rasterizer` ->
+`softbuffer` -> **ventana en pantalla**.
+
+**269 tests** (uno mas, el doc-test del crate nuevo), `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

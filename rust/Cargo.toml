@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/oxidized-imgui", "crates/oxidized-imgui-conformance", "crates/oxidized-imgui-soft"]
+members = ["crates/oxidized-imgui", "crates/oxidized-imgui-conformance", "crates/oxidized-imgui-soft", "crates/oxidized-imgui-winit"]
 
 [workspace.package]
 version = "0.0.0"
