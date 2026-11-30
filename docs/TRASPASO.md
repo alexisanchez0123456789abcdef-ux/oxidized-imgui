@@ -6729,3 +6729,25 @@ el propio ejemplo.
 **35 goldens** detras— sin depender del arnes de conformance. Es la prueba de que el port **dibuja**, no solo de que coincide.
 
 `fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 416): `examples/gallery.rs`, todas las familias en una ventana
+
+Tercer ejemplo, y el que **resume el port**: una sola ventana con **ocho familias** de widgets verificados.
+
+**Lo que se ve** en `target/gallery.png` (356 triangulos):
+
+- **checkboxes** `Off` y `On` (con su marca azul);
+- **radios** `One` y `Two` (con su punto);
+- **`slider_float`** mostrando `0.500` con su agarre;
+- **`slider_int`** mostrando `42`;
+- **`progress_bar`** al 68 %;
+- **`plot_lines`**, la polilinea AA;
+- **`plot_histogram`**, las barras;
+- **`color_button`**, el cuadro verde;
+- **selectable** y **`begin_list_box`** con dos filas.
+
+**Verificado mirandolo**, con la fuente real y el atlas construido en el ejemplo.
+
+**Lo que aporta**: es el artefacto que un lector del repo puede ejecutar **en un segundo** para ver que el port dibuja — y esa es la unica prueba que no depende de comparar volcados. Los tres ejemplos juntos (`hello` basico, `table` centrado en la tabla, `gallery` con todo) cubren desde "funciona" hasta "esto es lo que hay".
+
+`fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.
