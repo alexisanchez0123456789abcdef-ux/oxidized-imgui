@@ -2661,8 +2661,14 @@ impl Context {
             x: min.x + size.x,
             y: min.y + size.y,
         };
-        // `TabItemBackground`: one pixel off the top and off the bottom, in the selected tab colour.
-        let colour = self.style.color_u32(if first {
+        // `TabItemBackground`: one pixel off the top and off the bottom. The reference picks the
+        // colour from the state before the size, which is what the hover golden measures.
+        let id = self.get_id(label);
+        let (hovered, _active, _pressed) = self.behaviour_at(id, min, max, false);
+        self.last_item_hovered = hovered;
+        let colour = self.style.color_u32(if hovered {
+            crate::style::Col::TabHovered
+        } else if first {
             crate::style::Col::TabSelected
         } else {
             crate::style::Col::TabUnselected
