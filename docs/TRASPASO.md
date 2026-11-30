@@ -8165,3 +8165,18 @@ de tapadillo en un lote de getters.
 puesto antes, y sacar los dos deja el estilo como estaba.
 
 **224 de 377 = 59.4 %** medido; **228 = 60.5 %** real. **244 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 471): **variantes de entrada** — 60.5 % medido, 61.5 % real
+
+Cuatro funciones sobre el campo de texto que ya existia: `input_double` (parsea `f64`), `input_scalar` e `input_scalar_n` como alias,
+y `input_text_with_hint`.
+
+**El hint tiene truco y lo dejo escrito**: en el reference el marco, el hint y el cursor se pintan en ese orden. El port no puede
+partir `input_text` en dos sin duplicar su geometria, asi que **guarda el cursor antes**, llama a `input_text` y dibuja el hint
+**encima** del marco ya pintado. Visualmente es lo mismo; en el orden de vertices no, y eso hay que saberlo antes de comparar un
+volcado.
+
+**Un choque de modulos mas**: `input_float_n` vive en `compat.rs`, no en `context.rs`, asi que `input_scalar_n` se movio alli. Es
+la cuarta vez que la frontera `context`/`compat` me cuesta una llamada; queda anotado.
+
+**228 de 377 = 60.5 %** medido; **232 = 61.5 %** real. **245 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

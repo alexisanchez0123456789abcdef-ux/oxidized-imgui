@@ -317,6 +317,11 @@ impl Context {
 
     /// `ImGui::InputScalarN` over floats: the components share the item width, are pushed one after
     /// another on the same line with `ItemInnerSpacing.x` between them, and the label goes last.
+    /// `ImGui::InputScalarN` over floats.
+    pub fn input_scalar_n(&mut self, label: &str, values: &mut [f32]) -> bool {
+        self.input_float_n(label, values)
+    }
+
     fn input_float_n(&mut self, label: &str, values: &mut [f32]) -> bool {
         let spacing = self.get_style().item_inner_spacing.x;
         let count = values.len() as f32;
@@ -1122,5 +1127,25 @@ mod tests {
         ));
         assert!(!Context::debug_check_version_and_data_layout("0.0.0"));
         Context::destroy_context(ctx);
+    }
+    #[test]
+    fn the_input_variants_all_draw_and_keep_their_value() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        let mut d = 2.5f64;
+        let mut f = 1.5f32;
+        assert!(!ctx.input_double("D", &mut d));
+        assert_eq!(d, 2.5);
+        assert!(!ctx.input_scalar("S", &mut f));
+        assert_eq!(f, 1.5);
+        assert!(!ctx.input_scalar_n("SN", &mut [1.0f32, 2.0]));
+        let mut empty = String::new();
+        assert!(!ctx.input_text_with_hint("H", "type here", &mut empty));
+        // A hint draws nothing into the buffer.
+        assert!(empty.is_empty());
+        ctx.end();
+        ctx.end_frame();
+        assert!(!ctx.draw_list().vertices().is_empty());
     }
 }
