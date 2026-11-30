@@ -305,6 +305,7 @@ pub struct Context {
     last_frame_draw_calls: usize,
     style: Style,
     font: Font,
+    font_stack: Vec<Font>,
     /// `ImDrawListSharedData::TexUvLines`, shared with the frame's draw list.
     line_uv_lines: Vec<[f32; 4]>,
     io: Io,
@@ -527,6 +528,7 @@ impl Default for Context {
             last_frame_draw_calls: 0,
             style: Style::default(),
             font: Font::reference_default(),
+            font_stack: Vec::new(),
             line_uv_lines: Vec::new(),
             io: Io::default(),
             time: 0.0,
@@ -1010,6 +1012,30 @@ impl Context {
         self.font = font;
     }
 
+    /// `ImGui::PushFont`: the previous font comes back with `PopFont`.
+    pub fn push_font(&mut self, font: crate::font::Font) {
+        self.font_stack
+            .push(core::mem::replace(&mut self.font, font));
+    }
+
+    /// `ImGui::PopFont`.
+    pub fn pop_font(&mut self) {
+        if let Some(previous) = self.font_stack.pop() {
+            self.font = previous;
+        }
+    }
+
+    /// `ImGui::GetFont`: the font text is being drawn with.
+    pub fn get_font(&self) -> &crate::font::Font {
+        &self.font
+    }
+
+    /// `ImGui::IsRectVisible`: the rectangle overlaps the window's clip rectangle.
+    pub fn is_rect_visible(&self, min: Vec2, max: Vec2) -> bool {
+        let window = self.window();
+        let clip = window.inner_rect;
+        min.x < clip.1.x && max.x > clip.0.x && min.y < clip.1.y && max.y > clip.0.y
+    }
     /// The draw list of the open window, for adding geometry by hand.
     pub fn draw_list_mut(&mut self) -> &mut crate::draw_list::DrawList {
         &mut self.draw_list

@@ -632,6 +632,10 @@ impl Context {
     pub fn get_tree_node_to_label_spacing(&mut self) -> f32 {
         self.get_font_size() + self.get_style().frame_padding.y
     }
+    /// `ImGui::GetFontTexUvWhitePixel`: the uv of the single white texel the port fills with.
+    pub fn get_font_tex_uv_white_pixel(&self) -> Vec2 {
+        self.draw_list().white_uv
+    }
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -1056,5 +1060,40 @@ mod tests {
         spacing.new_frame();
         assert!(spacing.get_tree_node_to_label_spacing() > 0.0);
         spacing.end_frame();
+    }
+    #[test]
+    fn the_font_stack_gives_the_previous_font_back() {
+        let mut ctx = Context::new();
+        let original = ctx.get_font().size;
+        let bigger =
+            crate::font::Font::from_pinned("font size 41a00000 ascent 41200000 descent c0800000\n")
+                .expect("font");
+        ctx.push_font(bigger);
+        assert_eq!(ctx.get_font().size, 20.0);
+        ctx.pop_font();
+        assert_eq!(ctx.get_font().size, original);
+        // Popping an empty stack is a no-op, not a panic.
+        ctx.pop_font();
+        assert_eq!(ctx.get_font().size, original);
+    }
+
+    #[test]
+    fn a_rectangle_is_visible_when_it_overlaps_the_window() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin_ex(
+            "W",
+            Some(Vec2 { x: 10.0, y: 10.0 }),
+            Some(Vec2 { x: 100.0, y: 100.0 }),
+            true,
+        );
+        assert!(ctx.is_rect_visible(Vec2 { x: 20.0, y: 20.0 }, Vec2 { x: 30.0, y: 30.0 }));
+        assert!(!ctx.is_rect_visible(Vec2 { x: -50.0, y: -50.0 }, Vec2 { x: -10.0, y: -10.0 }));
+        assert_eq!(
+            ctx.get_font_tex_uv_white_pixel(),
+            crate::draw_list::DEFAULT_WHITE_UV
+        );
+        ctx.end();
+        ctx.end_frame();
     }
 }
