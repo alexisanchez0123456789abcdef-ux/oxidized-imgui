@@ -6438,3 +6438,29 @@ del conteo de vertices.
 **Lo que **no** hay que volver a probar**: cambiar el relleno. Tres variantes, mismo volcado.
 
 **Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
+
+### CERRADA (ronda 405): `plot_histogram`, y el `-1` que solo existe para las lineas (180 goldens)
+
+Cuarto intento, y el que acierta. La medicion decisiva no fue ningun vertice: fue leer el **prologo de `PlotEx`**, que nunca se
+habia mirado.
+
+```c
+const int values_count_min = (plot_type == ImGuiPlotType_Lines) ? 2 : 1;
+int res_w = ImMin((int)frame_size.x, values_count) + ((plot_type == ImGuiPlotType_Lines) ? -1 : 0);
+int item_count = values_count + ((plot_type == ImGuiPlotType_Lines) ? -1 : 0);
+```
+
+**El `-1` del ancho y del numero de items es solo para `Lines`.** El port lo aplicaba **tambien al histograma**, y de ahi salia
+la barra de menos: `res_w` 4 en vez de 5 e `item_count` 4 en vez de 5.
+
+**Corregido**: `res_w = min(ancho, count)` e `item_count = count`, sin restar. **252 lineas identicas, 56 vertices, diff cero**.
+
+**Lo que esto dice de los tres intentos anteriores**: las hipotesis —columnas degeneradas, desfase de una columna, relleno AA—
+estaban todas en el **interior del bucle**. La diferencia estaba en **cuantas veces se entra**, y eso se lee en **cinco lineas
+del prologo** que no se habian leido. La leccion, que ya van varias: **antes de medir el resultado, leer los parametros con los
+que se entra**.
+
+**180 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Y la familia `plot` queda cerrada**: `plot_lines` (linea AA + segmentos limitados al ancho) e `plot_histogram` (barras, linea
+cero, recorte de un pixel), los dos byte a byte.
