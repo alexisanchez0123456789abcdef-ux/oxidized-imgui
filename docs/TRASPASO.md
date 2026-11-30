@@ -6860,3 +6860,25 @@ sobre el pasado.
 comando que lo comprueba**, y eso es lo que ahora tiene el README.
 
 **184 goldens = 184 escenarios**; **209 tests**; `report.ps1 -Check` en verde.
+
+### CERRADA (ronda 423): `hello` y `table` caminan tambien **todas las listas**
+
+La galeria ya recorria `render_lists()`; los otros dos ejemplos seguian con `draw_list()`, la lista del host. Se igualan los
+tres.
+
+**Medido antes y despues**, y el resultado es lo importante:
+
+| ejemplo | antes | despues |
+| --- | --- | --- |
+| `hello` | 300 triangulos | **300** |
+| `table` | 68 triangulos | **68** |
+
+**Identicos**: ninguno de los dos ocultaba una lista hija. La `table` no crea hijos (su rejilla va en el host) y `hello`
+tampoco.
+
+**Entonces, ¿por que el cambio?** Porque **la trampa estaba latente**: en cuanto cualquiera de los dos ejemplos use un hijo
+—una caja de lista, un multilinea, una tabla con scroll propio— su contenido **desapareceria de la imagen sin avisar**, y
+el sintoma ya se vio en la galeria durante dos rondas. Ahora los tres ejemplos usan el **mismo camino**, que es el que usa un
+backend real, y una lista nueva se dibuja **por construccion**.
+
+`fmt`, `clippy -D`, 209 tests y `report.ps1 -Check` limpios.
