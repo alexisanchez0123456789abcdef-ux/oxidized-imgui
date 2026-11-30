@@ -437,6 +437,11 @@ pub struct Context {
     item_states: Vec<(ImGuiID, bool)>,
     /// The host each closed list belongs to, so a child's list follows its host's.
     list_parents: Vec<Option<String>>,
+    /// Where the cursor was when the open tab bar started, so the tabs can move sideways and the
+    /// bar still sizes itself from its own origin.
+    tab_bar_cursor: Option<Vec2>,
+    /// How many tab items this bar has drawn, which decides which one is the selected colour.
+    tab_item_index: usize,
     /// `g.OpenPopupStack`: the popup that is open, if any.
     popup_open: Option<ImGuiID>,
     /// Set when a click landed outside the popup; the popup closes on the next frame.
@@ -579,6 +584,8 @@ impl Default for Context {
             active_click_offset: Vec2::default(),
             item_states: Vec::new(),
             list_parents: Vec::new(),
+            tab_bar_cursor: None,
+            tab_item_index: 0,
             popup_open: None,
             popup_pending_close: false,
             popup_first_frame: false,
@@ -2595,6 +2602,8 @@ impl Context {
     /// `ImGui::BeginTabBar`: the bar's line, drawn under a clip of its own so it becomes a command
     /// apart from the window background. Only the empty bar is ported; a tab item does nothing yet.
     pub fn begin_tab_bar(&mut self, _id: &str) -> bool {
+        self.tab_bar_cursor = Some(self.window().cursor);
+        self.tab_item_index = 0;
         let window = self.window();
         let pos = window.pos;
         let size = window.size;
@@ -2636,6 +2645,8 @@ impl Context {
     /// rounded top the reference draws when `TabRounding` is not zero is **not** ported; the scenario
     /// sets it to zero, so this is the straight-cornered case.
     pub fn begin_tab_item(&mut self, label: &str) -> bool {
+        let first = self.tab_item_index == 0;
+        self.tab_item_index += 1;
         let shown = rendered_text(label);
         let label_size = self.calc_text_size(shown);
         let pad = self.style.frame_padding;
@@ -2651,7 +2662,11 @@ impl Context {
             y: min.y + size.y,
         };
         // `TabItemBackground`: one pixel off the top and off the bottom, in the selected tab colour.
-        let colour = self.style.color_u32(crate::style::Col::TabSelected);
+        let colour = self.style.color_u32(if first {
+            crate::style::Col::TabSelected
+        } else {
+            crate::style::Col::TabUnselected
+        });
         self.draw_list.add_rect_filled(
             Vec2 {
                 x: min.x,
@@ -2673,6 +2688,8 @@ impl Context {
             self.style.color_u32(crate::style::Col::Text),
             shown,
         );
+        // `ItemSize` of the tab: the next one starts past it plus the inner spacing.
+        self.window_mut().cursor.x = max.x + self.style.item_inner_spacing.x;
         true
     }
 
@@ -2682,6 +2699,10 @@ impl Context {
     /// next item lands where the reference puts it.
     pub fn end_tab_bar(&mut self) {
         self.draw_list.pop_clip_rect();
+        // The tabs moved the cursor sideways; the reference restores it before sizing the bar.
+        if let Some(cursor) = self.tab_bar_cursor.take() {
+            self.window_mut().cursor = cursor;
+        }
         let tab_height = self.font.size + self.style.frame_padding.y * 2.0;
         self.dummy(Vec2 {
             x: 0.0,

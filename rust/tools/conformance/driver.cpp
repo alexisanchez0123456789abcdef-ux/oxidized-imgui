@@ -1293,7 +1293,7 @@ static void DumpTablesAutoWidth()
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
         ImGuiWindowFlags_NoBackground;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -1327,7 +1327,7 @@ static void DumpTablesAutoWidth()
 
         ImGui::EndTable();
         const ImVec2 end_cursor = PSub(ImGui::GetCursorScreenPos(), window_pos);
-        if (frame == 2)
+        if (frame == 6)
         {
             printf("after cursor %08x %08x\n", Bits(end_cursor.x), Bits(end_cursor.y));
             DumpDrawListBody(*dl);
@@ -2517,7 +2517,7 @@ static void DumpTablesFreeze()
 
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         io.DeltaTime = 0.1f;
         io.MousePos = ImVec2(100.0f, 200.0f);
@@ -2644,7 +2644,7 @@ static void DumpTablesHeaderHover()
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
         ImGuiWindowFlags_NoBackground;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         io.MousePos = ImVec2(100.0f, 75.0f);
         ImGui::NewFrame();
@@ -2657,7 +2657,7 @@ static void DumpTablesHeaderHover()
         ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
         ImGui::TableHeadersRow();
         ImGui::EndTable();
-        if (frame == 2)
+        if (frame == 6)
         {
             printf("table begin %d\n", (int)began);
             DumpDrawListBody(*dl);
@@ -2783,7 +2783,7 @@ static void DumpTablesStretchProp()
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
         ImGuiWindowFlags_NoBackground;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -2810,7 +2810,7 @@ static void DumpTablesStretchProp()
             ImGui::Text("%s", labels[col]);
         }
         ImGui::EndTable();
-        if (frame == 2)
+        if (frame == 6)
         {
             const ImVec2 end_cursor = PSub(ImGui::GetCursorScreenPos(), window_pos);
             printf("after cursor %08x %08x\n", Bits(end_cursor.x), Bits(end_cursor.y));
@@ -2945,7 +2945,7 @@ static void DumpTablesColumnHoveredFlag()
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
         ImGuiWindowFlags_NoBackground;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         io.MousePos = ImVec2(150.0f, 95.0f);
         ImGui::NewFrame();
@@ -2971,7 +2971,7 @@ static void DumpTablesColumnHoveredFlag()
         printf("frame %d flags %08x %08x\n", frame, (unsigned)ImGui::TableGetColumnFlags(0),
             (unsigned)ImGui::TableGetColumnFlags(1));
         ImGui::EndTable();
-        if (frame == 2)
+        if (frame == 6)
             DumpDrawListBody(*dl);
         ImGui::End();
         ImGui::EndFrame();
@@ -3073,7 +3073,7 @@ static void DumpTablesScrollBar()
     io.MouseDown[0] = false;
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -3350,7 +3350,7 @@ static void DumpTablesColumnEnabled()
         ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
         ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 80.0f);
         ImGui::TableSetupColumn("C", ImGuiTableColumnFlags_WidthFixed, 100.0f);
-        if (frame == 2)
+        if (frame == 6)
             ImGui::TableSetColumnEnabled(1, false);
         if (frame == 4)
             ImGui::TableSetColumnEnabled(1, true);
@@ -3484,7 +3484,7 @@ static void DumpMenuItemCheck()
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
         ImGuiWindowFlags_NoBackground;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         io.MousePos = ImVec2(100.0f, 100.0f);
         ImGui::NewFrame();
@@ -3918,7 +3918,7 @@ static void DumpTableIniSave()
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
         ImGuiWindowFlags_NoBackground;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -4054,7 +4054,7 @@ static void DumpImeInputQueue()
     {
         io.MousePos = ImVec2(xs[frame], ys[frame]);
         io.MouseDown[0] = left[frame];
-        if (frame == 2)
+        if (frame == 6)
             io.AddInputCharactersUTF8("\xC3\xA1\xC3\xB1");
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -4142,7 +4142,7 @@ static void DumpWindowSizeConstraints()
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse |
         ImGuiWindowFlags_NoBackground;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -4213,7 +4213,7 @@ static void DumpWindowPosCond()
             ImGui::SetNextWindowPos(ImVec2(100.0f, 100.0f), ImGuiCond_FirstUseEver);
         else if (frame == 1)
             ImGui::SetNextWindowPos(ImVec2(200.0f, 200.0f), ImGuiCond_FirstUseEver);
-        else if (frame == 2)
+        else if (frame == 6)
             ImGui::SetNextWindowPos(ImVec2(200.0f, 200.0f), ImGuiCond_Always);
         else
             ImGui::SetNextWindowPos(ImVec2(30.0f, 40.0f), ImGuiCond_FirstUseEver);
@@ -7834,7 +7834,7 @@ static void DumpSetNextItemOpen()
     io.MouseDown[0] = false;
     const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
-    for (int frame = 0; frame < 3; frame++)
+    for (int frame = 0; frame < 7; frame++)
     {
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -7848,7 +7848,7 @@ static void DumpSetNextItemOpen()
             ImGui::Text("A");
         printf("frame %d open %d\n", frame, open ? 1 : 0);
         ImGui::End();
-        if (frame == 2)
+        if (frame == 6)
             DumpDrawListBody(*dl);
         ImGui::EndFrame();
     }
@@ -7892,7 +7892,7 @@ static void DumpCloseCurrentPopup()
         {
             open = 1;
             ImGui::Text("A");
-            if (frame == 2)
+            if (frame == 6)
                 ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
@@ -10036,6 +10036,47 @@ static void DumpTabItem()
     }
 }
 
+// Two tabs, no rounding: where the second one starts is the advance between them.
+static void DumpTabItemTwo()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tab_item_two\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    baked->FindGlyph((ImWchar)'A');
+    const char bake_order[1] = { 'A' };
+    WriteGlyphFixture(font, bake_order, 1);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    ImGui::GetStyle().TabRounding = 0.0f;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 7; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        if (ImGui::BeginTabBar("##tb"))
+        {
+            if (ImGui::BeginTabItem("A")) { ImGui::EndTabItem(); }
+            if (ImGui::BeginTabItem("AA")) { ImGui::EndTabItem(); }
+            ImGui::EndTabBar();
+        }
+        if (frame == 6)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
+}
+
 int main(int argc, char** argv)
 {
     if (argc > 2)
@@ -11159,6 +11200,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "tab_item") == 0)
     {
         DumpTabItem();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "tab_item_two") == 0)
+    {
+        DumpTabItemTwo();
         ImGui::DestroyContext();
         return 0;
     }
