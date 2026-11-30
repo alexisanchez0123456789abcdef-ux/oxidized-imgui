@@ -7892,7 +7892,7 @@ static void DumpCloseCurrentPopup()
         {
             open = 1;
             ImGui::Text("A");
-            if (frame == 6)
+            if (frame == 2)
                 ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }

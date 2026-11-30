@@ -7476,3 +7476,23 @@ La regeneracion contra el arbol nuevo lo dejo a la vista. `set_next_item_open` a
 **169 de 191** identicos; quedan **22**. **Un cambio de causa comun arreglo dos escenarios de golpe**, y eso es la senal de que merece la pena agrupar por causa antes de ir uno a uno.
 
 **Rama `ref/docking`**, sin fusionar; master sigue verde con el arbol viejo.
+
+### CERRADA (ronda 443): `close_current_popup` — **un bug del driver**, no del port
+
+El escenario decia probar que `CloseCurrentPopup` cierra el popup, y no lo probaba: el driver tiene
+
+```cpp
+for (int frame = 0; frame < 4; frame++) { ... if (frame == 6) ImGui::CloseCurrentPopup(); ... }
+```
+
+**`frame == 6` dentro de un bucle de 4**: la condicion **nunca se cumplia**, asi que el popup no se cerraba nunca y el golden
+reflejaba un escenario que no hacia lo que su propio comentario dice.
+
+**Arreglado en el driver** (`frame == 2`), regenerado su golden, y el port da **DIFF 0 sin tocarlo** — el cierre en la trama que
+lo pide y el popup dibujandose esa misma trama ya estaba bien.
+
+**170 de 191**; quedan **21**. `clippy -D` y `fmt` limpios.
+
+**Lo que esta tanda ensena**: de cuatro escenarios arreglados, **solo uno era del port** (el `outer_extend`); los otros tres
+eran del **arnes** — dos bucles de trama cortos y un golden obsoleto. Adoptar el arbol nuevo no solo anadio docking: **destapo
+que el arnes tenia escenarios que no probaban lo que decian**.
