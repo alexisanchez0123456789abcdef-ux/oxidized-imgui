@@ -7027,6 +7027,247 @@ impl Context {
         changed
     }
 
+    /// `ImGui::DragInt`: the float drag over an integer, rounded to whole units.
+    pub fn drag_int(
+        &mut self,
+        label: &str,
+        value: &mut i32,
+        speed: f32,
+        min_value: i32,
+        max_value: i32,
+    ) -> bool {
+        let id = self.get_id(label);
+        let frame_height = self.frame_height();
+        let shown = rendered_text(label);
+        let text = self.font.calc_text_size(shown, self.font.size);
+        let width = self.calc_item_width();
+        let item_size = Vec2 {
+            x: width + self.style.item_inner_spacing.x + text.x,
+            y: frame_height,
+        };
+        let (min_pos, window_pos, window_size) = {
+            let window = self.window();
+            (window.cursor, window.pos, window.size)
+        };
+        let frame_max = Vec2 {
+            x: min_pos.x + width,
+            y: min_pos.y + frame_height,
+        };
+        let over_window = self
+            .io
+            .mouse_pos
+            .map(|m| {
+                m.x >= window_pos.x
+                    && m.x < window_pos.x + window_size.x
+                    && m.y >= window_pos.y
+                    && m.y < window_pos.y + window_size.y
+            })
+            .unwrap_or(false);
+        let hovered = over_window
+            && self
+                .io
+                .mouse_pos
+                .map(|m| {
+                    m.x >= min_pos.x && m.x < frame_max.x && m.y >= min_pos.y && m.y < frame_max.y
+                })
+                .unwrap_or(false);
+        if hovered {
+            self.hovered_id = Some(id);
+        }
+        if hovered && self.io.mouse_clicked[0] {
+            self.active_id = Some(id);
+        }
+        let held = self.active_id == Some(id);
+        if self.io.mouse_released[0] && held {
+            self.active_id = None;
+        }
+        let was_active = self.active_id == Some(id);
+        let mut changed = false;
+        if was_active {
+            let passed =
+                self.io.mouse_drag_max_distance_sqr[0].sqrt() > self.io.mouse_drag_threshold;
+            if passed {
+                let adjust = (self.io.mouse_delta.x * speed).round() as i32;
+                if adjust != 0 {
+                    let next = (*value + adjust).clamp(min_value, max_value);
+                    if next != *value {
+                        *value = next;
+                        changed = true;
+                    }
+                }
+            }
+        }
+        let active = self.active_id == Some(id);
+        let frame_col = if held {
+            crate::style::Col::FrameBgActive
+        } else if hovered {
+            crate::style::Col::FrameBgHovered
+        } else {
+            crate::style::Col::FrameBg
+        };
+        self.draw_list
+            .add_rect_filled(min_pos, frame_max, self.style.color_u32(frame_col));
+        let value_text = format!("{value}");
+        let value_size = self.font.calc_text_size(&value_text, self.font.size);
+        let text_pos = Vec2 {
+            x: min_pos.x + (width - value_size.x) * 0.5,
+            y: min_pos.y + (frame_height - value_size.y) * 0.5,
+        };
+        let text_col = self.style.color_u32(crate::style::Col::Text);
+        self.draw_list
+            .add_text(&self.font, self.font.size, text_pos, text_col, &value_text);
+        let label_pos = Vec2 {
+            x: frame_max.x + self.style.item_inner_spacing.x,
+            y: min_pos.y + self.style.frame_padding.y,
+        };
+        self.draw_list
+            .add_text(&self.font, self.font.size, label_pos, text_col, shown);
+        self.dummy(item_size);
+        self.last_item_hovered = hovered;
+        self.last_item_active = active;
+        changed
+    }
+
+    /// `ImGui::DragScalar` over floats: the same machinery under its upstream name.
+    pub fn drag_scalar(
+        &mut self,
+        label: &str,
+        value: &mut f32,
+        speed: f32,
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        self.drag_float(label, value, speed, min_value, max_value)
+    }
+
+    /// `ImGui::DragScalarN` over floats: components sharing the line, like the inputs.
+    pub fn drag_scalar_n(&mut self, label: &str, values: &mut [f32], speed: f32) -> bool {
+        self.drag_float_n(label, values, speed, f32::MIN, f32::MAX)
+    }
+
+    /// `ImGui::DragFloat2/3/4` and `DragScalarN`: every component takes the same width, the fields
+    /// sit on one line with `ItemInnerSpacing.x` between them, and the label goes last.
+    pub fn drag_float_n(
+        &mut self,
+        label: &str,
+        values: &mut [f32],
+        speed: f32,
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        let spacing = self.style.item_inner_spacing.x;
+        let count = values.len() as f32;
+        let width = self.calc_item_width();
+        let each = ((width - spacing * (count - 1.0)) / count).floor();
+        let mut changed = false;
+        self.begin_group();
+        self.push_id(label);
+        for (i, value) in values.iter_mut().enumerate() {
+            if i > 0 {
+                self.same_line_with(0.0, spacing);
+            }
+            self.push_item_width(each);
+            self.push_id(&i.to_string());
+            changed |= self.drag_float("", value, speed, min_value, max_value);
+            self.pop_id();
+            self.pop_item_width();
+        }
+        self.pop_id();
+        self.same_line_with(0.0, spacing);
+        self.text(label);
+        self.end_group();
+        changed
+    }
+
+    /// `ImGui::DragInt2/3/4`.
+    pub fn drag_int_n(
+        &mut self,
+        label: &str,
+        values: &mut [i32],
+        speed: f32,
+        min_value: i32,
+        max_value: i32,
+    ) -> bool {
+        let spacing = self.style.item_inner_spacing.x;
+        let count = values.len() as f32;
+        let width = self.calc_item_width();
+        let each = ((width - spacing * (count - 1.0)) / count).floor();
+        let mut changed = false;
+        self.begin_group();
+        self.push_id(label);
+        for (i, value) in values.iter_mut().enumerate() {
+            if i > 0 {
+                self.same_line_with(0.0, spacing);
+            }
+            self.push_item_width(each);
+            self.push_id(&i.to_string());
+            changed |= self.drag_int("", value, speed, min_value, max_value);
+            self.pop_id();
+            self.pop_item_width();
+        }
+        self.pop_id();
+        self.same_line_with(0.0, spacing);
+        self.text(label);
+        self.end_group();
+        changed
+    }
+
+    /// The `Drag*N` entry points the reference declares as separate functions.
+    pub fn drag_float2(&mut self, label: &str, v: &mut [f32; 2], speed: f32) -> bool {
+        self.drag_float_n(label, v, speed, f32::MIN, f32::MAX)
+    }
+    pub fn drag_float3(&mut self, label: &str, v: &mut [f32; 3], speed: f32) -> bool {
+        self.drag_float_n(label, v, speed, f32::MIN, f32::MAX)
+    }
+    pub fn drag_float4(&mut self, label: &str, v: &mut [f32; 4], speed: f32) -> bool {
+        self.drag_float_n(label, v, speed, f32::MIN, f32::MAX)
+    }
+    pub fn drag_int2(&mut self, label: &str, v: &mut [i32; 2], speed: f32) -> bool {
+        self.drag_int_n(label, v, speed, i32::MIN, i32::MAX)
+    }
+    pub fn drag_int3(&mut self, label: &str, v: &mut [i32; 3], speed: f32) -> bool {
+        self.drag_int_n(label, v, speed, i32::MIN, i32::MAX)
+    }
+    pub fn drag_int4(&mut self, label: &str, v: &mut [i32; 4], speed: f32) -> bool {
+        self.drag_int_n(label, v, speed, i32::MIN, i32::MAX)
+    }
+
+    /// `ImGui::DragFloatRange2`: the current minimum and maximum side by side.
+    pub fn drag_float_range2(
+        &mut self,
+        label: &str,
+        current_min: &mut f32,
+        current_max: &mut f32,
+        speed: f32,
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        let mut changed = self.drag_float("##min", current_min, speed, min_value, *current_max);
+        self.same_line();
+        changed |= self.drag_float("##max", current_max, speed, *current_min, max_value);
+        self.same_line();
+        self.text(label);
+        changed
+    }
+
+    /// `ImGui::DragIntRange2`.
+    pub fn drag_int_range2(
+        &mut self,
+        label: &str,
+        current_min: &mut i32,
+        current_max: &mut i32,
+        speed: f32,
+        min_value: i32,
+        max_value: i32,
+    ) -> bool {
+        let mut changed = self.drag_int("##min", current_min, speed, min_value, *current_max);
+        self.same_line();
+        changed |= self.drag_int("##max", current_max, speed, *current_min, max_value);
+        self.same_line();
+        self.text(label);
+        changed
+    }
+
     /// `ImGui::CollapsingHeader`: a framed, full-width header with a collapsing arrow. Returns true
     /// while it is open, and the caller decides what to draw under it.
     ///

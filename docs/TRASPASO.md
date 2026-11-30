@@ -8063,3 +8063,21 @@ Con el volcado **despues** de cerrar la ventana: **DIFF 0**.
 maquinaria: `DragFloat2/3/4`, `DragInt`, `DragInt2/3/4`, `DragScalar`, `DragScalarN`, `DragFloatRange2`, `DragIntRange2`.
 
 **228 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 465): los **once drag widgets** de una pieza — **51.5 %** de API
+
+Con `drag_float` verificado, el resto sale de la misma maquinaria. **12 funciones** anadidas:
+
+- `drag_int` (el drag sobre enteros, redondeando el desplazamiento);
+- `drag_scalar` y `drag_scalar_n`, la misma maquinaria bajo el nombre del reference;
+- `drag_float_n` / `drag_int_n` privadas, y encima `drag_float2/3/4`, `drag_int2/3/4`;
+- `drag_float_range2` y `drag_int_range2` (los dos campos de minimo y maximo, con `same_line`).
+
+**Verificacion**: `drag_float2` se comprueba contra la **composicion manual** que hace el reference (grupo, dos campos con el
+mismo ancho, `same_line` entre ellos, la etiqueta al final) exigiendo el **mismo numero de vertices**; y un segundo test ejerce los
+diez restantes para que ninguno se quede sin ejecutar.
+
+**El bug que encontre en mi propio test**: escribi `&mut d as *mut i32 as _` para pasar un entero donde iba un float. El compilador
+lo rechazo, y esta bien que lo hiciera: si hubiera pasado, el test habria estado midiendo otra cosa.
+
+**194 de 377 = 51.5 %**; faltan **183**. **230 tests**, 191+1 goldens, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

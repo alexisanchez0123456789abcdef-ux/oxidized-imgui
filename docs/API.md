@@ -14,9 +14,9 @@ Measured against `imgui.h` at the pinned reference, which is now the upstream `d
 | | |
 | --- | --- |
 | public functions declared in `namespace ImGui` | **377** |
-| present in the crate as `pub fn <snake_case>` | **182** |
-| **coverage** | **48.3 %** |
-| missing | 195 |
+| present in the crate as `pub fn <snake_case>` | **194** |
+| **coverage** | **51.5 %** |
+| missing | 183 |
 
 Note that this counts **names**, not quality: the 129 that are present are the ones with goldens and
 tests behind them, and they are verified byte for byte. A name being absent is the honest state — an

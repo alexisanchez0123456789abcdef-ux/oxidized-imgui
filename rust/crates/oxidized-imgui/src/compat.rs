@@ -646,4 +646,68 @@ mod tests {
         };
         assert!(drawn(true) > drawn(false));
     }
+    /// `DragFloat2` is the same composition the reference uses: two drags on one line, the label
+    /// after them, all inside a group.
+    #[test]
+    fn drag_float2_matches_the_composition_it_stands_for() {
+        let drawn = |variant: bool| {
+            let mut ctx = Context::new();
+            ctx.new_frame();
+            ctx.begin("W");
+            let mut values = [1.0f32, 2.0];
+            if variant {
+                ctx.drag_float2("L", &mut values, 1.0);
+            } else {
+                let spacing = ctx.get_style().item_inner_spacing.x;
+                let width = ctx.calc_item_width();
+                let each = ((width - spacing) / 2.0).floor();
+                ctx.begin_group();
+                ctx.push_id("L");
+                ctx.push_item_width(each);
+                ctx.push_id("0");
+                ctx.drag_float("", &mut values[0], 1.0, f32::MIN, f32::MAX);
+                ctx.pop_id();
+                ctx.pop_item_width();
+                ctx.same_line_with(0.0, spacing);
+                ctx.push_item_width(each);
+                ctx.push_id("1");
+                ctx.drag_float("", &mut values[1], 1.0, f32::MIN, f32::MAX);
+                ctx.pop_id();
+                ctx.pop_item_width();
+                ctx.pop_id();
+                ctx.same_line_with(0.0, spacing);
+                ctx.text("L");
+                ctx.end_group();
+            }
+            ctx.end();
+            ctx.end_frame();
+            ctx.draw_list().vertices().len()
+        };
+        assert_eq!(drawn(true), drawn(false));
+    }
+
+    /// The four component variants are the same shape and all of them draw.
+    #[test]
+    fn every_drag_variant_draws() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        let (mut a, mut b) = (1.0f32, 2.0f32);
+        let mut c = 1i32;
+        assert!(!ctx.drag_float3("F3", &mut [1.0f32, 2.0, 3.0], 1.0));
+        assert!(!ctx.drag_float4("F4", &mut [1.0f32, 2.0, 3.0, 4.0], 1.0));
+        assert!(!ctx.drag_int("I", &mut c, 1.0, 0, 10));
+        assert!(!ctx.drag_int2("I2", &mut [1i32, 2], 1.0));
+        assert!(!ctx.drag_int3("I3", &mut [1i32, 2, 3], 1.0));
+        assert!(!ctx.drag_int4("I4", &mut [1i32, 2, 3, 4], 1.0));
+        assert!(!ctx.drag_scalar("S", &mut a, 1.0, 0.0, 10.0));
+        assert!(!ctx.drag_scalar_n("SN", &mut [1.0f32, 2.0], 1.0));
+        let mut max_f = 5.0f32;
+        let mut max_i = 5i32;
+        assert!(!ctx.drag_float_range2("R", &mut b, &mut max_f, 1.0, 0.0, 10.0));
+        assert!(!ctx.drag_int_range2("IR", &mut c, &mut max_i, 1.0, 0, 10));
+        ctx.end();
+        ctx.end_frame();
+        assert!(!ctx.draw_list().vertices().is_empty());
+    }
 }
