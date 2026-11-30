@@ -7054,3 +7054,26 @@ es un rectangulo y un clip** — o sea que la primera rebanada de `tab_bar` cues
 (el layout de las pestanas) viene despues.
 
 **Revertido**: `context.rs`, `style.rs` y `driver.cpp`. Nada llego a master.
+
+### CERRADA (ronda 430): **`tab_bar`, primera rebanada verificada** — la barra vacia, byte a byte
+
+La medida de la ronda anterior, convertida en codigo **con golden detras**. Es el primer avance real en el ultimo aparcado.
+
+**Implementado**, corto y exacto:
+
+- `begin_tab_bar` / `end_tab_bar`: empuja un clip (el interior de la ventana), dibuja un rect de **1 px** en el fondo de la
+  barra, y lo cierra;
+- la constante `TAB_BAR_LINE_INSET = 4.0` con su comentario: la barra llega **4 px mas alla del contenido por cada lado**;
+- `Col::TabSelected` con `0xFFAD6933`, **medido**, no supuesto (`COUNT` de 35 a **36**).
+
+**El golden**: `tab_bar_empty` con **62 lineas**, **16 vertices en 2 comandos**, capturado con `driver.exe` y el fixture
+`tab_bar_empty.glyphs.txt`.
+
+**Resultado a la primera**: `Compare-Object` entre el volcado del port y el golden da **DIFF 0 — identico**. Los 16 vertices
+del reference —fondo, borde y barra— salen exactamente.
+
+**185 goldens** (eran 184); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios. El README gana su fila, con una
+frase que no se puede malinterpretar: *«Tabs themselves are **not** ported yet»*.
+
+**Lo que queda de `tab_bar`**: las pestanas. El layout de `TabBarLayout` sigue siendo las 686 lineas medidas en la ronda 414,
+pero ahora **la barra existe y esta probada**, que es la base sobre la que ese layout se apoya.
