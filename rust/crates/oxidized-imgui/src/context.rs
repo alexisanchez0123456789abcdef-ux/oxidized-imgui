@@ -177,6 +177,22 @@ struct WindowOptions<'a> {
     flags: WindowFlags,
 }
 
+/// `ImGuiOldColumns`: the classic column layout. The reference keeps one set per window, with
+/// resizable borders and per-column minimum sizes; the port keeps equal columns and no dragging.
+#[derive(Clone, Debug)]
+pub(crate) struct ColumnsState {
+    /// How many columns were asked for.
+    pub(crate) count: usize,
+    /// Which one is being filled.
+    pub(crate) current: usize,
+    /// The left edge of every column, relative to the work area.
+    pub(crate) offsets: Vec<f32>,
+    /// Where the current row started.
+    pub(crate) origin: Vec2,
+    /// The tallest cell of the current row.
+    pub(crate) line_height: f32,
+}
+
 /// An open window. Only the geometry the harness checks is modelled.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
@@ -447,6 +463,8 @@ pub struct Context {
     popup_open: Option<ImGuiID>,
     /// The payload type travelling between a drag source and its target.
     pub(crate) drag_drop_payload: Option<String>,
+    /// The classic column layout in progress, if any.
+    pub(crate) columns_state: Option<ColumnsState>,
     /// Whether the source that produced `drag_drop_payload` is still being dragged.
     pub(crate) drag_drop_source_active: bool,
     /// Set when a click landed outside the popup; the popup closes on the next frame.
@@ -595,6 +613,7 @@ impl Default for Context {
             popup_open: None,
             drag_drop_payload: None,
             drag_drop_source_active: false,
+            columns_state: None,
             popup_pending_close: false,
             popup_first_frame: false,
             list_stack: Vec::new(),
@@ -4056,6 +4075,106 @@ impl Context {
         self.popup_pending_close = true;
     }
 
+    /// `ImGui::Columns`: divides the work area into equal columns.
+    pub fn columns(&mut self, count: usize) {
+        let (origin, width) = {
+            let window = self.window();
+            let start = window.content_origin;
+            (start, window.size.x - self.style.window_padding.x * 2.0)
+        };
+        let each = if count > 0 {
+            width / count as f32
+        } else {
+            width
+        };
+        let offsets = (0..count).map(|i| each * i as f32).collect();
+        self.columns_state = Some(ColumnsState {
+            count,
+            current: 0,
+            offsets,
+            origin,
+            line_height: 0.0,
+        });
+        self.window_mut().cursor = origin;
+    }
+
+    /// `ImGui::NextColumn`: moves to the next column, wrapping to a new row.
+    pub fn next_column(&mut self) {
+        let Some(mut state) = self.columns_state.clone() else {
+            return;
+        };
+        if state.count == 0 {
+            return;
+        }
+        let (cursor, width) = {
+            let window = self.window();
+            (
+                window.cursor,
+                window.size.x - self.style.window_padding.x * 2.0,
+            )
+        };
+        state.line_height = state.line_height.max(cursor.y - state.origin.y);
+        state.current += 1;
+        if state.current >= state.count {
+            state.current = 0;
+            state.origin = Vec2 {
+                x: state.origin.x,
+                y: state.origin.y + state.line_height,
+            };
+            state.line_height = 0.0;
+        }
+        let each = width / state.count as f32;
+        let target = Vec2 {
+            x: state.origin.x + each * state.current as f32,
+            y: state.origin.y,
+        };
+        if let Some(slot) = state.offsets.get_mut(state.current) {
+            *slot = each * state.current as f32;
+        }
+        self.columns_state = Some(state);
+        self.window_mut().cursor = target;
+    }
+
+    /// `ImGui::GetColumnOffset`.
+    pub fn get_column_offset(&self, index: usize) -> f32 {
+        self.columns_state
+            .as_ref()
+            .and_then(|state| state.offsets.get(index).copied())
+            .unwrap_or(0.0)
+    }
+
+    /// `ImGui::SetColumnOffset`: one column moves, the others stay.
+    pub fn set_column_offset(&mut self, index: usize, offset: f32) {
+        if let Some(state) = self.columns_state.as_mut() {
+            if let Some(slot) = state.offsets.get_mut(index) {
+                *slot = offset;
+            }
+        }
+    }
+
+    /// `ImGui::GetColumnWidth`: the distance to the next column, or to the work edge.
+    pub fn get_column_width(&self, index: usize) -> f32 {
+        let Some(state) = self.columns_state.as_ref() else {
+            return 0.0;
+        };
+        let start = state.offsets.get(index).copied().unwrap_or(0.0);
+        let end = match state.offsets.get(index + 1) {
+            Some(next) => *next,
+            None => {
+                let window = self.window();
+                window.size.x - self.style.window_padding.x * 2.0
+            }
+        };
+        end - start
+    }
+
+    /// The classic column count, which `GetColumnsCount` reports.
+    pub(crate) fn classic_columns_count(&self) -> usize {
+        self.columns_state
+            .as_ref()
+            .map(|state| state.count)
+            .unwrap_or(0)
+    }
     /// `ImGui::BeginPopup`: the popup's window, anchored where the caller asks for.
     ///
     /// A popup owns a draw list of its own, which is why the window hosting it keeps its list aside

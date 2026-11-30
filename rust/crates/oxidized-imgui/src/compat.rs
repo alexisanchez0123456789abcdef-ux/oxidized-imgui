@@ -743,7 +743,13 @@ impl Context {
 
     /// `ImGui::TableGetColumnCount`.
     pub fn get_columns_count(&mut self) -> usize {
-        self.table_get_column_count()
+        // `GetColumnsCount` belongs to the classic columns; the table one has its own name.
+        let classic = self.classic_columns_count();
+        if classic > 0 {
+            classic
+        } else {
+            self.table_get_column_count()
+        }
     }
 }
 
@@ -1265,5 +1271,29 @@ mod tests {
         assert!(!ctx.accept_drag_drop_payload("kind"));
         ctx.end();
         ctx.end_frame();
+    }
+    #[test]
+    fn two_columns_split_the_work_area() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin_ex(
+            "W",
+            Some(Vec2 { x: 0.0, y: 0.0 }),
+            Some(Vec2 { x: 200.0, y: 100.0 }),
+            true,
+        );
+        ctx.columns(2);
+        assert_eq!(ctx.get_columns_count(), 2);
+        // Two equal columns over the work width.
+        assert_eq!(ctx.get_column_offset(0), 0.0);
+        assert_eq!(ctx.get_column_width(0), ctx.get_column_width(1));
+        assert!(ctx.get_column_width(0) > 0.0);
+        // The offsets are what the width is measured between.
+        let first = ctx.get_column_width(0);
+        ctx.set_column_offset(1, first / 2.0);
+        assert_eq!(ctx.get_column_offset(1), first / 2.0);
+        ctx.end();
+        ctx.end_frame();
+        assert_eq!(ctx.get_columns_count(), 2);
     }
 }
