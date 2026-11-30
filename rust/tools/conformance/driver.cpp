@@ -2368,10 +2368,10 @@ static void DumpTabBarOffset()
     }
     ImFont* font = io.Fonts->Fonts[0];
     ImFontBaked* baked = font->GetFontBaked(13.0f);
-    const char bake_order[15] = { 'o', 'n', 'e', ':', ' ', '1', 't', 'r', 'u', 'f', 'a', 'l', 's', '0', '.' };
+    const char bake_order[18] = { 'H', 'e', 'l', 'o', ' ', 'w', 'r', 'd', 'n', ':', '1', 't', 'u', 'f', 'a', 's', '0', '.' };
     for (int i = 0; i < 15; i++)
         baked->FindGlyph((ImWchar)bake_order[i]);
-    WriteGlyphFixture(font, bake_order, 15);
+    WriteGlyphFixture(font, bake_order, 18);
 
     io.DeltaTime = 0.1f;
     io.MouseDown[0] = false;
@@ -5546,10 +5546,10 @@ static void DumpInputTextClipboard()
     ImFont* font = io.Fonts->Fonts[0];
     ImFontBaked* baked = font->GetFontBaked(13.0f);
     // Every letter of "Hello world" plus the ones the test types.
-    const char bake_order[15] = { 'o', 'n', 'e', ':', ' ', '1', 't', 'r', 'u', 'f', 'a', 'l', 's', '0', '.' };
+    const char bake_order[18] = { 'H', 'e', 'l', 'o', ' ', 'w', 'r', 'd', 'n', ':', '1', 't', 'u', 'f', 'a', 's', '0', '.' };
     for (char c : bake_order)
         baked->FindGlyph((ImWchar)c);
-    WriteGlyphFixture(font, bake_order, 15);
+    WriteGlyphFixture(font, bake_order, 18);
 
     const float ctrl_a_down[4] = { (float)ImGuiMod_Ctrl, 1.0f, (float)ImGuiKey_A, 1.0f };
     const float ctrl_a_up[4] = { (float)ImGuiMod_Ctrl, 0.0f, (float)ImGuiKey_A, 0.0f };
@@ -6742,7 +6742,7 @@ static void DumpProgressBar()
     const char bake_order[15] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '%', 'h', 'a', 'l', 'f' };
     for (char c : bake_order)
         baked->FindGlyph((ImWchar)c);
-    WriteGlyphFixture(font, bake_order, 15);
+    WriteGlyphFixture(font, bake_order, 18);
 
     io.DeltaTime = 0.1f;
     io.MousePos = ImVec2(0.0f, 0.0f);

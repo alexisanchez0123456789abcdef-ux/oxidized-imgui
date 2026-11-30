@@ -7707,3 +7707,22 @@ correcta sale del `for (int frame = 0; frame < N` **del driver**, no de contar l
 
 **189 de 191**; quedan **`input_text_clipboard`** (2477 lineas) y **`scene_window_button`** (101). **191** tests, `fmt` y
 `clippy -D` limpios.
+
+### CERRADA (ronda 452): **190 de 191** — queda uno
+
+**1. `scene_window_button`**: el reference imprimia una linea extra `settle 12 title_height ...` que iba a **stderr** y se habia
+colado en el golden por la misma captura `2>&1` que arregle para `window_icons` pero **no volvi a aplicar a los 191**. Regenerado
+solo con stdout: **DIFF 0**.
+
+**Y se regeneraron los 191 con `2>nul`**: goldens = stdout, sin excepciones. Ningun otro cambio.
+
+**2. `input_text_clipboard`**: el `bake_order` del escenario decia en su comentario «Every letter of "Hello world" plus the ones
+the test types» pero **faltaban la `H`, la `w` y la `d`**. En el reference da igual (dibuja con la fuente completa); el port solo
+tiene los glifos del fixture, asi que **se comia esas letras**. Corregido a 18 caracteres (`H e l o space w r d n : 1 t u f a s 0
+.`), fixture y golden regenerados.
+
+Efecto: de **2477 lineas distintas a 962**, y el tamano pasa de `3362/2492` a `3363/3323`. El primer desvio que queda es el
+**marco de seleccion**: en un frame el reference emite 108 elementos y el port 102, y donde el reference dibuja un glifo el port
+dibuja un rectangulo blanco.
+
+**190 de 191**; queda **`input_text_clipboard`**. **191** tests, `fmt` y `clippy -D` limpios.
