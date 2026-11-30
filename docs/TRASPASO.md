@@ -8723,3 +8723,24 @@ para contentar al medidor: los nombres de las funciones son los correctos y el m
 apellido.
 
 **268 tests**, `fmt`, `clippy -D`, `report.ps1 -Check` y el nuevo `api-coverage.ps1` (que sale con 0) limpios.
+
+### CERRADA (ronda 495): la tabla de lo declarado, en `docs/USO.md`
+
+El 100 % de cobertura necesita una advertencia al lado, y ya esta: **`docs/USO.md`** tiene ahora la lista **por nombre** de las
+funciones que existen pero **no hacen nada**, agrupadas con su motivo:
+
+| grupo | cuantas | por que |
+| --- | --- | --- |
+| viewports y plataforma | 11 | no hay backend ni ventanas secundarias |
+| asignador | 2 | se asigna con Rust, no hay asignador intercambiable |
+| demo y debug | 9 | ~2500 lineas de C++ que no se portaron |
+| contexto global | 2 | no hay contexto implicito; se pasa por referencia |
+| teclado y navegacion | 13 | no hay navegacion por teclado |
+| tablas y debug | 4 | sin cabeceras inclinadas ni herramientas |
+
+Y una guia de **que hacer si tu programa usa alguna**, que es lo util de verdad: buscar primero si esta en la lista antes de
+culpar al port, y si es de viewport o demo, **reescribir esa parte** en vez de esperar que funcione.
+
+**Aviso explicito**: `Shortcut` e `IsKeyChordPressed` **si** funcionan (leen el input); la navegacion **no**.
+
+**161 lineas** en `USO.md`. `report.ps1 -Check` limpio.

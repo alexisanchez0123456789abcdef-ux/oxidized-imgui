@@ -100,3 +100,62 @@ Faltan **116 funciones** de las 377 declaradas. Los bloques grandes que quedan:
 
 Para reescribir codigo cerrado, la pregunta util no es "cuantas faltan" sino **"esta la que usa mi programa"**. Eso se responde
 buscando en `docs/API.md`, que lista las 377 una por una con su estado.
+
+## Las funciones que existen pero no hacen nada
+
+La cobertura es de **377 de 377**, y eso significa que **toda declaracion de `imgui.h` tiene contrapartida**. No significa que todas
+hagan lo que hace el reference. Estas son las que **existen para que el codigo portado compile** y no porque la funcionalidad este:
+devuelven `null`, `false` o nada, y cada una lo dice en su documentacion.
+
+### Viewports y plataforma (11)
+
+`GetMainViewport`, `GetWindowViewport`, `GetPlatformIO`, `FindViewportByID`, `FindViewportByPlatformHandle`,
+`SetNextWindowViewport`, `UpdatePlatformWindows`, `RenderPlatformWindowsDefault`, `DestroyPlatformWindows`,
+`GetAllocatorFunctions`, `SetAllocatorFunctions`.
+
+**Por que**: el crate no tiene backend de plataforma ni ventanas secundarias. Si tu programa usa viewports para dibujar fuera de la
+ventana principal, **eso no va a funcionar**.
+
+### Asignador (2)
+
+`MemAlloc` (devuelve `null`), `MemFree`.
+
+**Por que**: el crate asigna con Rust y no expone un asignador intercambiable.
+
+### Ventanas de demo y debug (9)
+
+`ShowDemoWindow`, `ShowMetricsWindow`, `ShowDebugLogWindow`, `ShowIDStackToolWindow`, `ShowAboutWindow`, `ShowStyleEditor`,
+`ShowStyleSelector`, `ShowFontSelector`, `ShowUserGuide`.
+
+**Por que**: son ~2500 lineas de C++ que no se portaron. **Si tu programa llama a `ShowDemoWindow`, no veras nada.**
+
+### Contexto global (2)
+
+`GetCurrentContext` (devuelve `null`), `SetCurrentContext`.
+
+**Por que**: el crate **no tiene contexto global implicito**; se crea uno y se pasa por referencia. Codigo que dependa de `GImGui`
+necesita reescribirse, no portarse.
+
+### Teclado y navegacion (13)
+
+`SetKeyboardFocusHere`, `SetNavCursorVisible`, `SetItemKeyOwner`, `SetItemDefaultFocus`, `SetNextItemShortcut`,
+`IsItemFocused`, `IsAnyItemFocused`, `IsItemDeactivated`, `IsItemDeactivatedAfterEdit`, `IsItemEdited`, `IsItemToggledOpen`,
+`IsMouseReleasedWithDelay`, `SetTabItemClosed`.
+
+**Por que**: no hay navegacion por teclado ni mapa de dueno de teclas. `Shortcut` e `IsKeyChordPressed` **si** funcionan: leen el
+estado de las teclas del input.
+
+### Tablas y debug (4)
+
+`SetColumnWidth` (el ancho se fija al montar la tabla), `TableAngledHeadersRow`, `DebugStartItemPicker`, `DebugFlashStyleColor`.
+
+**Por que**: no hay cabeceras inclinadas, ni herramientas de debug, ni temporizador para el parpadeo.
+
+### Que hacer si tu programa usa alguna
+
+1. **Busca la que te falta** en esta lista antes de asumir un fallo del port.
+2. Si es de **viewport o demo**, la funcionalidad **no existe** y hay que reescribir esa parte.
+3. Si es de **teclado**, el clic y el raton funcionan; la navegacion por teclado no.
+4. Si es de **contexto global**, el cambio es mecanico: un `Context` que se pasa, en vez de `GImGui`.
+
+Todo lo que **no** esta en esta lista esta portado y, en su mayoria, verificado vertice a vertice contra el original.
