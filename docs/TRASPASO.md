@@ -6464,3 +6464,30 @@ que se entra**.
 
 **Y la familia `plot` queda cerrada**: `plot_lines` (linea AA + segmentos limitados al ancho) e `plot_histogram` (barras, linea
 cero, recorte de un pixel), los dos byte a byte.
+
+### MEDIDO Y REVERTIDO (ronda 406): `Image`, y la causa es **estructura de comandos**, no geometria
+
+Reintento con la receta completa del reference (`ImageWithBg`: relleno de `ImageBorderSize`, quad con las uv, y `AddRect` con
+`ImGuiCol_Border`):
+
+- **el quad de la imagen coincide** —los cuatro vertices con uv `0..1` y blanco, en `(69,69)-(109,99)`—, igual que en la ronda
+  367;
+- **el conteo de comandos no**: el reference emite **3 comandos** y el port no;
+- y el volcado dice algo que la ronda anterior no habia visto: **el tercer comando del reference repite el quad de la imagen**
+  (los mismos cuatro vertices) **y ademas lleva el borde** con el rect AA (`uv` blanca, `col 80806e6e`):
+
+```
+cmd 1 ... elems 6  vtxoff 0  idxoff 30     <- el quad solo
+cmd 2 ... elems 24 vtxoff 0  idxoff 36     <- el quad OTRA VEZ + el borde
+```
+
+Eso es lo que hace `AddImage` en este arbol: **empuja la textura**, dibuja el quad y la **quita**, y el cambio de textura parte el
+comando; el borde cae en el comando siguiente, que arrastra los mismos vertices.
+
+**Conclusion**: `Image` no es un problema de geometria —el quad esta bien desde hace 39 rondas— sino de **cuando se parte el
+comando**. Para el port hace falta un `push_texture`/`pop_texture` que abra y cierre comando, y colocar el borde **despues** del
+cierre, cosa que el port no tiene.
+
+**Lo que se revierte**: `context.rs` (la funcion), `style.rs` (los dos campos nuevos), `lib.rs`, el driver, el golden y el
+fixture. Los campos `image_border_size` e `image_rounding` son correctos y haran falta, pero sin la estructura de comandos no
+sirven de nada.
