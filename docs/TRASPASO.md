@@ -6519,3 +6519,27 @@ pintaba un borde de 1 px que el reference **no dibuja**, y ese era todo el desaj
 **181 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
 
 **Y el inventario de aparcados queda en uno solo**: `tab_bar`, descartado por tamano con la cuenta escrita.
+
+### CERRADA (ronda 408): el README recoge las seis familias nuevas y las cuatro reglas aprendidas
+
+`rust/README.md` es la puerta de entrada para quien lee el port, y llevaba **seis familias** sin mencionar
+(`checkbox_flags`, `plot_histogram`, `Image`, `input_int`, `input_float`, `slider_angle`, `color_button`) y
+**cuatro reglas** que costaron rondas enteras.
+
+**Reglas nuevas en la lista** (cada una con su caso real):
+
+1. **mirar que le da el escenario al port antes de culpar al port** — tres rondas al teselado AA, que estaba bien:
+   `set_line_uv_lines` recibia una tabla de relleno y el port pedia uv `(0,0)` donde el reference leia un texel real;
+2. **leer los parametros con los que entra una funcion** — el histograma estuvo una barra de mas dos rondas por
+   hipotesis sobre el *cuerpo* del bucle; la respuesta estaba en el prologo (`res_w` e `item_count` llevan el `-1` solo
+   para `Lines`);
+3. **el valor por defecto del estilo no siempre es el que uno supone** — `Image` pinto un borde de 1 px durante rondas
+   porque el port usaba `ImageBorderSize = 1`, y el del reference **es 0**;
+4. **un widget puede ser un stub detras de un golden que solo mide interaccion** — `checkbox` no dibujaba nada y
+   `slider_float` volcaba hover/activo/valor sin un solo vertice; con la consulta de `vtx_count` se detecta en una linea.
+
+**Y una seccion nueva, «The widget families with a golden»**, que dice en un parrafo **que hay verificado** —sliders,
+inputs, botones, plots, tablas, ventanas, `progress_bar`, `combo`, `image`, `value_*`— y que **el unico aparcado que
+queda es `tab_bar`**, rechazado por tamano con la cuenta escrita.
+
+`report.ps1 -Check` en verde; 181 goldens; 199 tests.
