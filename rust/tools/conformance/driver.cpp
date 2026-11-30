@@ -2320,6 +2320,41 @@ static void DumpTabBarCursor()
         ImGui::End();
         ImGui::EndFrame();
     }
+}// A bar that does not start at the window's top: does its y follow the cursor or the window?
+static void DumpTabBarOffset()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tab_bar_offset\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    baked->FindGlyph((ImWchar)'A');
+    const char bake_order[1] = { 'A' };
+    WriteGlyphFixture(font, bake_order, 1);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImGui::Dummy(ImVec2(0.0f, 30.0f));
+        ImGui::BeginTabBar("##tb");
+        ImGui::EndTabBar();
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
 }static void DumpValueHelpers()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -11067,6 +11102,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "tab_bar_cursor") == 0)
     {
         DumpTabBarCursor();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "tab_bar_offset") == 0)
+    {
+        DumpTabBarOffset();
         ImGui::DestroyContext();
         return 0;
     }
