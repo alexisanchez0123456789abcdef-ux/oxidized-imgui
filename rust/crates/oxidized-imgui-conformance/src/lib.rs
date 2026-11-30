@@ -75,6 +75,7 @@ pub const SCENARIOS: &[&str] = &[
     "plot_histogram",
     "image",
     "image_button",
+    "list_box",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11141,6 +11142,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "plot_histogram" => Some(plot_histogram_dump()),
         "image" => Some(image_dump()),
         "image_button" => Some(image_button_dump()),
+        "list_box" => Some(list_box_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
         "io_events" => Some(io_events_dump()),
@@ -12063,6 +12065,67 @@ pub fn image_button_dump() -> String {
             out.push_str("frame 1 lists 1\n");
             out.push_str("list 0 W\n");
             let body = dump("image_button", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `list_box` scenario: a framed child holding two selectable rows, which is the first widget of
+/// the family that draws into its own scrolling box.
+pub fn list_box_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/list_box.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("list_box fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario list_box\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        if ctx.begin_list_box("##lb", Some(Vec2 { x: 120.0, y: 60.0 })) {
+            ctx.selectable("A", false);
+            ctx.selectable("B", false);
+            if frame == 1 {
+                out.push_str("list 1 Child\n");
+                let body = dump("list_box", ctx.draw_list());
+                for line in body.lines().skip(2) {
+                    out.push_str(line);
+                    out.push('\n');
+                }
+            }
+            ctx.end_list_box();
+        }
+        if frame == 1 {
+            out.push_str("frame 1 lists 2\n");
+            out.push_str("list 0 W\n");
+            let body = dump("list_box", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');

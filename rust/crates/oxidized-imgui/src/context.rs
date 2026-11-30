@@ -499,6 +499,7 @@ pub struct Context {
     draw_list: crate::draw_list::DrawList,
     slider_just_activated: bool,
     slider_grab_offset: f32,
+    child_frame_style: bool,
     last_item_hovered: bool,
     last_item_active: bool,
 }
@@ -607,6 +608,7 @@ impl Default for Context {
             draw_list: crate::draw_list::DrawList::new(),
             slider_just_activated: false,
             slider_grab_offset: 0.0,
+            child_frame_style: false,
             last_item_hovered: false,
             last_item_active: false,
         }
@@ -2116,7 +2118,12 @@ impl Context {
     /// Scrolling inside a child is not wired up yet: its content is clipped by culling against its
     /// own rectangle, but the wheel and the scrollbars are still the parent's.
     pub fn begin_child(&mut self, id: &str, size: Vec2, borders: bool) {
-        let pad = self.style.window_padding;
+        let framed = core::mem::take(&mut self.child_frame_style);
+        let pad = if framed {
+            self.style.frame_padding
+        } else {
+            self.style.window_padding
+        };
         let Some(parent) = self.windows.last() else {
             return;
         };
@@ -2228,7 +2235,14 @@ impl Context {
             }
         }
         self.pop_id();
-        if borders && self.style.child_border_size > 0.0 {
+        if framed {
+            self.draw_list.add_rect_filled(
+                child_rect.0,
+                child_rect.1,
+                self.style.color_u32(crate::style::Col::FrameBg),
+            );
+        }
+        if borders && !framed && self.style.child_border_size > 0.0 {
             // The border goes around the whole region, not around its interior.
             self.draw_list.add_aligned_rect_border(
                 child_rect.0,
@@ -2284,7 +2298,13 @@ impl Context {
         self.push_id(id);
         // `InnerClipRect`: the child's own list starts clipped to its rectangle, shrunk by half a
         // border and floored, which is what the reference's first command carries.
-        let border = self.style.child_border_size;
+        // With the frame style the border comes from `FrameBorderSize`, which is zero here, so the
+        // child is not inset and draws no border of its own.
+        let border = if framed {
+            0.0
+        } else {
+            self.style.child_border_size
+        };
         let clip = (
             Vec2 {
                 x: (0.5 + inner_rect.0.x + border * 0.5).floor(),
@@ -2528,6 +2548,52 @@ impl Context {
 
     /// `ImGui::EndChild`: close the region's list, hand the host's list back, and advance the host
     /// past the region as an item of its size.
+    /// `ImGui::BeginChild` with the frame style: the same child, padded with the frame padding and
+    /// filling its background with the frame colour, which is what a list box needs.
+    pub fn begin_child_framed(&mut self, id: &str, size: Vec2) {
+        self.child_frame_style = true;
+        self.begin_child(id, size, true);
+    }
+
+    /// `ImGui::BeginListBox`: a framed child holding selectable rows. The default height is the one the
+    /// reference picks, seven and a quarter text lines plus the frame padding, both truncated.
+    pub fn begin_list_box(&mut self, label: &str, size: Option<Vec2>) -> bool {
+        let shown = rendered_text(label);
+        let label_size = self.calc_text_size(shown);
+        let pad = self.style.frame_padding;
+        let default_width = self.calc_item_width();
+        let default_size = Vec2 {
+            x: default_width,
+            y: self.text_line_height_with_spacing() * 7.25 + pad.y * 2.0,
+        };
+        let wanted = size.unwrap_or(default_size);
+        let frame_size = Vec2 {
+            x: wanted.x.trunc(),
+            y: wanted.y.trunc().max(label_size.y),
+        };
+        let frame_min = self.window().cursor;
+        if label_size.x > 0.0 {
+            let colour = self.style.color_u32(crate::style::Col::Text);
+            self.draw_list.add_text(
+                &self.font,
+                self.font.size,
+                Vec2 {
+                    x: frame_min.x + frame_size.x + self.style.item_inner_spacing.x,
+                    y: frame_min.y + pad.y,
+                },
+                colour,
+                shown,
+            );
+        }
+        self.begin_child_framed(label, frame_size);
+        true
+    }
+
+    /// `ImGui::EndListBox`: closes the framed child the list box opened.
+    pub fn end_list_box(&mut self) {
+        self.end_child();
+    }
+
     pub fn end_child(&mut self) {
         let Some(child) = self.windows.pop() else {
             return;
