@@ -8150,3 +8150,18 @@ de tapadillo en un lote de getters.
 
 **219 de 377 = 58.1 %** medido; **223 = 59.2 %** real (los cuatro `ColorConvert` infracuentados). **242 tests**, `fmt`, `clippy -D` y
 `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 470): **ejes de estilo** y ayudas de contexto — 59.4 % (60.5 % real)
+
+`StyleVar` (los cuatro `Vec2`) **ya existia**; lo que faltaba era cambiar **un solo eje**. Anadido:
+
+- `push_style_var_x` y `push_style_var_y`, que leen el slot, guardan el valor entero en la pila y escriben solo `.x` o `.y`;
+- `pop_style_var_count(n)`, el `PopStyleVar(int count)`;
+- `create_context()` / `destroy_context()`, que en el port es **devolver un contexto y soltarlo**: el reference tiene un contexto
+  global implicito y el port no, y esa diferencia queda escrita en el doc del metodo;
+- `debug_check_version_and_data_layout(version)`, que compara con la version declarada.
+
+**El test del eje** comprueba lo unico que importa: al empujar `x` el `y` **no se mueve**, al empujar despues `y` se conserva el `x`
+puesto antes, y sacar los dos deja el estilo como estaba.
+
+**224 de 377 = 59.4 %** medido; **228 = 60.5 %** real. **244 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

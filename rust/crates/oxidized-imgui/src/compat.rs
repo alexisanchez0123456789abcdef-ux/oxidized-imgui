@@ -1096,4 +1096,31 @@ mod tests {
         ctx.end();
         ctx.end_frame();
     }
+    #[test]
+    fn pushing_one_axis_leaves_the_other_alone() {
+        let mut ctx = Context::new();
+        let before = ctx.get_style().item_spacing;
+        ctx.push_style_var_x(crate::context::StyleVar::ItemSpacing, 99.0);
+        let after = ctx.get_style().item_spacing;
+        assert_eq!(after.x, 99.0);
+        assert_eq!(after.y, before.y);
+        ctx.push_style_var_y(crate::context::StyleVar::ItemSpacing, 77.0);
+        let both = ctx.get_style().item_spacing;
+        assert_eq!(both.x, 99.0);
+        assert_eq!(both.y, 77.0);
+        ctx.pop_style_var_count(2);
+        assert_eq!(ctx.get_style().item_spacing.x, before.x);
+        assert_eq!(ctx.get_style().item_spacing.y, before.y);
+    }
+
+    #[test]
+    fn the_context_helpers_are_honest() {
+        let ctx = Context::create_context();
+        // The version check only accepts the version the crate declares.
+        assert!(Context::debug_check_version_and_data_layout(
+            crate::IMGUI_VERSION
+        ));
+        assert!(!Context::debug_check_version_and_data_layout("0.0.0"));
+        Context::destroy_context(ctx);
+    }
 }
