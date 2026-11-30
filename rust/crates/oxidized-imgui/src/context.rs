@@ -6849,6 +6849,19 @@ impl Context {
         self.selectable_box(label, selected, Vec2::default(), false, false, true)
     }
 
+    /// `ImGui::InputInt`: the reference formats the number, hands it to `InputText` and parses the
+    /// edited text back, so the port does the same instead of growing a second editing path.
+    pub fn input_int(&mut self, label: &str, value: &mut i32) -> bool {
+        let mut buffer = format!("{value}");
+        let changed = self.input_text(label, &mut buffer);
+        if changed {
+            if let Ok(parsed) = buffer.trim().parse::<i32>() {
+                *value = parsed;
+            }
+        }
+        changed
+    }
+
     /// `ImGui::Text` for an unformatted string: an item as wide as the text, no interaction.
     pub fn label(&mut self, text: &str) {
         let size = self.font.calc_text_size(text, self.font.size);
