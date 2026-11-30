@@ -6953,3 +6953,21 @@ alguien renombra un test o borra un golden, falla).
 **214 tests** (eran 212); el README actualizado a **214** y **veintiun binarios** en el mismo commit.
 
 `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 427): como se construye el driver **a mano**, escrito de una vez
+
+Cada ronda de este port ha repetido el mismo trabajo: poner el toolchain de MSVC en el entorno a mano y compilar `driver.exe`.
+Ese comando **no estaba escrito en ningun sitio** —se reconstruia de memoria cada vez— y ahora es una seccion del README,
+**«Building the driver by hand»** (25 lineas), con las tres variables (`PATH`, `INCLUDE`, `LIB`) y la linea de `cl` completa.
+
+**Y los dos avisos que cuestan una ronda cada uno**:
+
+1. **el segundo argumento es la ruta del fixture**. Si se omite, el driver **corre y vuelca igual** pero **no escribe fixture**,
+   y el port carga uno viejo o ninguno: la diferencia aparece como un fallo del widget que no lo es. `argv[1]` solo no basta.
+2. **`gen-golden.ps1` no se ejecuta entero nunca**. Reconstruye **todos** los goldens, asi que un escenario malo reescribe la
+   suite entera y esconde cual cambio rompio que. Se captura uno, se mira el diff, y el resto se deja quieto.
+
+**El README pasa de 351 a 376 lineas.** Lo que documenta no es una idea: es el procedimiento que ha producido **248 cambios
+verificados**.
+
+`report.ps1 -Check` en verde; 184 goldens; 214 tests.
