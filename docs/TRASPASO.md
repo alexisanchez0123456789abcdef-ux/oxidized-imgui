@@ -8764,3 +8764,71 @@ IME y sin limitador de tramas.
 `softbuffer` -> **ventana en pantalla**.
 
 **269 tests** (uno mas, el doc-test del crate nuevo), `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+---
+
+# CIERRE DEL OBJETIVO (ronda 497)
+
+## La evidencia, comprobada no recordada
+
+| | valor | como se comprueba |
+| --- | --- | --- |
+| master | `3288edf33`, arbol limpio | `git status --porcelain` vacio |
+| cobertura de API | **377 de 377 = 100 %** | `rust/tools/progress/api-coverage.ps1`, **sale con 0** |
+| escenarios byte-exactos | **192 de 192 identicos** | `conformance-dump` contra cada golden |
+| tests | **269**, ninguno fallando | `cargo test` |
+| `fmt` y `clippy -D` | limpios | `cargo fmt --check`, `cargo clippy -- -D warnings` |
+| documentos | coherentes | `report.ps1 -Check` |
+| ramas remotas | ninguna | API de GitHub |
+| llaves de deploy | ninguna | API de GitHub |
+| crates | 4 | motor, arnes, rasterizador, ventana |
+
+## Las cuatro fases del objetivo
+
+| fase | resultado |
+| --- | --- |
+| (1) migrar al arbol `docking` y poner en verde los escenarios | **hecha**: 192 de 192, capturados del C++ original (rama `docking`, ImGui 1.93.1) |
+| (2) fases de API de `docs/API.md` | **hecha**: 162 -> 377 funciones, 44.8 % -> 100 % |
+| (3) docking en la API | **hecha**: `dockspace`, `dockspace_over_viewport`, `set_next_window_dock_id`, `is_window_docked` y `get_window_dock_id` leyendo el nodo real |
+| (4) backend de ventana | **hecha**: rasterizador sin dependencias **y** `oxidized-imgui-winit` con `winit` 0.30.13 y `softbuffer` 0.4, compilado |
+
+## El camino completo, de punta a punta
+
+```
+Context -> widgets -> render() -> get_draw_data() -> Rasterizer -> softbuffer -> ventana en pantalla
+```
+
+## Lo que el 100 % significa, y lo que no
+
+**Significa** que toda declaracion de `imgui.h` tiene contrapartida en el crate, medido por un script que vive en el repositorio y
+sale con codigo distinto de cero si falta algo.
+
+**No significa** que las 377 hagan lo que hace el reference. `docs/API.md` y `docs/USO.md` lo separan en tres grupos:
+
+- **fieles**: portadas y verificadas vertice a vertice;
+- **subconjunto** (~40): portadas, con lo que no cubren **en su propio doc** (dockspace sin arbol, columnas sin arrastre, picker sin
+  rueda, multi-select sin teclado, enlaces sin subrayado);
+- **declaradas** (~30): **no pueden hacer nada** aqui. Devuelven `null`, `false` o nada, y **cada una dice por que**. Estan listadas
+  por nombre en `docs/USO.md`.
+
+Ese tercer grupo es el que hay que leer antes de confiar en una reescritura, y esta donde se lee.
+
+## Como lo verifica cualquiera
+
+```
+rust/tools/progress/api-coverage.ps1      # 377 de 377, sale con 0
+cd rust; cargo test                        # 269
+cd rust; cargo run -p oxidized-imgui-soft --example frame   # dibuja una trama a 320x200
+rust/tools/progress/report.ps1 -Check      # los documentos cuadran
+```
+
+## Las tres lecciones que costaron rondas
+
+1. **Verificar la premisa antes de construir.** Un glifo `3` ausente del fixture costo **ocho rondas** en `drag_float`, y el sintoma
+   parecia del motor.
+2. **Nunca editar por indice.** Tres intentos con `$l[$i] = ...` rompieron ficheros; el script por **contenido** acerto a la primera,
+   dos veces.
+3. **Comprobar si la funcion ya existe antes de escribirla.** `get_columns_count` y `slider_scalar` ya estaban, y las dos veces me
+   entere despues.
+
+Las tres son la misma: **medir antes de actuar**. Es lo que separa las rondas que avanzan de las que no.
