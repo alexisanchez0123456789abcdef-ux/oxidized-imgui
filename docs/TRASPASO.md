@@ -6563,3 +6563,30 @@ Portado igual en 40 lineas, reutilizando `interact` (que ya deja `last_item_hove
 **Lo que la ronda anterior dejo pagado**: `Image` costo cinco intentos; `image_button` —que comparte el quad, el marco y la
 interaccion— ha costado **uno**. La diferencia es que la ronda 229 dejo escritas las dos piezas que faltaban
 (`ImageBorderSize = 0` y el quad tal cual), y esta solo ha tenido que **componerlas con `interact`**.
+
+### MEDIDO Y REVERTIDO (ronda 410): `input_text_multiline`, y el dibujo no es "marco + texto"
+
+Primer intento, revertido con la medida. La implementacion era el camino corto —marco con el color de estado, el buffer
+entero dibujado con `add_text_clipped` contra el marco, y la etiqueta a la derecha— y **no converge**:
+
+| | reference | port |
+| --- | --- | --- |
+| vertices | **16** | **32** |
+| lineas del volcado | 62 | 102 |
+
+El reference dibuja **la mitad de vertices** con el mismo buffer de dos lineas, y el volcado lo confirma: sus glifos son
+**cuatro** (2 por linea), mientras el port dibuja ocho cuadruples.
+
+**Por que**: `InputTextMultiline` no es marco + texto. En este arbol pasa por **`InputTextEx`**, que para multilinea:
+
+- recorta el area de texto con **su propio rectangulo interior**, distinto del marco;
+- lleva **scroll propio** dentro de la caja;
+- reserva el hueco del **agarre de redimensionado** y, si hace falta, la barra.
+
+Es decir: es el mismo problema que `begin_list_box` — un **hijo con frame** — no el de un `Text` recortado.
+
+**Lo que queda escrito**: `input_text_multiline` **no** se implementa como marco + `add_text_clipped`. O se porta
+`InputTextEx` (grande), o se deja fuera con esta medida. Y la lista de lo que cuesta cada cosa queda mas clara: los widgets que
+**dibujan en una caja con scroll propio** —multilinea, list box, tab bar— son la misma familia de coste.
+
+**Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
