@@ -506,6 +506,118 @@ impl Context {
         0
     }
 
+    // ---- colour conversion -------------------------------------------------------------------
+
+    /// `ImGui::ColorConvertFloat4ToU32`: each channel saturated, scaled to a byte and rounded.
+    pub fn color_convert_float4_to_u32(colour: [f32; 4]) -> u32 {
+        let to_byte = |c: f32| -> u32 {
+            let clamped = c.clamp(0.0, 1.0);
+            (clamped * 255.0 + 0.5) as u32
+        };
+        to_byte(colour[0])
+            | (to_byte(colour[1]) << 8)
+            | (to_byte(colour[2]) << 16)
+            | (to_byte(colour[3]) << 24)
+    }
+
+    /// `ImGui::ColorConvertU32ToFloat4`.
+    pub fn color_convert_u32_to_float4(colour: u32) -> [f32; 4] {
+        let channel = |shift: u32| (colour >> shift & 0xFF) as f32 / 255.0;
+        [channel(0), channel(8), channel(16), channel(24)]
+    }
+    /// `ImGui::ColorConvertRGBtoHSV`, the reference formula: it reorders the channels with a
+    /// running constant instead of branching per channel, which keeps the arithmetic identical.
+    pub fn color_convert_rgb_to_hsv(r: f32, g: f32, b: f32) -> (f32, f32, f32) {
+        let mut r = r;
+        let mut g = g;
+        let mut b = b;
+        let mut k = 0.0f32;
+        if g < b {
+            core::mem::swap(&mut g, &mut b);
+            k = -1.0;
+        }
+        if r < g {
+            core::mem::swap(&mut r, &mut g);
+            k = -2.0 / 6.0 - k;
+        }
+        let chroma = r - if g < b { g } else { b };
+        let h = (k + (g - b) / (6.0 * chroma + 1e-20)).abs();
+        let s = chroma / (r + 1e-20);
+        (h, s, r)
+    }
+
+    /// `ImGui::ColorConvertHSVtoRGB`.
+    pub fn color_convert_hsv_to_rgb(h: f32, s: f32, v: f32) -> (f32, f32, f32) {
+        if s == 0.0 {
+            return (v, v, v);
+        }
+        // `ColorConvertHSVtoRGB` takes the hue in [0, 1], not in degrees.
+        let mut hh = h * 6.0;
+        if hh >= 6.0 {
+            hh -= 6.0;
+        }
+        let i = hh as i32;
+        let ff = hh - i as f32;
+        let p = v * (1.0 - s);
+        let q = v * (1.0 - s * ff);
+        let t = v * (1.0 - s * (1.0 - ff));
+        match i {
+            0 => (v, t, p),
+            1 => (q, v, p),
+            2 => (p, v, t),
+            3 => (p, q, v),
+            4 => (t, p, v),
+            _ => (v, p, q),
+        }
+    }
+
+    // ---- style colour names ------------------------------------------------------------------
+
+    /// `ImGui::GetStyleColorName`: the name of the slot as `imgui.h` spells it. The port's `Col`
+    /// order is its own, so this maps slot by slot rather than by index.
+    pub fn get_style_color_name(&self, col: Col) -> &'static str {
+        match col {
+            Col::Text => "Text",
+            Col::TextDisabled => "TextDisabled",
+            Col::WindowBg => "WindowBg",
+            Col::FrameBg => "FrameBg",
+            Col::FrameBgHovered => "FrameBgHovered",
+            Col::FrameBgActive => "FrameBgActive",
+            Col::Button => "Button",
+            Col::ButtonHovered => "ButtonHovered",
+            Col::ButtonActive => "ButtonActive",
+            Col::CheckMark => "CheckMark",
+            Col::SliderGrab => "SliderGrab",
+            Col::SliderGrabActive => "SliderGrabActive",
+            Col::Border => "Border",
+            Col::Separator => "Separator",
+            Col::Header => "Header",
+            Col::TitleBg => "TitleBg",
+            Col::TitleBgActive => "TitleBgActive",
+            Col::TitleBgCollapsed => "TitleBgCollapsed",
+            Col::ScrollbarBg => "ScrollbarBg",
+            Col::ScrollbarGrab => "ScrollbarGrab",
+            Col::ScrollbarGrabHovered => "ScrollbarGrabHovered",
+            Col::ScrollbarGrabActive => "ScrollbarGrabActive",
+            Col::ResizeGrip => "ResizeGrip",
+            Col::ResizeGripHovered => "ResizeGripHovered",
+            Col::ResizeGripActive => "ResizeGripActive",
+            Col::SeparatorHovered => "SeparatorHovered",
+            Col::SeparatorActive => "SeparatorActive",
+            Col::HeaderHovered => "HeaderHovered",
+            Col::HeaderActive => "HeaderActive",
+            Col::TextSelectedBg => "TextSelectedBg",
+            Col::InputTextCursor => "InputTextCursor",
+            Col::PlotHistogram => "PlotHistogram",
+            Col::PlotLines => "PlotLines",
+            Col::PlotLinesHovered => "PlotLinesHovered",
+            Col::CheckboxSelectedBg => "CheckboxSelectedBg",
+            Col::TabSelected => "TabSelected",
+            Col::TabUnselected => "Tab",
+            Col::TabHovered => "TabHovered",
+        }
+    }
+
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -827,5 +939,63 @@ mod tests {
         assert_eq!(ctx.get_window_dpi_scale(), 1.0);
         assert!(!ctx.is_window_docked());
         assert_eq!(ctx.get_window_dock_id(), 0);
+    }
+    #[test]
+    fn a_colour_survives_the_round_trip_through_bytes() {
+        for packed in [
+            0x00000000u32,
+            0xFF000000,
+            0xFFFFFFFF,
+            0xFF804020,
+            0x12345678,
+        ] {
+            let floats = Context::color_convert_u32_to_float4(packed);
+            assert_eq!(Context::color_convert_float4_to_u32(floats), packed);
+        }
+    }
+
+    #[test]
+    fn a_colour_survives_the_round_trip_through_hsv() {
+        let cases = [
+            (1.0f32, 0.0f32, 0.0f32),
+            (0.0, 1.0, 0.0),
+            (0.0, 0.0, 1.0),
+            (0.5, 0.25, 0.75),
+            (0.2, 0.2, 0.2),
+            (1.0, 1.0, 1.0),
+        ];
+        for (r, g, b) in cases {
+            let (h, s, v) = Context::color_convert_rgb_to_hsv(r, g, b);
+            let (r2, g2, b2) = Context::color_convert_hsv_to_rgb(h, s, v);
+            assert!((r - r2).abs() < 1e-5, "{r} != {r2}");
+            assert!((g - g2).abs() < 1e-5, "{g} != {g2}");
+            assert!((b - b2).abs() < 1e-5, "{b} != {b2}");
+        }
+    }
+
+    #[test]
+    fn the_primary_colours_land_on_their_hues() {
+        // The reference keeps the hue in [0, 1]: a third of a turn is green.
+        assert_eq!(
+            Context::color_convert_rgb_to_hsv(1.0, 0.0, 0.0),
+            (0.0, 1.0, 1.0)
+        );
+        assert!((Context::color_convert_rgb_to_hsv(0.0, 1.0, 0.0).0 - 1.0 / 3.0).abs() < 1e-6);
+        assert!((Context::color_convert_rgb_to_hsv(0.0, 0.0, 1.0).0 - 2.0 / 3.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn every_style_slot_has_the_name_the_header_spells() {
+        let ctx = Context::new();
+        assert_eq!(ctx.get_style_color_name(crate::style::Col::Text), "Text");
+        assert_eq!(
+            ctx.get_style_color_name(crate::style::Col::FrameBgActive),
+            "FrameBgActive"
+        );
+        // The reference calls the unselected tab slot `Tab`, not `TabUnselected`.
+        assert_eq!(
+            ctx.get_style_color_name(crate::style::Col::TabUnselected),
+            "Tab"
+        );
     }
 }

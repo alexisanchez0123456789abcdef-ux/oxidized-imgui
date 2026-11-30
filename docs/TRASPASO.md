@@ -8100,3 +8100,23 @@ cosa seria inventar. El test lo deja escrito.
 consultas usan las vias publicas (`is_item_hovered()`, `active_id()`), que es lo correcto.
 
 **206 de 377 = 54.6 %**; faltan **171**. **233 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 467): **conversiones de color y nombres de estilo** — **55.4 %**
+
+Cinco funciones, y por primera vez en la fase **funciones puras**: se pueden verificar con numeros, no con volcados.
+
+- `color_convert_float4_to_u32` / `color_convert_u32_to_float4`;
+- `color_convert_rgb_to_hsv` / `color_convert_hsv_to_rgb`;
+- `get_style_color_name` (los 38 slots mapeados **uno a uno**, no por indice: el orden de `Col` del port es suyo).
+
+**Dos errores propios, corregidos con los tests**:
+
+1. mi `rgb_to_hsv` era el algoritmo clasico; el reference usa **otro** (reordena los canales con una constante acumulada
+   `K`), asi que lo sustitui por el suyo;
+2. **la hue va en `[0, 1]`, no en grados** — el reference hace `ImFmod(h, 1.0f) / (60.0f/360.0f)`. Mi `hsv_to_rgb` dividia entre 60
+   y **los tests lo cazaron**: esperaba `120.0` y salia `0.3333`.
+
+**Cuatro tests nuevos** (237): ida y vuelta `u32 ↔ float4` con cinco colores, ida y vuelta `RGB ↔ HSV` con seis, los tres primarios
+en su hue, y que el slot de la pestana sin seleccionar se llama **`Tab`** y no `TabUnselected`.
+
+**209 de 377 = 55.4 %**; faltan **168**. **237 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
