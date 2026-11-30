@@ -72,6 +72,7 @@ pub const SCENARIOS: &[&str] = &[
     "input_int",
     "input_float",
     "checkbox_flags",
+    "plot_histogram",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11135,6 +11136,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "input_int" => Some(input_int_dump()),
         "input_float" => Some(input_float_dump()),
         "checkbox_flags" => Some(checkbox_flags_dump()),
+        "plot_histogram" => Some(plot_histogram_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
         "io_events" => Some(io_events_dump()),
@@ -11899,6 +11901,62 @@ pub fn checkbox_flags_dump() -> String {
                 out.push('\n');
             }
             out.push_str(&format!("bits {bits}\n"));
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `plot_histogram` scenario: the frame and one filled bar per pixel column.
+pub fn plot_histogram_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/plot_histogram.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("plot_histogram fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario plot_histogram\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.set_next_item_width(120.0);
+        ctx.plot_histogram(
+            "##h",
+            &[0.2, 0.9, 0.4, 0.7, 0.1],
+            0,
+            0.0,
+            1.0,
+            Some(Vec2 { x: 0.0, y: 50.0 }),
+        );
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("plot_histogram", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
         }
         ctx.end_window();
         ctx.end_frame();

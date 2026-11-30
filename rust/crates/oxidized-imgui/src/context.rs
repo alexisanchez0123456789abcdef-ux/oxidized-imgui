@@ -3918,6 +3918,126 @@ impl Context {
     ///
     /// The overlay text and the label are not drawn either: the frame and the polyline are what the
     /// scenarios compare, and both are exact.
+    /// `ImGui::PlotHistogram`: one filled bar per pixel column, from the value up to the zero line. The
+    /// histogram is the plot type that does **not** subtract one from either the column count or the item
+    /// count, which is what `PlotEx` does with its `Lines ? -1 : 0` terms.
+    pub fn plot_histogram(
+        &mut self,
+        label: &str,
+        values: &[f32],
+        values_offset: usize,
+        scale_min: f32,
+        scale_max: f32,
+        graph_size: Option<Vec2>,
+    ) -> i32 {
+        if self
+            .windows
+            .last()
+            .map(|window| window.collapsed)
+            .unwrap_or(false)
+        {
+            return -1;
+        }
+        let label_end = rendered_text(label).to_string();
+        let label_size = self.calc_text_size(&label_end);
+        let frame_padding = self.style.frame_padding;
+        let default_width = self.calc_item_width();
+        let size_arg = graph_size.unwrap_or(Vec2 {
+            x: -f32::MIN_POSITIVE,
+            y: 0.0,
+        });
+        let frame_size = self.calc_item_size(
+            size_arg,
+            default_width,
+            label_size.y + frame_padding.y * 2.0,
+        );
+        let frame_min = self.window().cursor;
+        let frame_max = Vec2 {
+            x: frame_min.x + frame_size.x,
+            y: frame_min.y + frame_size.y,
+        };
+        let inner_min = Vec2 {
+            x: frame_min.x + frame_padding.x,
+            y: frame_min.y + frame_padding.y,
+        };
+        let inner_max = Vec2 {
+            x: frame_max.x - frame_padding.x,
+            y: frame_max.y - frame_padding.y,
+        };
+        let total_width = frame_size.x
+            + if label_size.x > 0.0 {
+                self.style.item_inner_spacing.x + label_size.x
+            } else {
+                0.0
+            };
+        self.dummy(Vec2 {
+            x: total_width,
+            y: frame_size.y,
+        });
+        self.draw_list.add_rect_filled(
+            frame_min,
+            frame_max,
+            self.style.color_u32(crate::style::Col::FrameBg),
+        );
+        if values.is_empty() {
+            return -1;
+        }
+        let res_w = (frame_size.x as i32).min(values.len() as i32);
+        if res_w <= 0 {
+            return -1;
+        }
+        let item_count = values.len() as i32;
+        let t_step = 1.0 / res_w as f32;
+        let inv_scale = if scale_min == scale_max {
+            0.0
+        } else {
+            1.0 / (scale_max - scale_min)
+        };
+        let t_at = |v: f32| 1.0 - ((v - scale_min) * inv_scale).clamp(0.0, 1.0);
+        let lerp = |t: Vec2| Vec2 {
+            x: inner_min.x + (inner_max.x - inner_min.x) * t.x,
+            y: inner_min.y + (inner_max.y - inner_min.y) * t.y,
+        };
+        let zero_line_t = if scale_min * scale_max < 0.0 {
+            1.0 + scale_min * inv_scale
+        } else if scale_min < 0.0 {
+            0.0
+        } else {
+            1.0
+        };
+        let colour = self.style.color_u32(crate::style::Col::PlotHistogram);
+        let mut t0 = 0.0f32;
+        let mut tp0 = Vec2 {
+            x: t0,
+            y: t_at(values[values_offset % values.len()]),
+        };
+        for _column in 0..res_w {
+            let t1 = t0 + t_step;
+            let v1_idx = (t0 * item_count as f32 + 0.5) as i32;
+            let index =
+                (v1_idx + values_offset as i32 + 1).rem_euclid(values.len() as i32) as usize;
+            let tp1 = Vec2 {
+                x: t1,
+                y: t_at(values[index]),
+            };
+            let mut pos0 = lerp(tp0);
+            let mut pos1 = lerp(Vec2 {
+                x: tp1.x,
+                y: zero_line_t,
+            });
+            if pos1.x >= pos0.x + 2.0 {
+                pos1.x -= 1.0;
+            }
+            if pos0.y > pos1.y {
+                std::mem::swap(&mut pos0.y, &mut pos1.y);
+            }
+            self.draw_list.add_rect_filled(pos0, pos1, colour);
+            t0 = t1;
+            tp0 = tp1;
+        }
+        -1
+    }
+
     pub fn plot_lines(
         &mut self,
         label: &str,
