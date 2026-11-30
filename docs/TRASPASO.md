@@ -7605,3 +7605,32 @@ cursor a su inicio: por eso el reference da `x = 8` en `after y` y el port daba 
 **Un detector que no sirvio**: probe a comparar el numero de `Dummy` por escenario entre el driver y el port. Da **16 discrepancias
 y casi todas son falsas** (el corte por `^}` de la funcion se traga lineas que empiezan con `}` y corta el conteo). Queda
 registrado para no repetirlo: el detector de condiciones de trama fue util porque su patron era inequivoco; este no lo era.
+
+### MEDIDO, SIN CERRAR (ronda 448): los **tres de menus** comparten causa y son **1 pixel**
+
+`menu_bar`, `menu_bar_separator` y `submenu` fallan por **exactamente lo mismo**, y es una sola cosa:
+
+| | valor |
+| --- | --- |
+| reference | `cmd 1 clip 42740000 42740000 43b38000 429e0000` |
+| port | `cmd 1 clip 42740000 42740000 43b40000 429e0000` |
+
+`43b38000` es **359.0** y `43b40000` es **360.0**: el clip del **popup de menu** es **1 pixel mas estrecho** en el
+reference. Todo lo demas —vertices, comandos, colores, tamanos— coincide. Son 5, 5 y 11 lineas respectivamente, todas esa.
+
+**Lo que si se sabe**: el arbol nuevo calcula el clip interno asi (`imgui.cpp`, en `Begin`):
+
+```cpp
+window->InnerClipRect.Max.x = ImFloor(window->InnerRect.Max.x - window->WindowBorderSize * 0.5f);
+```
+
+y un popup usa `style.PopupBorderSize` como borde (`window->WindowBorderSize = (flags & (Popup|Tooltip)) ? style.PopupBorderSize : style.WindowBorderSize`), que es 1. Con `InnerRect.Max.x = 360`, `ImFloor(360 - 0.5) = 359`, que es el valor del reference.
+
+**Lo que no se sabe**: por que el port da 360 si **ya** aplica esa formula en el `push_clip_rect` de `Begin`
+(`(inner_rect.1.x - window_border_size * 0.5).floor()`). Las dos hipotesis son que el popup no pase por ese punto —hay tres
+`push_clip_rect` mas en el fichero— o que `inner_rect.1.x` sea `360.5` y el `floor` lo deje en 360. Para decidirlo intente
+instrumentar el port con un `eprintln!` y **rompi dos veces el fichero** al insertar por indice de linea, la segunda con un
+delimitador sin cerrar; revertido con `git checkout` y el estado sigue en **179 de 191**.
+
+**La proxima ronda** empieza por imprimir `inner_rect.1.x` y `window_border_size` desde dentro del `push_clip_rect`, insertando
+el codigo **despues de una linea que empiece por `let clip_top`** (no por indice calculado), y con `cargo check` antes de correr.
