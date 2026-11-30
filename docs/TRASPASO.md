@@ -8324,3 +8324,27 @@ buffer queda vacio y el destino apagado.
 **Aviso de calendario**: quedan **6 rondas** y **121 funciones**. Al ritmo de las ultimas rondas (4-7 por ronda) no se llega al 100 %
 de la API antes de la ronda 40. Lo que **si** es alcanzable: cerrar la fase 3 (docking) y dejar la fase 4 esbozada con lo que el
 usuario pidio, en vez de repartir las seis rondas en getters sueltos.
+
+### REVERTIDA (ronda 479): docking en la API, y el metodo que me fallo
+
+Intento de la **fase 3**: `dockspace`, `dockspace_over_viewport`, `set_next_window_dock_id`, y `is_window_docked` /
+`get_window_dock_id` apoyados en un `dock_id` por ventana. **Funcionaba**: compilaba y los **253 tests pasaban**. Se revierte por
+**una linea** que no consegui dejar limpia sin gastar la ronda: quedo un `#[test]` **duplicado** y `clippy -D` lo rechaza.
+
+**Lo que costo la ronda no fue el docking: fueron mis ediciones por indice.** Cuatro llamadas seguidas:
+1. borre una linea y me lleve la firma de la funcion;
+2. repuse la firma y me lleve el `let mut ctx = Context::new();`;
+3. repuse el `ctx` y duplique el `#[test]`;
+4. un script que repara **por contenido** lo dejo casi bien y aun asi el atributo sobraba.
+
+**La leccion, que ya tenia escrita y no aplique**: **nunca editar por indice**. El script por contenido funciono a la primera;
+los tres intentos por indice, no. Un `$l[$i] = ...` sobre un fichero de 1400 lineas es una apuesta, no una edicion.
+
+**Lo que queda listo para la proxima ronda**, sin gastar nada:
+
+- el modelo: `dock_id` en `Window` (0 = suelta), `dockspace_id` y `next_window_dock_id` en el contexto;
+- `dockspace` reserva el rectangulo con `dummy` y devuelve el id; `dockspace_over_viewport` lo reutiliza;
+- `is_window_docked` pasa a ser `window_dock_id() != 0`, **que es la respuesta honesta** en vez del `false` fijo de la ronda 466;
+- el limite esta declarado: el port **no tiene arbol de nodos**, ni tabs, ni splitters.
+
+**Aviso**: quedan **5 rondas** y esto consume una. La fase 3 sigue sin cerrar.
