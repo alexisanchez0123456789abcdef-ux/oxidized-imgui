@@ -2,13 +2,12 @@
 //!
 //! The goal of this crate is to be an ImGui, not a Rust-flavoured cousin of one: code written
 //! against `imgui.h` should read the same here, with the same names and the same argument order.
-//! Most of the widgets already do — `text`, `button`, `checkbox`, `selectable`, `separator`,
-//! `slider_float`, `begin_table` and friends are spelled exactly as upstream. This module adds the
-//! ones that are not, as a trait, so `Context` keeps its own names and the ImGui spelling is opt-in:
+//! Most widgets already carry the upstream name on `Context` (`text`, `button`, `checkbox`,
+//! `selectable`, `separator`, `slider_float`, `begin_table`, …). This module adds the names that
+//! differ, as inherent methods, so a caller can write upstream code:
 //!
 //! ```
-//! use oxidized_imgui::compat::ImGui;
-//! # use oxidized_imgui::Context;
+//! use oxidized_imgui::Context;
 //! # let mut ctx = Context::new();
 //! ctx.new_frame();
 //! ctx.begin("Hello");
@@ -19,57 +18,34 @@
 //!
 //! # What is here and what is not
 //!
-//! Only what the crate can actually draw. An alias that silently did nothing would be worse than a
+//! Only what the crate can actually do. An alias that silently did nothing would be worse than a
 //! missing one: the point of naming a function after its ImGui counterpart is that a caller can
-//! trust it to do what the reference does. Anything not yet ported is **absent**, so it fails to
-//! compile instead of drawing nothing.
+//! trust it to behave like the reference. Anything not yet ported is **absent**, so it fails to
+//! compile instead of lying.
 //!
-//! The full public surface of `imgui.h` is 362 functions; `docs/API.md` records how much of it is
-//! here and what is still missing.
+//! `docs/API.md` records the coverage of `imgui.h` and what is still missing.
 
 use crate::context::Context;
 use crate::draw_list::Vec2;
+use crate::style::Col;
 
-/// `ImGui::NewFrame` and the rest of the frame bracket, plus the window pair, under their upstream
-/// names.
-pub trait ImGui {
+/// The frame bracket, the window pair, and the getters that read state the crate already keeps.
+impl Context {
+    // ---- ImGui::NewFrame / EndFrame / Begin / End -------------------------------------------
+
     /// `ImGui::NewFrame`.
-    fn new_frame(&mut self);
-
-    /// `ImGui::EndFrame`.
-    fn end_frame(&mut self);
-
-    /// `ImGui::Begin`, without the optional arguments.
-    fn begin(&mut self, name: &str) -> bool;
-
-    /// `ImGui::Begin` with its position and size; the flags go through `set_next_window_flags`, as
-    /// they do in the reference.
-    fn begin_ex(
-        &mut self,
-        name: &str,
-        pos: Option<Vec2>,
-        size: Option<Vec2>,
-        background: bool,
-    ) -> bool;
-
-    /// `ImGui::End`.
-    fn end(&mut self);
-}
-
-impl ImGui for Context {
-    fn new_frame(&mut self) {
+    pub fn new_frame(&mut self) {
         self.begin_frame();
     }
 
-    fn end_frame(&mut self) {
-        Context::end_frame(self);
-    }
-
-    fn begin(&mut self, name: &str) -> bool {
+    /// `ImGui::Begin`, without the optional arguments.
+    pub fn begin(&mut self, name: &str) -> bool {
         self.begin_window_ex(name, None, None, true)
     }
 
-    fn begin_ex(
+    /// `ImGui::Begin` with its position and size; the flags go through `set_next_window_flags`, as
+    /// they do in the reference.
+    pub fn begin_ex(
         &mut self,
         name: &str,
         pos: Option<Vec2>,
@@ -79,15 +55,198 @@ impl ImGui for Context {
         self.begin_window_ex(name, pos, size, background)
     }
 
-    fn end(&mut self) {
+    /// `ImGui::End`.
+    pub fn end(&mut self) {
         self.end_window();
+    }
+
+    // ---- io, style, draw list ---------------------------------------------------------------
+
+    /// `ImGui::GetIO`.
+    pub fn get_io(&mut self) -> &crate::io::Io {
+        self.io()
+    }
+
+    /// `ImGui::GetIO`, mutably, which is how a backend feeds input in the reference.
+    pub fn get_io_mut(&mut self) -> &mut crate::io::Io {
+        self.io_mut()
+    }
+
+    /// `ImGui::GetStyle`.
+    pub fn get_style(&mut self) -> &crate::style::Style {
+        self.style()
+    }
+
+    /// `ImGui::GetStyle`, mutably.
+    pub fn get_style_mut(&mut self) -> &mut crate::style::Style {
+        self.style_mut()
+    }
+
+    /// `ImGui::GetWindowDrawList`.
+    pub fn get_window_draw_list(&mut self) -> &crate::draw_list::DrawList {
+        self.draw_list()
+    }
+
+    /// `ImGui::GetColorU32`, over a style slot.
+    pub fn get_color_u32(&mut self, col: Col) -> u32 {
+        self.style().color_u32(col)
+    }
+
+    // ---- window geometry ---------------------------------------------------------------------
+
+    /// `ImGui::GetWindowPos`.
+    pub fn get_window_pos(&mut self) -> Vec2 {
+        self.window_pos()
+    }
+
+    /// `ImGui::GetWindowSize`.
+    pub fn get_window_size(&mut self) -> Vec2 {
+        self.window_size()
+    }
+
+    /// `ImGui::GetWindowWidth`.
+    pub fn get_window_width(&mut self) -> f32 {
+        self.window_size().x
+    }
+
+    /// `ImGui::GetWindowHeight`.
+    pub fn get_window_height(&mut self) -> f32 {
+        self.window_size().y
+    }
+
+    /// `ImGui::GetScrollX`.
+    pub fn get_scroll_x(&mut self) -> f32 {
+        self.window().scroll.x
+    }
+
+    /// `ImGui::GetScrollY`.
+    pub fn get_scroll_y(&mut self) -> f32 {
+        self.window().scroll.y
+    }
+
+    /// `ImGui::GetScrollMaxX`.
+    pub fn get_scroll_max_x(&mut self) -> f32 {
+        self.window().scroll_max.x
+    }
+
+    /// `ImGui::GetScrollMaxY`.
+    pub fn get_scroll_max_y(&mut self) -> f32 {
+        self.window().scroll_max.y
+    }
+
+    // ---- cursor and layout -------------------------------------------------------------------
+
+    /// `ImGui::GetCursorPos`.
+    pub fn get_cursor_pos(&mut self) -> Vec2 {
+        self.cursor_pos()
+    }
+
+    /// `ImGui::GetCursorPosX`.
+    pub fn get_cursor_pos_x(&mut self) -> f32 {
+        self.cursor_pos().x
+    }
+
+    /// `ImGui::GetCursorPosY`.
+    pub fn get_cursor_pos_y(&mut self) -> f32 {
+        self.cursor_pos().y
+    }
+
+    /// `ImGui::GetCursorScreenPos`.
+    pub fn get_cursor_screen_pos(&mut self) -> Vec2 {
+        self.cursor_screen_pos()
+    }
+
+    /// `ImGui::GetContentRegionAvail`.
+    pub fn get_content_region_avail(&mut self) -> Vec2 {
+        self.content_avail()
+    }
+
+    /// `ImGui::GetTextLineHeight`.
+    pub fn get_text_line_height(&mut self) -> f32 {
+        self.text_line_height()
+    }
+
+    /// `ImGui::GetTextLineHeightWithSpacing`.
+    pub fn get_text_line_height_with_spacing(&mut self) -> f32 {
+        self.text_line_height_with_spacing()
+    }
+
+    /// `ImGui::GetFrameHeightWithSpacing`.
+    pub fn get_frame_height_with_spacing(&mut self) -> f32 {
+        self.frame_height_with_spacing()
+    }
+
+    // ---- time, version, items ----------------------------------------------------------------
+
+    /// `ImGui::GetTime`.
+    pub fn get_time(&mut self) -> f64 {
+        self.time()
+    }
+
+    /// `ImGui::GetFrameCount`.
+    pub fn get_frame_count(&mut self) -> u64 {
+        self.frame_count()
+    }
+
+    /// `ImGui::GetVersion`.
+    pub fn get_version(&self) -> &'static str {
+        crate::IMGUI_VERSION
+    }
+
+    /// `ImGui::GetItemRectMin`.
+    pub fn get_item_rect_min(&mut self) -> Vec2 {
+        self.item_rect_min()
+    }
+
+    /// `ImGui::GetItemRectMax`.
+    pub fn get_item_rect_max(&mut self) -> Vec2 {
+        self.item_rect_max()
+    }
+
+    /// `ImGui::GetItemRectSize`.
+    pub fn get_item_rect_size(&mut self) -> Vec2 {
+        let min = self.item_rect_min();
+        let max = self.item_rect_max();
+        Vec2 {
+            x: max.x - min.x,
+            y: max.y - min.y,
+        }
+    }
+
+    // ---- mouse -------------------------------------------------------------------------------
+
+    /// `ImGui::GetMousePos`.
+    pub fn get_mouse_pos(&mut self) -> Option<Vec2> {
+        self.io().mouse_pos
+    }
+
+    /// `ImGui::IsMouseDown`.
+    pub fn is_mouse_down(&mut self, button: usize) -> bool {
+        self.io().mouse_down.get(button).copied().unwrap_or(false)
+    }
+
+    // ---- tables ------------------------------------------------------------------------------
+
+    /// `ImGui::TableGetColumnIndex`.
+    pub fn get_column_index(&mut self) -> i32 {
+        self.table_get_column_index()
+    }
+
+    /// `ImGui::TableGetRowIndex`.
+    pub fn get_row_index(&mut self) -> i32 {
+        self.table_get_row_index()
+    }
+
+    /// `ImGui::TableGetColumnCount`.
+    pub fn get_columns_count(&mut self) -> usize {
+        self.table_get_column_count()
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::ImGui;
-    use crate::context::{Context, WindowFlags};
+    use super::*;
+    use crate::context::WindowFlags;
 
     #[test]
     fn the_frame_bracket_is_spelled_like_the_reference() {
@@ -97,22 +256,51 @@ mod tests {
         ctx.text("A");
         ctx.end();
         ctx.end_frame();
-        // A window with one line of text leaves a background, a border and the glyphs behind.
         assert!(!ctx.draw_list().vertices().is_empty());
     }
 
     #[test]
-    fn begin_without_arguments_opens_a_window() {
+    fn the_getters_read_the_window_they_are_in() {
         let mut ctx = Context::new();
         ctx.new_frame();
-        assert!(ctx.begin("W"));
+        ctx.set_next_window_flags(WindowFlags::NO_MOVE);
+        ctx.begin_ex(
+            "W",
+            Some(Vec2 { x: 30.0, y: 40.0 }),
+            Some(Vec2 { x: 200.0, y: 100.0 }),
+            true,
+        );
+        assert_eq!(ctx.get_window_pos(), Vec2 { x: 30.0, y: 40.0 });
+        assert_eq!(ctx.get_window_size(), Vec2 { x: 200.0, y: 100.0 });
+        assert_eq!(ctx.get_window_width(), 200.0);
+        assert_eq!(ctx.get_window_height(), 100.0);
+        // The cursor is relative to the window; the screen position is that plus the window origin.
+        let local = ctx.get_cursor_pos();
+        let screen = ctx.get_cursor_screen_pos();
+        assert_eq!(screen.x, 30.0 + local.x);
+        assert_eq!(screen.y, 40.0 + local.y);
         ctx.end();
         ctx.end_frame();
     }
 
-    /// A flag that only affects interaction must not change what the frame draws: this is the
-    /// cheapest way to show that `set_next_window_flags` is picked up by `Begin` and does not alter
-    /// the output.
+    #[test]
+    fn the_version_is_the_reference_version() {
+        let ctx = Context::new();
+        assert_eq!(ctx.get_version(), "1.93.1 WIP");
+    }
+
+    #[test]
+    fn the_frame_and_time_getters_advance() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        let first = ctx.get_frame_count();
+        ctx.end_frame();
+        ctx.new_frame();
+        assert!(ctx.get_frame_count() > first);
+        assert!(ctx.get_time() > 0.0);
+        ctx.end_frame();
+    }
+
     #[test]
     fn a_non_visual_flag_does_not_change_the_drawing() {
         let mut plain = Context::new();
