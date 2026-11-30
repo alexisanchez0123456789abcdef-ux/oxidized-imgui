@@ -7929,3 +7929,35 @@ Una prueba que **no** funciono y queda anotada: un test en `tests/dbg_text.rs` q
 diagnostico esta cerrada por ahora.
 
 **Cobertura sin cambios: 182 de 377 (48.3 %).**
+
+### CAUSA ENCONTRADA (ronda 460): la etiqueta iba **88 px** a la derecha de donde va
+
+Cuarta ronda sobre `drag_float`, y por fin con la causa **medida**, no supuesta.
+
+**Los numeros del reference**, instrumentando el escenario:
+
+| valor | bits | numero |
+| --- | --- | --- |
+| `CalcItemWidth()` | `43430000` | **195.0** |
+| `GetContentRegionAvail().x` | `438e0000` | **284.0** |
+| posicion de la etiqueta (`vtx 40-43`) | `43860000` | **268.0** |
+
+`68 + 195 + 4 + 1 = 268` ✓. Es decir: la etiqueta va **detras del marco del item**, a `frame_max.x + ItemInnerSpacing.x`, con el ancho del
+**item** (195 = 65 % de 300), no el de la region disponible.
+
+**El port la ponia en 356** porque en mi `drag_float` use `calc_item_width()` pero el resultado que salio fue el de la region
+(284+4). Así, el marco de 195 y el label a 268 **no cuadraban**, y el label caia fuera del recorte del comando (que acaba en 359)
+por su parte izquierda — y de ahi los 4 vertices que faltaban.
+
+**Y por que nadie lo habia visto**: los tres escenarios de slider usan etiquetas **ocultas**:
+
+```cpp
+ImGui::SliderFloat("##s", ...);   ImGui::SliderInt("##s", ...);   ImGui::SliderAngle("##a", ...);
+```
+
+`##` hace que la etiqueta no se dibuje. **Ningun escenario del arnes probaba una etiqueta visible en un widget enmarcado.**
+
+**La proxima ronda** es corta: usar el ancho del **item** (`calc_item_width`) para `frame_max` y para el label, y comprobar que
+`drag_float` da DIFF 0. Con eso, los doce drag widgets salen de la misma pieza.
+
+**Cobertura sin cambios: 182 de 377 (48.3 %).**
