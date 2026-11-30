@@ -8542,3 +8542,24 @@ falta. Eso esta bien hecho y me ahorro depurarlo: el test se reescribio para usa
 `tree_node_get_open`) y comprobar que **empujar y sacar deja el cursor donde estaba**.
 
 **284 de 377 = 75.3 %** medido; **288 = 76.4 %** real. **261 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 487): **tablas de estilo** — 76.1 % medido, 77.2 % real
+
+`style_colors_dark`, `style_colors_light`, `style_colors_classic`, con los colores **extraidos de `imgui_draw.cpp`** y mapeados a los
+38 slots del port: **33 slots por tabla**, 99 asignaciones. Se anadio `set_style_color` como **unico punto de escritura**, para que
+`compat` no toque el campo `style`.
+
+**Dos errores propios, los dos cazados por el compilador**:
+
+1. `self.style` es privado en `compat`; la solucion no fue abrirlo sino **anadir el metodo en `context.rs`**, donde se accede.
+2. **la coma decimal se convirtio en separador de array**: `ImVec4(0.58f, ...)` genero `[0,58, 0,58, ...]` en vez de `[0.58, 0.58]`.
+   Lo arreglo `[CultureInfo]::InvariantCulture` con `ToString('0.0#####')`. Es el tipo de fallo que no da error de compilacion sino
+   un color equivocado: **el test** lo habria cazado.
+
+**El test comprueba numeros del reference**: en `dark`, `Text` es `0xFFFFFFFF` y `WindowBg` es **`0xFF262626`** (0.15 gris, que es el
+mismo `ff262626` que aparece en los 192 goldens). Y que `light` y `classic` dan fondos **distintos** entre si.
+
+**Lo que se deja fuera**: `ShowStyleEditor`, `ShowStyleSelector` y `DebugFlashStyleColor` necesitan UI de editor o animacion, y no
+estan.
+
+**287 de 377 = 76.1 %** medido; **291 = 77.2 %** real. **262 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.

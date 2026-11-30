@@ -1483,4 +1483,26 @@ mod tests {
         ctx.end();
         ctx.end_frame();
     }
+    #[test]
+    fn the_style_tables_land_on_the_reference_colours() {
+        let mut ctx = Context::new();
+        ctx.style_colors_dark();
+        // Dark: text is opaque white and the window background is 0.15 grey.
+        assert_eq!(
+            ctx.get_style().color_u32(crate::style::Col::Text),
+            0xFFFF_FFFF
+        );
+        assert_eq!(
+            ctx.get_style().color_u32(crate::style::Col::WindowBg),
+            0xFF26_2626
+        );
+        // Light changes the window background to the other end.
+        ctx.style_colors_light();
+        let light = ctx.get_style().color_u32(crate::style::Col::WindowBg);
+        assert_ne!(light, 0xFF26_2626);
+        // Classic is its own table and differs from both.
+        ctx.style_colors_classic();
+        let classic = ctx.get_style().color_u32(crate::style::Col::WindowBg);
+        assert_ne!(classic, light);
+    }
 }

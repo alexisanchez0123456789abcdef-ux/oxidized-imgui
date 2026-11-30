@@ -8266,6 +8266,154 @@ impl Context {
         let id = self.get_id(label);
         self.item_open(id)
     }
+    /// The one place a style colour is written, so the tables above stay readable.
+    pub fn set_style_color(&mut self, col: crate::style::Col, colour: [f32; 4]) {
+        self.style.colors[col.index()] = self.style.color_u32_from(colour);
+    }
+    /// `ImGui::StyleColorsDark`: the reference colours, slot by slot.
+    pub fn style_colors_dark(&mut self) {
+        self.set_style_color(crate::style::Col::Text, [1.0, 1.0, 1.0, 1.0]);
+        self.set_style_color(crate::style::Col::TextDisabled, [0.58, 0.58, 0.58, 1.0]);
+        self.set_style_color(crate::style::Col::WindowBg, [0.15, 0.15, 0.15, 1.0]);
+        self.set_style_color(crate::style::Col::FrameBg, [0.1, 0.1, 0.1, 1.0]);
+        self.set_style_color(crate::style::Col::FrameBgHovered, [0.19, 0.25, 0.31, 1.0]);
+        self.set_style_color(crate::style::Col::FrameBgActive, [0.21, 0.33, 0.47, 1.0]);
+        self.set_style_color(crate::style::Col::Button, [0.26, 0.59, 0.98, 0.4]);
+        self.set_style_color(crate::style::Col::ButtonHovered, [0.26, 0.59, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::ButtonActive, [0.06, 0.53, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::CheckMark, [0.26, 0.59, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::SliderGrab, [0.24, 0.52, 0.88, 1.0]);
+        self.set_style_color(crate::style::Col::SliderGrabActive, [0.26, 0.59, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::Border, [0.43, 0.43, 0.5, 0.5]);
+        self.set_style_color(crate::style::Col::Header, [0.26, 0.59, 0.98, 0.31]);
+        self.set_style_color(crate::style::Col::TitleBg, [0.04, 0.04, 0.04, 1.0]);
+        self.set_style_color(crate::style::Col::TitleBgActive, [0.16, 0.29, 0.48, 1.0]);
+        self.set_style_color(crate::style::Col::TitleBgCollapsed, [0.0, 0.0, 0.0, 0.51]);
+        self.set_style_color(crate::style::Col::ScrollbarBg, [0.02, 0.02, 0.02, 0.53]);
+        self.set_style_color(crate::style::Col::ScrollbarGrab, [0.31, 0.31, 0.31, 1.0]);
+        self.set_style_color(
+            crate::style::Col::ScrollbarGrabHovered,
+            [0.41, 0.41, 0.41, 1.0],
+        );
+        self.set_style_color(
+            crate::style::Col::ScrollbarGrabActive,
+            [0.51, 0.51, 0.51, 1.0],
+        );
+        self.set_style_color(crate::style::Col::ResizeGrip, [0.26, 0.59, 0.98, 0.2]);
+        self.set_style_color(
+            crate::style::Col::ResizeGripHovered,
+            [0.26, 0.59, 0.98, 0.67],
+        );
+        self.set_style_color(
+            crate::style::Col::ResizeGripActive,
+            [0.26, 0.59, 0.98, 0.95],
+        );
+        self.set_style_color(crate::style::Col::SeparatorHovered, [0.1, 0.4, 0.75, 0.78]);
+        self.set_style_color(crate::style::Col::SeparatorActive, [0.1, 0.4, 0.75, 1.0]);
+        self.set_style_color(crate::style::Col::HeaderHovered, [0.26, 0.59, 0.98, 0.8]);
+        self.set_style_color(crate::style::Col::HeaderActive, [0.26, 0.59, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::TextSelectedBg, [0.26, 0.59, 0.98, 0.35]);
+        self.set_style_color(crate::style::Col::PlotHistogram, [0.9, 0.7, 0.0, 1.0]);
+        self.set_style_color(crate::style::Col::PlotLines, [0.61, 0.61, 0.61, 1.0]);
+        self.set_style_color(crate::style::Col::PlotLinesHovered, [1.0, 0.43, 0.35, 1.0]);
+    }
+
+    /// `ImGui::StyleColorsLight`: the reference colours, slot by slot.
+    pub fn style_colors_light(&mut self) {
+        self.set_style_color(crate::style::Col::Text, [0.0, 0.0, 0.0, 1.0]);
+        self.set_style_color(crate::style::Col::TextDisabled, [0.6, 0.6, 0.6, 1.0]);
+        self.set_style_color(crate::style::Col::WindowBg, [0.94, 0.94, 0.94, 1.0]);
+        self.set_style_color(crate::style::Col::FrameBg, [1.0, 1.0, 1.0, 1.0]);
+        self.set_style_color(crate::style::Col::FrameBgHovered, [0.26, 0.59, 0.98, 0.4]);
+        self.set_style_color(crate::style::Col::FrameBgActive, [0.26, 0.59, 0.98, 0.67]);
+        self.set_style_color(crate::style::Col::Button, [0.26, 0.59, 0.98, 0.4]);
+        self.set_style_color(crate::style::Col::ButtonHovered, [0.26, 0.59, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::ButtonActive, [0.06, 0.53, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::CheckMark, [0.26, 0.59, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::SliderGrab, [0.26, 0.59, 0.98, 0.78]);
+        self.set_style_color(crate::style::Col::SliderGrabActive, [0.46, 0.54, 0.8, 0.6]);
+        self.set_style_color(crate::style::Col::Border, [0.0, 0.0, 0.0, 0.3]);
+        self.set_style_color(crate::style::Col::Separator, [0.39, 0.39, 0.39, 0.62]);
+        self.set_style_color(crate::style::Col::Header, [0.26, 0.59, 0.98, 0.31]);
+        self.set_style_color(crate::style::Col::TitleBg, [0.82, 0.82, 0.82, 1.0]);
+        self.set_style_color(crate::style::Col::TitleBgActive, [1.0, 1.0, 1.0, 1.0]);
+        self.set_style_color(crate::style::Col::TitleBgCollapsed, [1.0, 1.0, 1.0, 0.43]);
+        self.set_style_color(crate::style::Col::ScrollbarBg, [0.98, 0.98, 0.98, 0.53]);
+        self.set_style_color(crate::style::Col::ScrollbarGrab, [0.69, 0.69, 0.69, 0.8]);
+        self.set_style_color(
+            crate::style::Col::ScrollbarGrabHovered,
+            [0.49, 0.49, 0.49, 0.8],
+        );
+        self.set_style_color(
+            crate::style::Col::ScrollbarGrabActive,
+            [0.49, 0.49, 0.49, 1.0],
+        );
+        self.set_style_color(crate::style::Col::ResizeGrip, [0.35, 0.35, 0.35, 0.17]);
+        self.set_style_color(
+            crate::style::Col::ResizeGripHovered,
+            [0.26, 0.59, 0.98, 0.67],
+        );
+        self.set_style_color(
+            crate::style::Col::ResizeGripActive,
+            [0.26, 0.59, 0.98, 0.95],
+        );
+        self.set_style_color(crate::style::Col::SeparatorHovered, [0.14, 0.44, 0.8, 0.78]);
+        self.set_style_color(crate::style::Col::SeparatorActive, [0.14, 0.44, 0.8, 1.0]);
+        self.set_style_color(crate::style::Col::HeaderHovered, [0.26, 0.59, 0.98, 0.8]);
+        self.set_style_color(crate::style::Col::HeaderActive, [0.26, 0.59, 0.98, 1.0]);
+        self.set_style_color(crate::style::Col::TextSelectedBg, [0.26, 0.59, 0.98, 0.35]);
+        self.set_style_color(crate::style::Col::PlotHistogram, [0.9, 0.7, 0.0, 1.0]);
+        self.set_style_color(crate::style::Col::PlotLines, [0.39, 0.39, 0.39, 1.0]);
+        self.set_style_color(crate::style::Col::PlotLinesHovered, [1.0, 0.43, 0.35, 1.0]);
+        self.set_style_color(
+            crate::style::Col::CheckboxSelectedBg,
+            [0.95, 0.97, 1.0, 1.0],
+        );
+    }
+
+    /// `ImGui::StyleColorsClassic`: the reference colours, slot by slot.
+    pub fn style_colors_classic(&mut self) {
+        self.set_style_color(crate::style::Col::Text, [0.9, 0.9, 0.9, 1.0]);
+        self.set_style_color(crate::style::Col::TextDisabled, [0.6, 0.6, 0.6, 1.0]);
+        self.set_style_color(crate::style::Col::WindowBg, [0.0, 0.0, 0.0, 0.85]);
+        self.set_style_color(crate::style::Col::FrameBg, [0.43, 0.43, 0.43, 0.39]);
+        self.set_style_color(crate::style::Col::FrameBgHovered, [0.47, 0.47, 0.69, 0.4]);
+        self.set_style_color(crate::style::Col::FrameBgActive, [0.42, 0.41, 0.64, 0.69]);
+        self.set_style_color(crate::style::Col::Button, [0.35, 0.4, 0.61, 0.62]);
+        self.set_style_color(crate::style::Col::ButtonHovered, [0.4, 0.48, 0.71, 0.79]);
+        self.set_style_color(crate::style::Col::ButtonActive, [0.46, 0.54, 0.8, 1.0]);
+        self.set_style_color(crate::style::Col::CheckMark, [0.9, 0.9, 0.9, 0.5]);
+        self.set_style_color(crate::style::Col::SliderGrab, [1.0, 1.0, 1.0, 0.3]);
+        self.set_style_color(crate::style::Col::SliderGrabActive, [0.41, 0.39, 0.8, 0.6]);
+        self.set_style_color(crate::style::Col::Border, [0.5, 0.5, 0.5, 0.5]);
+        self.set_style_color(crate::style::Col::Separator, [0.5, 0.5, 0.5, 0.6]);
+        self.set_style_color(crate::style::Col::Header, [0.4, 0.4, 0.9, 0.45]);
+        self.set_style_color(crate::style::Col::TitleBg, [0.27, 0.27, 0.54, 0.83]);
+        self.set_style_color(crate::style::Col::TitleBgActive, [0.32, 0.32, 0.63, 0.87]);
+        self.set_style_color(crate::style::Col::TitleBgCollapsed, [0.4, 0.4, 0.8, 0.2]);
+        self.set_style_color(crate::style::Col::ScrollbarBg, [0.2, 0.25, 0.3, 0.6]);
+        self.set_style_color(crate::style::Col::ScrollbarGrab, [0.4, 0.4, 0.8, 0.3]);
+        self.set_style_color(
+            crate::style::Col::ScrollbarGrabHovered,
+            [0.4, 0.4, 0.8, 0.4],
+        );
+        self.set_style_color(
+            crate::style::Col::ScrollbarGrabActive,
+            [0.41, 0.39, 0.8, 0.6],
+        );
+        self.set_style_color(crate::style::Col::ResizeGrip, [1.0, 1.0, 1.0, 0.1]);
+        self.set_style_color(crate::style::Col::ResizeGripHovered, [0.78, 0.82, 1.0, 0.6]);
+        self.set_style_color(crate::style::Col::ResizeGripActive, [0.78, 0.82, 1.0, 0.9]);
+        self.set_style_color(crate::style::Col::SeparatorHovered, [0.6, 0.6, 0.7, 1.0]);
+        self.set_style_color(crate::style::Col::SeparatorActive, [0.7, 0.7, 0.9, 1.0]);
+        self.set_style_color(crate::style::Col::HeaderHovered, [0.45, 0.45, 0.9, 0.8]);
+        self.set_style_color(crate::style::Col::HeaderActive, [0.53, 0.53, 0.87, 0.8]);
+        self.set_style_color(crate::style::Col::TextSelectedBg, [0.0, 0.0, 1.0, 0.35]);
+        self.set_style_color(crate::style::Col::PlotHistogram, [0.9, 0.7, 0.0, 1.0]);
+        self.set_style_color(crate::style::Col::PlotLines, [1.0, 1.0, 1.0, 1.0]);
+        self.set_style_color(crate::style::Col::PlotLinesHovered, [0.9, 0.7, 0.0, 1.0]);
+    }
+
     /// `ImGui::TreePop`: undo what an open `tree_node` did.
     pub fn tree_pop(&mut self) {
         self.pop_id();
