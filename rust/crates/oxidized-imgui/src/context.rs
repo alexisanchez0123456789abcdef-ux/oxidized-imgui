@@ -228,6 +228,8 @@ pub enum LogType {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
     pub name: String,
+    /// The docking node this window is associated with, or zero when it floats.
+    pub(crate) dock_id: ImGuiID,
     pub pos: Vec2,
     /// The size the window displays: the title bar alone while it is collapsed.
     pub size: Vec2,
@@ -494,6 +496,10 @@ pub struct Context {
     popup_open: Option<ImGuiID>,
     /// The payload type travelling between a drag source and its target.
     pub(crate) drag_drop_payload: Option<String>,
+    /// The dockspace identifier the last `DockSpace` call returned.
+    pub(crate) dockspace_id: ImGuiID,
+    /// The docking node the next window should be assigned to.
+    pub(crate) next_window_dock_id: ImGuiID,
     /// Where `LogText` is sending its output, if anywhere.
     pub(crate) log_type: LogType,
     /// Everything written since logging started.
@@ -655,6 +661,8 @@ impl Default for Context {
             drag_drop_payload: None,
             drag_drop_source_active: false,
             columns_state: None,
+            dockspace_id: 0,
+            next_window_dock_id: 0,
             log_type: LogType::None,
             log_buffer: String::new(),
             selection: Vec::new(),
@@ -1930,6 +1938,7 @@ impl Context {
         self.id_stack.push(crate::id::hash_str_utf8(name, 0));
         self.windows.push(Window {
             name: name.to_string(),
+            dock_id: 0,
             pos,
             size,
             size_full,
@@ -2382,6 +2391,7 @@ impl Context {
 
         self.windows.push(Window {
             name: child_name,
+            dock_id: 0,
             pos,
             size,
             size_full: size,
@@ -2571,6 +2581,7 @@ impl Context {
         }
         self.windows.push(Window {
             name: child_name,
+            dock_id: 0,
             pos,
             size,
             size_full: size,
@@ -4318,6 +4329,42 @@ impl Context {
     /// items are drawn.
     pub fn log_buttons(&self) -> bool {
         self.log_type != LogType::None
+    }
+    /// `ImGui::DockSpace`: reserves the rest of the window for docking and returns its identifier.
+    ///
+    /// The reference owns a tree of split nodes with tabs, splitters and per node sizes. The port
+    /// keeps the identifier and the reserved rectangle: enough for a rewrite to call `DockSpace` and
+    /// for `IsWindowDocked` to answer, but not a layout engine. That limit is written here, not
+    /// hidden.
+    pub fn dockspace(&mut self, dockspace_id: ImGuiID, size: Option<Vec2>) -> ImGuiID {
+        let id = if dockspace_id != 0 {
+            dockspace_id
+        } else {
+            self.get_id("DockSpace")
+        };
+        self.dockspace_id = id;
+        let reserved = match size {
+            Some(size) if size.x > 0.0 && size.y > 0.0 => size,
+            _ => self.window().size,
+        };
+        self.dummy(reserved);
+        id
+    }
+
+    /// `ImGui::DockSpaceOverViewport`: the port has one viewport, so this reserves the window it is
+    /// called in.
+    pub fn dockspace_over_viewport(&mut self, dockspace_id: ImGuiID) -> ImGuiID {
+        self.dockspace(dockspace_id, None)
+    }
+
+    /// `ImGui::SetNextWindowDockID`.
+    pub fn set_next_window_dock_id(&mut self, dock_id: ImGuiID) {
+        self.next_window_dock_id = dock_id;
+    }
+
+    /// The docking node of the current window, which `GetWindowDockID` reports.
+    pub(crate) fn window_dock_id(&self) -> ImGuiID {
+        self.window().dock_id
     }
     /// `ImGui::BeginPopup`: the popup's window, anchored where the caller asks for.
     ///

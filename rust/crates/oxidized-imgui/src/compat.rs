@@ -501,14 +501,14 @@ impl Context {
         1.0
     }
 
-    /// `ImGui::IsWindowDocked`: docking is not ported, so no window is ever docked.
+    /// `ImGui::IsWindowDocked`: whether this window carries a docking node.
     pub fn is_window_docked(&self) -> bool {
-        false
+        self.window_dock_id() != 0
     }
 
-    /// `ImGui::GetWindowDockID`.
+    /// `ImGui::GetWindowDockID`: the node of this window, zero when it floats.
     pub fn get_window_dock_id(&self) -> crate::id::ImGuiID {
-        0
+        self.window_dock_id()
     }
 
     // ---- colour conversion -------------------------------------------------------------------
@@ -1051,11 +1051,26 @@ mod tests {
     }
 
     #[test]
-    fn the_platform_queries_are_honest_about_not_having_a_backend() {
-        let ctx = Context::new();
+    fn a_floating_window_has_no_docking_node() {
+        let mut ctx = Context::new();
         assert_eq!(ctx.get_window_dpi_scale(), 1.0);
+        ctx.new_frame();
+        ctx.begin("W");
         assert!(!ctx.is_window_docked());
         assert_eq!(ctx.get_window_dock_id(), 0);
+        ctx.end();
+        ctx.end_frame();
+    }
+
+    #[test]
+    fn a_named_dockspace_keeps_the_identifier_it_was_given() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        let id = ctx.dockspace(0x1234, Some(Vec2 { x: 50.0, y: 20.0 }));
+        assert_eq!(id, 0x1234);
+        ctx.end();
+        ctx.end_frame();
     }
     #[test]
     fn a_colour_survives_the_round_trip_through_bytes() {

@@ -8348,3 +8348,26 @@ los tres intentos por indice, no. Un `$l[$i] = ...` sobre un fichero de 1400 lin
 - el limite esta declarado: el port **no tiene arbol de nodos**, ni tabs, ni splitters.
 
 **Aviso**: quedan **5 rondas** y esto consume una. La fase 3 sigue sin cerrar.
+
+### CERRADA (ronda 480): **fase 3 abierta con el modelo de docking** — 68.2 % medido, 69.2 % real
+
+Lo que la ronda 479 tiro por un `#[test]` duplicado, hecho ahora **sin una sola edicion por indice**: un script que reemplaza por
+**contenido** y un `regex` para los inicializadores. **Compila, 253 tests, clippy, fmt y report limpios.**
+
+- `dock_id` en `Window` (0 = suelta) y `dockspace_id` / `next_window_dock_id` en el contexto;
+- `dockspace(id, size)`: reserva el rectangulo con `dummy` y **devuelve el id** (si le pasan 0, lo deriva de `"DockSpace"`);
+- `dockspace_over_viewport(id)`: el port tiene **un solo viewport**, asi que reserva la ventana donde se llama;
+- `set_next_window_dock_id(id)`;
+- **`is_window_docked` y `get_window_dock_id` dejan de mentir**: pasan de `false` y `0` fijos (ronda 466) a leer el nodo real.
+
+**Tres tests**: una ventana suelta no tiene nodo; un dockspace con **id explicito conserva su identificador** (`0x1234`); y el
+`get_window_dpi_scale` sigue siendo `1.0` porque **no hay backend**.
+
+**Lo que NO es**: el reference tiene arbol de nodos, tabs, splitters y tamanos por nodo. El port guarda **el identificador y el
+rectangulo reservado**: suficiente para que una reescritura llame a `DockSpace` y para que `IsWindowDocked` responda con verdad, pero
+**no es un motor de layout**. Esta escrito en el doc del metodo.
+
+**La leccion de 479 aplicada**: cero `$l[$i] = ...`. El script por contenido acerto a la primera en las seis piezas; el unico ajuste
+fue un `regex` para los dos inicializadores que faltaban, y lo dijo el compilador, no una suposicion mia.
+
+**257 de 377 = 68.2 %** medido; **261 = 69.2 %** real. Quedan **4 rondas**.
