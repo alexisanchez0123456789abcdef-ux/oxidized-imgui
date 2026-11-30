@@ -8302,3 +8302,25 @@ Los cuatro: `color_edit3`, `color_edit4`, `color_picker3`, `color_picker4`, sobr
 `NoInputs` para no mostrar campos, y el picker tiene **rueda** y **barra de alfa**.
 
 **249 de 377 = 66 %** medido; **253 = 67.1 %** real. **251 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 478): **logging** — 67.9 % medido, 69 % real
+
+Siete funciones con un destino de log propio: `LogType { None, Tty, File, Clipboard }`, `log_type` y `log_buffer` en el contexto.
+
+- `log_to_tty`, `log_to_file`, `log_to_clipboard` fijan el destino y **limpian** el buffer;
+- `log_text` y `log_text_v` **solo acumulan si hay destino**;
+- `log_finish` apaga y **devuelve** lo recogido con `core::mem::take`;
+- `log_buttons` dice si hay destino, que es lo que decide si el menu de log se dibuja.
+
+**Una diferencia declarada**: el reference **abre el fichero y escribe a stdout de verdad**. El crate **no toca el sistema de ficheros ni
+la salida estandar**: acumula el texto y lo entrega en `log_finish`. Es una decision, no un olvido: una libreria de GUI no deberia
+escribir ficheros por su cuenta, y menos en una herramienta que se va a usar para reescribir software ajeno.
+
+**El test** comprueba las dos fronteras que importan: **antes** de fijar destino no se recoge nada, y **despues** de `log_finish` el
+buffer queda vacio y el destino apagado.
+
+**256 de 377 = 67.9 %** medido; **260 = 69 %** real. **252 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Aviso de calendario**: quedan **6 rondas** y **121 funciones**. Al ritmo de las ultimas rondas (4-7 por ronda) no se llega al 100 %
+de la API antes de la ronda 40. Lo que **si** es alcanzable: cerrar la fase 3 (docking) y dejar la fase 4 esbozada con lo que el
+usuario pidio, en vez de repartir las seis rondas en getters sueltos.

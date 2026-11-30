@@ -1345,4 +1345,21 @@ mod tests {
         ctx.end_frame();
         assert!(!ctx.draw_list().vertices().is_empty());
     }
+    #[test]
+    fn the_log_collects_only_between_start_and_finish() {
+        let mut ctx = Context::new();
+        // Nothing is collected before a destination is set.
+        ctx.log_text("ignored");
+        assert!(!ctx.log_buttons());
+        ctx.log_to_file();
+        assert!(ctx.log_buttons());
+        ctx.log_text("a ");
+        ctx.log_text_v("b");
+        let collected = ctx.log_finish();
+        assert_eq!(collected, "a b");
+        // Finishing clears the destination and the buffer.
+        assert!(!ctx.log_buttons());
+        ctx.log_text("ignored");
+        assert_eq!(ctx.log_finish(), "");
+    }
 }
