@@ -5919,21 +5919,6 @@ static bool FrameWindowIcons(float mx, float my, bool down, bool* open, ImDrawLi
         *out_list = ImGui::GetWindowDrawList();
     if (out_collapsed != NULL)
         *out_collapsed = ImGui::GetCurrentWindow()->Collapsed;
-    if (diagnostics)
-    {
-        ImGuiWindow* window = ImGui::GetCurrentWindow();
-        ImRect title_bar = window->TitleBarRect();
-        fprintf(stderr, "diag title_h %08x rect %08x %08x %08x %08x\n", Bits(window->TitleBarHeight),
-            Bits(title_bar.Min.x), Bits(title_bar.Min.y), Bits(title_bar.Max.x), Bits(title_bar.Max.y));
-        fprintf(stderr, "diag font_size %08x frame_pad %08x %08x inner %08x menu_pos %d\n",
-            Bits(ImGui::GetFontSize()), Bits(ImGui::GetStyle().FramePadding.x),
-            Bits(ImGui::GetStyle().FramePadding.y), Bits(ImGui::GetStyle().ItemInnerSpacing.x),
-            (int)ImGui::GetStyle().WindowMenuButtonPosition);
-        fprintf(stderr, "diag title_align %08x %08x\n", Bits(ImGui::GetStyle().WindowTitleAlign.x),
-            Bits(ImGui::GetStyle().WindowTitleAlign.y));
-        const ImVec2 text_size = ImGui::CalcTextSize("W", NULL, true);
-        fprintf(stderr, "diag text_size %08x %08x\n", Bits(text_size.x), Bits(text_size.y));
-    }
     ImGui::End();
     ImGui::EndFrame();
     return began;

@@ -7582,3 +7582,26 @@ tabla normal (una spec) y otro para tristate (ninguna), con el historico escrito
 
 **La leccion de esta ronda**: un golden contaminado no solo hace fallar un escenario, **ensena una regla falsa** que acaba escrita
 en el codigo y defendida por un test.
+
+### CERRADA (ronda 447): `window_icons` y `cursor_pos_xy` — **179 de 191**
+
+**`window_icons`**: el reference emitia **cuatro lineas `diag`** que el port no. No era el port: eran `fprintf(stderr, "diag ...")`
+de una instrumentacion temporal para medir la barra de titulo, y **mi comando de regeneracion capturaba `2>&1`**, asi que se
+colaban en el golden. Instrumentacion quitada y golden regenerado **solo con stdout** (123 lineas): **DIFF 0**.
+
+**`cursor_pos_xy`**: el port **se saltaba un `Dummy`**. El driver hace
+
+```cpp
+ImGui::SetCursorPosX(10.0f);  printf("after x");
+ImGui::Dummy(ImVec2(10.0f, 10.0f));   // <-- item obligatorio tras mover el cursor a mano
+ImGui::SetCursorPosY(30.0f);  printf("after y");
+```
+
+y el port iba de `set_cursor_pos_x` a `set_cursor_pos_y` sin el `Dummy`. Ese item es el que **cierra la linea** y devuelve el
+cursor a su inicio: por eso el reference da `x = 8` en `after y` y el port daba `10`. Anadido: **DIFF 0**.
+
+**179 de 191**; quedan **12**. **191** tests, `fmt` y `clippy -D` limpios.
+
+**Un detector que no sirvio**: probe a comparar el numero de `Dummy` por escenario entre el driver y el port. Da **16 discrepancias
+y casi todas son falsas** (el corte por `^}` de la funcion se traga lineas que empiezan con `}` y corta el conteo). Queda
+registrado para no repetirlo: el detector de condiciones de trama fue util porque su patron era inequivoco; este no lo era.

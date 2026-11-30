@@ -8409,6 +8409,9 @@ pub fn cursor_pos_xy_dump() -> String {
             bits(p.x),
             bits(p.y)
         ));
+        // The reference asserts when a manual cursor position is not followed by an item, and the
+        // item is what ends the line and puts the cursor back at its start.
+        ctx.dummy(Vec2 { x: 10.0, y: 10.0 });
         ctx.set_cursor_pos_y(30.0);
         p = ctx.cursor_pos();
         out.push_str(&format!(
