@@ -1505,4 +1505,27 @@ mod tests {
         let classic = ctx.get_style().color_u32(crate::style::Col::WindowBg);
         assert_ne!(classic, light);
     }
+    #[test]
+    fn the_next_item_requests_are_recorded() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        // Neither of these draws: they only record what the next item asked for.
+        ctx.set_next_item_allow_overlap();
+        ctx.set_next_item_selection_user_data(7);
+        ctx.set_next_item_storage_id(0x1234);
+        ctx.text("x");
+        ctx.table_set_bg_color(1, 0xFF00FF00, 0);
+        // A content size behaves as the next window size.
+        ctx.set_next_window_content_size(Vec2 { x: 120.0, y: 80.0 });
+        ctx.end();
+        ctx.end_frame();
+        // The window opened by the request has that size.
+        ctx.new_frame();
+        ctx.begin("S");
+        let size = ctx.get_window_size();
+        ctx.end();
+        ctx.end_frame();
+        assert_eq!(size, Vec2 { x: 120.0, y: 80.0 });
+    }
 }
