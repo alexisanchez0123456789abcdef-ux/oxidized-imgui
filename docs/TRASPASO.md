@@ -7228,3 +7228,31 @@ proyecto ya pago una vez el precio de un widget visual detras de un golden que n
 medida, no hay unidad verificable.
 
 **Revertido**: el driver (los tres probes). Nada de codigo llega a master en esta ronda.
+
+### CERRADA (ronda 435): **`tab_item`** portado y verificado — la pestaña, con el redondeo fuera
+
+Tras la medicion de la ronda anterior, la incognita se resolvio **experimentalmente**: cambiando `TabRounding` a 0 desde el
+driver. El resultado identifica cada grupo de vertices sin ambiguedad:
+
+| estilo | vertices que anade `BeginTabItem` | que son |
+| --- | --- | --- |
+| `TabRounding = 5` (defecto) | **20** | fondo redondeado (16) + label (4) |
+| **`TabRounding = 0`** | **8** | **fondo recto (4) + label (4)** |
+
+**Y el hallazgo que lo bloqueaba**: con el redondeo activo, los 16 vertices del fondo salen con un `white_uv` **distinto**
+(`0x3f18`) del que usa el resto del volcado (`0x3a80`) — el `ImDrawListSharedData` conserva el uv de antes de que el atlas se
+reconstruyera. Es un **artefacto del arnes**, no del widget: con el redondeo fuera, el uv es el consistente.
+
+**La geometria, completa y exacta**:
+
+- `bb = (68,68)-(84,87)`, o sea **16 x 19** = `TabItemCalcSize` (7 del label + 4 + 4 + 1, y 13 + 3 + 3);
+- **fondo**: `(68,69)-(84,86)` = `bb.Min.y + 1` y `bb.Max.y - TabBarBorderSize`, color `TabSelected`;
+- **label**: dibujado en `bb.Min + FramePadding` = `(72,71)`, y su tinta `(1,3)` lo deja en `(73,74)-(79,82)`.
+
+**Implementado**: `begin_tab_item` (fondo + label, tamano de `TabItemCalcSize`) y `end_tab_item` (nada, porque el hijo de
+contenido no esta portado). **El redondeo sigue aparcado**, como el usuario dejo dicho.
+
+**Verificado**: escenario `tab_item` con `TabRounding = 0` en los dos lados, **82 lineas** y **24 vertices** (ventana, barra,
+fondo y label). El port da **DIFF 0 a la primera**.
+
+**189 goldens** (eran 188); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
