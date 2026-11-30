@@ -6630,3 +6630,30 @@ cambio no es solo de estilos sino de una llamada de dibujo que hoy no existe.
 funcion de cinco lineas** (el relleno) mas **dos sustituciones de estilo**. Con eso caen los tres widgets de la familia a la vez.
 
 **`report.ps1 -Check` en verde; 182 goldens; 199 tests.**
+
+### CERRADA (ronda 412): `begin_list_box` y el **hijo con marco** (183 goldens)
+
+La receta de la ronda anterior, ejecutada. **Y funciona a la primera tras un solo ajuste.**
+
+**Lo implementado**:
+
+- **`begin_child_framed`**: un hijo con el estilo de marco — relleno **`FramePadding`** en vez de `WindowPadding`, **fondo `FrameBg`**
+  en su propia lista, y **sin borde propio** (`ChildBorderSize` pasa a `FrameBorderSize`, que es 0), que es lo que dicta el
+  reference en `BeginChildEx`;
+- **`begin_list_box` / `end_list_box`**: tamano por defecto `7.25 lineas + FramePadding*2` truncado, etiqueta a la derecha y el
+  hijo con marco;
+- el campo `child_frame_style` en el Context, consumido con `mem::take` para que un hijo normal no herede el estilo.
+
+**Escenario `list_box`** en los dos lados, con **las dos listas** (la del hijo y la del host): **88 lineas identicas, diff cero**.
+
+**El unico ajuste**: el hijo con marco **no tiene borde**. El port recortaba por `child_border_size` (1) y el reference con
+`FrameStyle` lo pone a `FrameBorderSize` (0), asi que el clip salia desplazado un pixel. Con `border = 0` cuando el hijo va con
+marco, todo cuadra.
+
+**Las tablas siguen verdes**: el cambio solo actua cuando `framed`, y los hijos de tabla no lo piden. Los **178 goldens de
+conformance siguen pasando** junto con el nuevo.
+
+**183 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Y la familia queda abierta**: con el hijo con marco, `begin_list_box` ya esta; `tab_bar` e `input_text_multiline` son ahora
+**el mismo trabajo de dibujo con otro contenido**, no otro problema de infraestructura.
