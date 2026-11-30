@@ -7098,3 +7098,23 @@ una ventana.
 **El port, en la segunda ventana**: **DIFF 0 — identico**, tambien a la primera.
 
 **186 goldens** (eran 185); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 432): la barra **avanza el cursor**, y el golden lo fija
+
+La barra dibujaba, pero el port **no movia el cursor**: cualquier cosa dibujada despues habria caido **debajo** de la barra en el
+reference y **encima** en el port.
+
+**Medido**: en una ventana `(60,60)` con contenido desde `y=68`, el texto `A` que sigue a la barra aparece en **`y=94`**. La barra
+mide `19` de alto (`13` de texto + `2x3` de `FramePadding`), asi que el cursor avanza **26**.
+
+**Implementado**: `end_tab_bar` cierra el clip y llama a `dummy` con el alto de la pestana, que es exactamente lo que hace el
+reference (`ItemSize` de la altura de la barra).
+
+**Verificado**: `tab_bar_cursor`, **72 lineas**, **20 vertices** — los 16 de la barra mas los 4 del glifo — y el port da
+**DIFF 0 a la primera**. El texto del port cae en el **mismo pixel** que el del reference.
+
+**Lo que esto anade**: ya no es solo «dibuja la barra», es **«la barra ocupa el sitio que debe»** — la primera pieza de
+comportamiento de layout de la familia, no de dibujo.
+
+**187 goldens** (eran 186); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios. El README gana los tres goldens en su
+fila y la frase que lo dice: *la barra si avanza el cursor, y `tab_bar_cursor` fija donde cae el siguiente item*.

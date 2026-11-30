@@ -2631,9 +2631,15 @@ impl Context {
         true
     }
 
-    /// `ImGui::EndTabBar`: closes the clip the bar pushed.
+    /// `ImGui::EndTabBar`: closes the clip the bar pushed and advances the cursor past the bar, so the
+    /// next item lands where the reference puts it.
     pub fn end_tab_bar(&mut self) {
         self.draw_list.pop_clip_rect();
+        let tab_height = self.font.size + self.style.frame_padding.y * 2.0;
+        self.dummy(Vec2 {
+            x: 0.0,
+            y: tab_height,
+        });
     }
     /// `ImGui::EndListBox`: closes the framed child the list box opened.
     pub fn end_list_box(&mut self) {
