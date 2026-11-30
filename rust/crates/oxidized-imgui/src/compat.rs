@@ -423,6 +423,89 @@ impl Context {
         self.image(size, uv0, uv1);
     }
 
+    // ---- item queries and small helpers ------------------------------------------------------
+
+    /// `ImGui::IsMouseHoveringRect`: the pointer is inside the rectangle.
+    pub fn is_mouse_hovering_rect(&self, min: Vec2, max: Vec2) -> bool {
+        self.io()
+            .mouse_pos
+            .map(|m| m.x >= min.x && m.x < max.x && m.y >= min.y && m.y < max.y)
+            .unwrap_or(false)
+    }
+
+    /// `ImGui::GetMouseDragDelta`: the movement of this frame while the button is held.
+    pub fn get_mouse_drag_delta(&self, button: usize) -> Vec2 {
+        if self.io().mouse_down.get(button).copied().unwrap_or(false) {
+            self.io().mouse_delta
+        } else {
+            Vec2 { x: 0.0, y: 0.0 }
+        }
+    }
+
+    /// `ImGui::IsAnyItemHovered`.
+    pub fn is_any_item_hovered(&self) -> bool {
+        self.is_item_hovered()
+    }
+
+    /// `ImGui::IsAnyItemActive`.
+    pub fn is_any_item_active(&self) -> bool {
+        self.active_id().is_some()
+    }
+
+    /// `ImGui::IsItemClicked`: the last item is under the pointer and the button went down.
+    pub fn is_item_clicked(&self) -> bool {
+        self.is_item_hovered() && self.io().mouse_clicked[0]
+    }
+
+    /// `ImGui::GetStyleColorVec4`: the colour slot unpacked into its four components.
+    pub fn get_style_color_vec4(&self, col: Col) -> [f32; 4] {
+        let packed = self.style().color_u32(col);
+        [
+            (packed & 0xFF) as f32 / 255.0,
+            ((packed >> 8) & 0xFF) as f32 / 255.0,
+            ((packed >> 16) & 0xFF) as f32 / 255.0,
+            ((packed >> 24) & 0xFF) as f32 / 255.0,
+        ]
+    }
+
+    /// `ImGui::SetItemTooltip`.
+    pub fn set_item_tooltip(&mut self, text: &str) {
+        if self.is_item_hovered() {
+            self.begin_tooltip();
+            self.text(text);
+            self.end_tooltip();
+        }
+    }
+
+    /// `ImGui::SetItemTooltipV`.
+    pub fn set_item_tooltip_v(&mut self, text: &str) {
+        self.set_item_tooltip(text);
+    }
+
+    /// `ImGui::BeginItemTooltip`.
+    pub fn begin_item_tooltip(&mut self) -> bool {
+        if !self.is_item_hovered() {
+            return false;
+        }
+        self.begin_tooltip();
+        true
+    }
+
+    /// `ImGui::GetWindowDpiScale`: the port has no platform backend, so the scale is one.
+    pub fn get_window_dpi_scale(&self) -> f32 {
+        1.0
+    }
+
+    /// `ImGui::IsWindowDocked`: docking is not ported, so no window is ever docked.
+    pub fn is_window_docked(&self) -> bool {
+        false
+    }
+
+    /// `ImGui::GetWindowDockID`.
+    pub fn get_window_dock_id(&self) -> crate::id::ImGuiID {
+        0
+    }
+
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -709,5 +792,40 @@ mod tests {
         ctx.end();
         ctx.end_frame();
         assert!(!ctx.draw_list().vertices().is_empty());
+    }
+    #[test]
+    fn the_mouse_queries_read_the_frame() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        let min = Vec2 { x: 10.0, y: 10.0 };
+        let max = Vec2 { x: 20.0, y: 20.0 };
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 15.0, y: 15.0 });
+        assert!(ctx.is_mouse_hovering_rect(min, max));
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 25.0, y: 15.0 });
+        assert!(!ctx.is_mouse_hovering_rect(min, max));
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 15.0, y: 15.0 });
+        ctx.io_mut().mouse_down[0] = true;
+        ctx.io_mut().mouse_delta = Vec2 { x: 3.0, y: -2.0 };
+        assert_eq!(ctx.get_mouse_drag_delta(0), Vec2 { x: 3.0, y: -2.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        assert_eq!(ctx.get_mouse_drag_delta(0), Vec2 { x: 0.0, y: 0.0 });
+        assert!(!ctx.is_any_item_active());
+        ctx.end_frame();
+    }
+
+    #[test]
+    fn a_style_colour_unpacks_into_its_components() {
+        let ctx = Context::new();
+        let rgba = ctx.get_style_color_vec4(crate::style::Col::Text);
+        // The text colour is opaque white in the default style.
+        assert_eq!(rgba, [1.0, 1.0, 1.0, 1.0]);
+    }
+
+    #[test]
+    fn the_platform_queries_are_honest_about_not_having_a_backend() {
+        let ctx = Context::new();
+        assert_eq!(ctx.get_window_dpi_scale(), 1.0);
+        assert!(!ctx.is_window_docked());
+        assert_eq!(ctx.get_window_dock_id(), 0);
     }
 }

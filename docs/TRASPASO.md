@@ -8081,3 +8081,22 @@ diez restantes para que ninguno se quede sin ejecutar.
 lo rechazo, y esta bien que lo hiciera: si hubiera pasado, el test habria estado midiendo otra cosa.
 
 **194 de 377 = 51.5 %**; faltan **183**. **230 tests**, 191+1 goldens, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 466): doce **getters y ayudas** — **54.6 %**
+
+Lote de consultas y ayudas pequenas, todas delegando en estado existente:
+
+`is_mouse_hovering_rect`, `get_mouse_drag_delta`, `is_any_item_active`, `is_item_clicked`, `get_style_color_vec4`,
+`set_item_tooltip`, `set_item_tooltip_v`, `begin_item_tooltip`, `get_window_dpi_scale`, `is_window_docked`, `get_window_dock_id`.
+
+**Tres tests nuevos** (233 en total), uno de ellos ejerciendo la consulta de rectangulo con el raton **dentro y fuera**, el delta con
+el boton **apretado y suelto**, y otro comprobando que el color de texto del estilo se descompone en `[1, 1, 1, 1]`.
+
+**Dos honestidades deliberadas**: `get_window_dpi_scale` devuelve `1.0`, `is_window_docked` devuelve `false` y
+`get_window_dock_id` devuelve `0`. No son atajos: el port **no tiene backend de plataforma** ni docking portado, y devolver otra
+cosa seria inventar. El test lo deja escrito.
+
+**Un campo privado mas de la cuenta**: `hovered_id`, `active_id` y `last_item_hovered` no se ven desde `compat`, asi que las
+consultas usan las vias publicas (`is_item_hovered()`, `active_id()`), que es lo correcto.
+
+**206 de 377 = 54.6 %**; faltan **171**. **233 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
