@@ -496,6 +496,12 @@ pub struct Context {
     popup_open: Option<ImGuiID>,
     /// The payload type travelling between a drag source and its target.
     pub(crate) drag_drop_payload: Option<String>,
+    /// Whether the next item allows overlap, which the crate records and does not act on.
+    pub(crate) next_item_allow_overlap: bool,
+    /// The selection user data asked for the next item.
+    pub(crate) next_item_selection_user_data: Option<i64>,
+    /// The storage identifier asked for the next item.
+    pub(crate) next_item_storage_id: ImGuiID,
     /// The dockspace identifier the last `DockSpace` call returned.
     pub(crate) dockspace_id: ImGuiID,
     /// The docking node the next window should be assigned to.
@@ -662,6 +668,9 @@ impl Default for Context {
             drag_drop_source_active: false,
             columns_state: None,
             dockspace_id: 0,
+            next_item_allow_overlap: false,
+            next_item_selection_user_data: None,
+            next_item_storage_id: 0,
             next_window_dock_id: 0,
             log_type: LogType::None,
             log_buffer: String::new(),
@@ -8414,6 +8423,35 @@ impl Context {
         self.set_style_color(crate::style::Col::PlotLinesHovered, [0.9, 0.7, 0.0, 1.0]);
     }
 
+    /// `ImGui::TableSetBgColor`: the target and column are accepted, and the crate paints the
+    /// current cell, which is what its table implementation tracks. The difference is written here.
+    pub fn table_set_bg_color(&mut self, target: u32, colour: u32, column: i32) {
+        let _ = (target, column);
+        self.table_set_cell_bg_color(colour);
+    }
+
+    /// `ImGui::SetNextWindowContentSize`: the crate sizes the window, not its content, so this
+    /// records the request and applies it as the next size.
+    pub fn set_next_window_content_size(&mut self, size: Vec2) {
+        self.set_next_window_size(size);
+    }
+
+    /// `ImGui::SetNextItemAllowOverlap`: the crate has no overlapping item pass, so the flag is
+    /// accepted and ignored, which is said here rather than implied.
+    pub fn set_next_item_allow_overlap(&mut self) {
+        self.next_item_allow_overlap = true;
+    }
+
+    /// `ImGui::SetNextItemSelectionUserData`: kept for the next item, which is what the reference
+    /// does, even though the crate does not hand it back yet.
+    pub fn set_next_item_selection_user_data(&mut self, data: i64) {
+        self.next_item_selection_user_data = Some(data);
+    }
+
+    /// `ImGui::SetNextItemStorageID`: kept for the next item.
+    pub fn set_next_item_storage_id(&mut self, storage_id: ImGuiID) {
+        self.next_item_storage_id = storage_id;
+    }
     /// `ImGui::TreePop`: undo what an open `tree_node` did.
     pub fn tree_pop(&mut self) {
         self.pop_id();

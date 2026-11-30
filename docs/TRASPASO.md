@@ -8563,3 +8563,20 @@ mismo `ff262626` que aparece en los 192 goldens). Y que `light` y `classic` dan 
 estan.
 
 **287 de 377 = 76.1 %** medido; **291 = 77.2 %** real. **262 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 488): **TableSetBgColor y cinco `SetNext*`** — 77.5 % medido, 78.5 % real
+
+- `table_set_bg_color(target, colour, column)`: el port **pinta la celda actual**, que es lo que su tabla rastrea; el target y la
+  columna se aceptan y se ignoran, y esta escrito.
+- `set_next_window_content_size`: el port **dimensiona la ventana, no su contenido**, asi que lo aplica como el proximo tamano. El test
+  lo comprueba abriendo una ventana y midiendo.
+- `set_next_item_allow_overlap`: **se guarda y no se actua** sobre el (no hay pasada de items solapados). Escrito.
+- `set_next_item_selection_user_data` y `set_next_item_storage_id`: se **guardan** para el siguiente item, que es exactamente lo que
+  hace el reference, aunque el port todavia no los devuelva.
+
+**Tres campos nuevos** en el contexto para esos tres, con su init.
+
+**El test** verifica lo unico observable: que pedir un tamano de contenido **abre la ventana con ese tamano**, y que las otras cuatro
+llamadas **no rompen ni dibujan de mas**.
+
+**292 de 377 = 77.5 %** medido; **296 = 78.5 %** real. **263 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **85**.
