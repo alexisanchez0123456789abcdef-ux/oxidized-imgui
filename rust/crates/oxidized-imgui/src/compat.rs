@@ -641,6 +641,39 @@ impl Context {
     pub fn get_font_tex_uv_white_pixel(&self) -> Vec2 {
         self.draw_list().white_uv
     }
+    // ---- contextual popups -------------------------------------------------------------------
+
+    /// `ImGui::BeginPopupContextItem`: a right click on the last item opens the popup.
+    pub fn begin_popup_context_item(&mut self, str_id: &str) -> bool {
+        let name = if str_id.is_empty() {
+            format!("{:08x}", self.current_id())
+        } else {
+            str_id.to_string()
+        };
+        if self.is_item_hovered() && self.io().mouse_clicked[1] {
+            self.open_popup(&name);
+        }
+        self.begin_popup(&name, None)
+    }
+
+    /// `ImGui::BeginPopupContextWindow`: a right click anywhere in the window opens the popup.
+    pub fn begin_popup_context_window(&mut self, str_id: &str) -> bool {
+        let name = if str_id.is_empty() { "window" } else { str_id };
+        if self.is_window_hovered() && self.io().mouse_clicked[1] {
+            self.open_popup(name);
+        }
+        self.begin_popup(name, None)
+    }
+
+    /// `ImGui::BeginPopupContextVoid`: a right click with no window under the pointer.
+    pub fn begin_popup_context_void(&mut self, str_id: &str) -> bool {
+        let name = if str_id.is_empty() { "void" } else { str_id };
+        if !self.is_window_hovered() && self.io().mouse_clicked[1] {
+            self.open_popup(name);
+        }
+        self.begin_popup(name, None)
+    }
+
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -1147,5 +1180,21 @@ mod tests {
         ctx.end();
         ctx.end_frame();
         assert!(!ctx.draw_list().vertices().is_empty());
+    }
+    #[test]
+    fn a_contextual_popup_opens_only_with_a_right_click() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        // Without a right click none of the three opens anything.
+        assert!(!ctx.begin_popup_context_item("P"));
+        assert!(!ctx.begin_popup_context_window("P"));
+        assert!(!ctx.begin_popup_context_void("P"));
+        // Once opened by name, the window variant finds it.
+        ctx.open_popup("P");
+        let opened = ctx.begin_popup_context_window("P");
+        ctx.end();
+        ctx.end_frame();
+        assert!(opened);
     }
 }

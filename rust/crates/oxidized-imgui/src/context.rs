@@ -4049,6 +4049,7 @@ impl Context {
     pub fn close_current_popup(&mut self) {
         self.popup_pending_close = true;
     }
+
     /// `ImGui::BeginPopup`: the popup's window, anchored where the caller asks for.
     ///
     /// A popup owns a draw list of its own, which is why the window hosting it keeps its list aside
