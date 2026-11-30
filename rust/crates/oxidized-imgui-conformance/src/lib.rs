@@ -79,6 +79,7 @@ pub const SCENARIOS: &[&str] = &[
     "input_text_multiline",
     "tab_bar_empty",
     "tab_bar_empty_small",
+    "tab_bar_cursor",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11148,6 +11149,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "list_box" => Some(list_box_dump()),
         "tab_bar_empty" => Some(tab_bar_empty_dump()),
         "tab_bar_empty_small" => Some(tab_bar_empty_small_dump()),
+        "tab_bar_cursor" => Some(tab_bar_cursor_dump()),
         "input_text_multiline" => Some(input_text_multiline_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
@@ -12071,6 +12073,57 @@ pub fn image_button_dump() -> String {
             out.push_str("frame 1 lists 1\n");
             out.push_str("list 0 W\n");
             let body = dump("image_button", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `tab_bar_cursor` scenario: what the reference does with the cursor after a tab bar, which the
+/// item printed underneath pins.
+pub fn tab_bar_cursor_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tab_bar_cursor.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("tab_bar_cursor fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario tab_bar_cursor\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.begin_tab_bar("##tb");
+        ctx.end_tab_bar();
+        ctx.text("A");
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("tab_bar_cursor", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
