@@ -12,3 +12,10 @@ version = "0.0.0"
 dependencies = [
  "oxidized-imgui",
 ]
+
+[[package]]
+name = "oxidized-imgui-soft"
+version = "0.0.0"
+dependencies = [
+ "oxidized-imgui",
+]

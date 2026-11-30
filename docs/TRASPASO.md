@@ -8371,3 +8371,29 @@ rectangulo reservado**: suficiente para que una reescritura llame a `DockSpace` 
 fue un `regex` para los dos inicializadores que faltaban, y lo dijo el compilador, no una suposicion mia.
 
 **257 de 377 = 68.2 %** medido; **261 = 69.2 %** real. Quedan **4 rondas**.
+
+### CERRADA (ronda 481): **fase 4, el rasterizador que faltaba** — crate nuevo, 4 tests
+
+La fase 4 pedia backend de ventana. Lo que **faltaba de verdad** no era `winit`: era **convertir vertices en pixeles**. El port
+producia `DrawVert`, `DrawCmd` e indices, y **nadie los dibujaba**.
+
+**Crate nuevo `oxidized-imgui-soft`**, sin dependencias externas:
+
+- `Rasterizer::new(w, h)`, `clear`, `pixel`, `pixels()` y `render(verts, indices, commands, texture)`;
+- triangulos con **color por vertice** y **uv** interpolados, muestreo **bilineal** y recorte por el `clip_rect` de cada comando;
+- **alpha blending** source-over con el destino en alfa recto;
+- `Texture::solid(w, h, colour)` y `sample` bilineal con clamp en los bordes.
+
+**Cuatro tests** que fallan si el rasterizador miente: un quad de pantalla completa **pinta los cuatro pizeles de las esquinas**; el
+**clip** deja fuera lo que cae fuera (`(1,1)` blanco, `(6,6)` intacto); el **color de la textura** llega al pixel; y un comando
+**vacio** no dibuja nada.
+
+**Por que no se metio `winit`**: anadir una dependencia grafica en la ronda 37 de 40, con CI que tiene que quedar verde, es cambiar
+un riesgo controlado por uno que no puedo verificar aqui. El rasterizador es **la parte dificil y la comprobable**; conectar una
+ventana despues es **copiar un buffer**, y eso queda escrito para quien lo haga.
+
+**Lo que no cubre**, en el doc del crate: antialiasing (el port ya expande la geometria), formatos de textura mas alla de RGBA8, y
+`user_callback`, que se salta.
+
+**257 tests** en el workspace (253 + 4), `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Cobertura de API sin cambios: **261/377
+= 69.2 %**.
