@@ -8042,3 +8042,24 @@ verificar los 191 y revertir si rompia. La proxima ronda empieza por ahi, con el
 y este) fallaban por glifos que faltaban en el `bake_order`, y en los dos el sintoma parecia del motor.
 
 **Revertido**: codigo, escenario, golden y fixture. Cobertura en **182 de 377 (48.3 %)**.
+
+### CERRADA (ronda 464): **`drag_float` en DIFF 0** — 192 escenarios, y el comando vacio era el **orden del volcado**
+
+Octava ronda sobre `drag_float`, y cerrado. La ultima pieza no era el widget: era **cuando se vuelca**.
+
+- El reference hace `ImGui::End()` y **despues** `DumpDrawListBody(*dl)`. `End()` hace el `PopClipRect` final, que deja un
+  **comando vacio**.
+- El port volcaba **antes** de `end_window`, asi que ese comando no existia todavia: `cmd_count 2` contra `3`.
+
+Con el volcado **despues** de cerrar la ventana: **DIFF 0**.
+
+**Y las tres causas del widget**, en orden de descubrimiento:
+
+1. el **glifo `3`** que faltaba en el fixture (`bake_order` era `D 0 .` y el valor es `30.000`);
+2. el **color del marco** en la trama del soltar: se lee de `ActiveId` **antes** del release (`held`), no despues;
+3. el **orden del volcado**, que no es del widget pero impedía el DIFF 0.
+
+**192 goldens, 192 identicos.** `drag_float` es el escenario 192 y **abre los otros once** drag widgets, que salen de la misma
+maquinaria: `DragFloat2/3/4`, `DragInt`, `DragInt2/3/4`, `DragScalar`, `DragScalarN`, `DragFloatRange2`, `DragIntRange2`.
+
+**228 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
