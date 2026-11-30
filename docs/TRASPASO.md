@@ -6713,3 +6713,19 @@ aborde; y la medida demuestra que el coste no esta en el dibujo sino en **el lay
 sospechaba cuando lo descarto por tamano.
 
 **Revertido**: solo el driver (no hubo codigo de port que revertir).
+
+### CERRADA (ronda 415): `examples/table.rs`, el segundo ejemplo ejecutable
+
+El rubric tiene **`backends y ejemplos`** con peso abierto, y el port solo tenia `hello`. Se anade **`table`**, que dibuja lo
+que mas piezas tiene de todas: una **tabla de tres columnas con cabecera y cuatro filas**, con `ROW_BG`, `BORDERS_INNER_V` y
+los dos `BORDERS_OUTER`.
+
+**Verificado mirandolo**: `cargo run -p oxidized-imgui --example table` escribe `target/table.png` — **68 triangulos** — y la
+imagen se lee entera: la banda de cabecera mas oscura con `A B C`, las cuatro filas con sus bandas alternas, las lineas
+verticales interiores y el borde exterior. Todo con la fuente real de `misc/fonts/ProggyClean.ttf` y el atlas construido en
+el propio ejemplo.
+
+**Lo que aporta**: el unico artefacto del proyecto que **se mira** y que ejercita la tabla completa —la misma que tiene
+**35 goldens** detras— sin depender del arnes de conformance. Es la prueba de que el port **dibuja**, no solo de que coincide.
+
+`fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.
