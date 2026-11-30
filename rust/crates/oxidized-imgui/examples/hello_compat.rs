@@ -8,7 +8,6 @@
 //!
 //! Run it with `cargo run -p oxidized-imgui --example hello_compat`, and read `target/hello_compat.png`.
 
-use oxidized_imgui::compat::ImGui;
 use oxidized_imgui::draw_list::Vec2;
 use oxidized_imgui::font_atlas::build_atlas;
 use oxidized_imgui::render_cpu::{Image, Texture};

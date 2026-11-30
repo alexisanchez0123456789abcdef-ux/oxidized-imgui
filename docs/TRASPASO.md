@@ -7370,3 +7370,32 @@ escrito con esa fachada, que produce **los mismos 300 triangulos**.
 re-medir.
 
 **218 tests** (eran 214); `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 440): **+33 funciones de API** — de 35.6 % a **44.8 %**
+
+Fase 2 del plan (`docs/API.md`), ejecutada: la fachada pasa de **129 a 162** funciones de las 362 de `imgui.h`.
+
+**Lo implementado**, todo en `compat.rs` como metodos inherentes sobre `Context` (asi cuentan en la metrica y son la API
+real, no un trait aparte):
+
+- **ciclo de vida**: `new_frame`, `begin`, `begin_ex`, `end`;
+- **io, estilo y lista**: `get_io`, `get_io_mut`, `get_style`, `get_style_mut`, `get_window_draw_list`, `get_color_u32`;
+- **geometria de ventana**: `get_window_pos/size/width/height`, `get_scroll_x/y`, `get_scroll_max_x/y`;
+- **cursor y layout**: `get_cursor_pos`, `get_cursor_pos_x/y`, `get_cursor_screen_pos`, `get_content_region_avail`,
+  `get_text_line_height`, `get_text_line_height_with_spacing`, `get_frame_height_with_spacing`;
+- **tiempo, version e item**: `get_time`, `get_frame_count`, `get_version`, `get_item_rect_min/max/size`;
+- **raton**: `get_mouse_pos`, `is_mouse_down`;
+- **tablas**: `get_column_index`, `get_row_index`, `get_columns_count`.
+
+**Cada uno delega** en el estado que el crate ya mantiene y verifica: no hay logica nueva, y eso es deliberado — un alias que
+inventara comportamiento seria peor que su ausencia.
+
+**Cinco tests nuevos** (220 en total): la grafia del frame, los getters leyendo la ventana en la que se esta (posicion, tamano,
+cursor **relativo frente a pantalla**), la version del reference, el avance de trama y tiempo, y la bandera no visual.
+
+**Un error mio corregido sobre la marcha**: la primera asercion comparaba `get_cursor_pos()` con `get_cursor_screen_pos()` como
+si fueran iguales; son **relativa y absoluta**, y el test fallo por eso. Ahora comprueba la relacion correcta:
+`pantalla = ventana + local`.
+
+**162 de 362 = 44.8 %**; **220 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **200**, y `docs/API.md` esta
+al dia con la cifra nueva.
