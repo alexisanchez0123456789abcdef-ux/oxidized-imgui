@@ -6279,3 +6279,27 @@ primera**. Verifica a la vez el **formateo** del numero, el **campo** que lo mue
 **La familia de inputs, cerrada en su forma barata**: `input_int` e `input_float` comparten camino con `input_text`, y su
 escenario verifica formateo, campo y parseo de vuelta. Lo que sigue sin oraculo son los **botones de paso** y la **edicion por
 teclado**, ambos fuera del alcance del harness.
+
+### MEDIDO Y REVERTIDO (ronda 399): `checkbox_flags`, y el limite del teselado AA, ya nombrado
+
+`CheckboxFlags` es pequeno: derivar `all_on`/`any_on`, llamar a `Checkbox` y poner o quitar el bit. Portado, y el **bitfield
+coincide** —`bits 5` en los dos lados—, pero el **dibujo no**: los 20 vertices de la **marca de verificacion** salen en
+posiciones distintas (la parte fraccionaria difiere), es decir el **teselado de la polilinea AA** no coincide con el del
+reference en ese desplazamiento subpixel.
+
+**Es la tercera vez que aparece el mismo limite**, y ahora tiene nombre:
+
+| unidad | sintoma | causa comun |
+| --- | --- | --- |
+| `plot_histogram` | columnas con alfa 0 de mas | teselado AA |
+| `Image` (marco) | 12 vs 20 vertices | teselado AA |
+| **`checkbox_flags`** | **marca con vertices distintos** | **teselado AA** |
+
+Y el detalle que lo hace interesante: el escenario `checkbox` **si pasa** con una marca dibujada. O sea que el teselado del
+port coincide **en las coordenadas enteras** de `checkbox` y **no** en las de `checkbox_flags`. Eso convierte el limite en algo
+**medible y localizado**: no es «el AA esta mal», es «el AA difiere cuando la coordenada no es entera».
+
+**Lo que queda escrito para el siguiente intento**: atacar el teselado una sola vez, con un escenario minimo de **una linea AA**
+en coordenadas enteras y otro en fraccionarias, y comparar los vertices. Eso sustituye a tres investigaciones por separado.
+
+**Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
