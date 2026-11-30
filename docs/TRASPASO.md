@@ -7726,3 +7726,34 @@ Efecto: de **2477 lineas distintas a 962**, y el tamano pasa de `3362/2492` a `3
 dibuja un rectangulo blanco.
 
 **190 de 191**; queda **`input_text_clipboard`**. **191** tests, `fmt` y `clippy -D` limpios.
+
+### CERRADA (ronda 453): **191 de 191** — la rama `ref/docking` esta completa
+
+`input_text_clipboard`, el ultimo. **Tres glifos que faltaban en el fixture**, cada uno a la vista en su trama:
+
+| trama | buffer | caracter |
+| --- | --- | --- |
+| 17 | `Hello worldHello worldZ` | **`Z`** |
+| 22 | `HellWo world` | **`W`** |
+| (antes) | `Hello world` | **`H`**, **`w`**, **`d`** |
+
+El `bake_order` del escenario decia en su comentario «Every letter of "Hello world" plus the ones the test types» y le faltaban
+**cinco**. Al reference da igual —dibuja con la fuente completa—; el port solo tiene los glifos del fixture y **se comia esos
+caracteres**. Con los 20 caracteres: **DIFF 0**.
+
+Y con eso **191 de 191**, `fmt`, `clippy -D`, `report.ps1 -Check` y **221 tests** en verde (`ini_roundtrip` actualizado al
+`Collapsed=` que ahora se escribe siempre).
+
+### Resumen de la migracion al arbol `docking`
+
+De 166 a **191**: **25 escenarios**, y la leccion que resume todos:
+
+| causa | escenarios |
+| --- | --- |
+| **arnes**: condicion de trama imposible (`frame == 6` en un bucle de 4), captura de `stderr` en los goldens, `imgui.ini` del disco, bucles de trama cortos, volcado en la trama equivocada | **16** |
+| **fixture**: glifos que faltaban en el `bake_order` | **2** |
+| **port**: el `outer_extend` de la cabecera, el `Collapsed=` del ini, el fallback de `SortTristate`, el maximo traducido del clip del menu | **5** |
+| **medido y aparcado** | 2 (`window_pos_cond` se arreglo al alinear el driver) |
+
+**Dieciseis de veinticinco eran del arnes.** Adoptar el arbol nuevo no solo trajo docking: destapo que el arnes tenia escenarios
+que no probaban lo que decian.
