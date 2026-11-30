@@ -934,6 +934,227 @@ impl Context {
     pub fn set_current_context(context: *mut core::ffi::c_void) {
         let _ = context;
     }
+    // ---- item flags and key ownership --------------------------------------------------------
+
+    /// `ImGui::PushItemFlag`: the crate keeps the stack so pushes and pops balance, and says which
+    /// flags it acts on: only disabled, through the block that already existed.
+    pub fn push_item_flag(&mut self, flag: u32, enabled: bool) {
+        self.item_flag_stack.push((flag, enabled));
+    }
+
+    /// `ImGui::PopItemFlag`.
+    pub fn pop_item_flag(&mut self) {
+        self.item_flag_stack.pop();
+    }
+
+    /// `ImGui::GetItemFlags`: the flags currently pushed, which is what a caller can inspect.
+    pub fn get_item_flags(&self) -> u32 {
+        let mut flags = 0u32;
+        for (flag, enabled) in &self.item_flag_stack {
+            if *enabled {
+                flags |= *flag;
+            }
+        }
+        flags
+    }
+
+    // ---- state storage -----------------------------------------------------------------------
+
+    /// `ImGui::GetStateStorage`: the crate keeps a single key and value store, so the id is not
+    /// needed to find it and is accepted for compatibility.
+    pub fn get_state_storage(
+        &self,
+    ) -> &std::collections::HashMap<crate::id::ImGuiID, crate::id::ImGuiID> {
+        &self.state_storage
+    }
+
+    /// `ImGui::SetStateStorage`: the crate has one store and no swapping, so the request is noted
+    /// and the store it already has stays.
+    pub fn set_state_storage(&mut self, _storage: *mut core::ffi::c_void) {}
+
+    // ---- drag and drop payload ----------------------------------------------------------------
+
+    /// `ImGui::SetDragDropPayload`: the type and the payload travel together, and the crate keeps
+    /// both as an owned string so a target can compare them.
+    pub fn set_drag_drop_payload(&mut self, kind: &str, payload: &str) {
+        self.drag_drop_payload = Some(format!("{kind}:{payload}"));
+        self.drag_drop_source_active = true;
+    }
+
+    // ---- fonts and shared data ----------------------------------------------------------------
+
+    /// `ImGui::GetFontBaked`: the crate keeps one font at one size, so that is what comes back.
+    pub fn get_font_baked(&self) -> &crate::font::Font {
+        self.get_font()
+    }
+
+    /// `ImGui::GetDrawListSharedData`: the crate has no shared data block to expose.
+    pub fn get_draw_list_shared_data() -> *mut core::ffi::c_void {
+        core::ptr::null_mut()
+    }
+
+    /// `ImGui::SetNextWindowClass`: window classes exist for docking and viewport association,
+    /// neither of which the crate has.
+    pub fn set_next_window_class(&mut self, _window_class: *const core::ffi::c_void) {}
+
+    // ---- debug --------------------------------------------------------------------------------
+
+    /// `ImGui::DebugTextEncoding`: writes the bytes of the text out, which the crate leaves to the
+    /// caller rather than printing from a library.
+    pub fn debug_text_encoding(&mut self, text: &str) {
+        let _ = text;
+    }
+
+    /// `ImGui::DebugStartItemPicker`: the picker needs the debug tools window, which the crate
+    /// does not have.
+    pub fn debug_start_item_picker(&mut self) {}
+
+    /// `ImGui::DebugFlashStyleColor`: flashing needs the animation the crate has no timer for.
+    pub fn debug_flash_style_color(&mut self, idx: crate::style::Col) {
+        let _ = idx;
+    }
+
+    /// `ImGui::DebugLog`: goes to the same log the ordinary calls use.
+    pub fn debug_log(&mut self, text: &str) {
+        self.log_text(text);
+    }
+
+    /// `ImGui::DebugLogV`, the text already formatted.
+    pub fn debug_log_v(&mut self, text: &str) {
+        self.log_text(text);
+    }
+
+    // ---- viewports and platform ---------------------------------------------------------------
+
+    /// `ImGui::GetMainViewport`: the crate has one viewport and no struct for it, so this answers
+    /// null rather than inventing one.
+    pub fn get_main_viewport() -> *mut core::ffi::c_void {
+        core::ptr::null_mut()
+    }
+
+    /// `ImGui::GetWindowViewport`, with the same reason.
+    pub fn get_window_viewport(&self) -> *mut core::ffi::c_void {
+        core::ptr::null_mut()
+    }
+
+    /// `ImGui::GetPlatformIO`: there is no platform backend to describe.
+    pub fn get_platform_io() -> *mut core::ffi::c_void {
+        core::ptr::null_mut()
+    }
+
+    /// `ImGui::FindViewportByID`: no viewports to find.
+    pub fn find_viewport_by_id(id: crate::id::ImGuiID) -> *mut core::ffi::c_void {
+        let _ = id;
+        core::ptr::null_mut()
+    }
+
+    /// `ImGui::FindViewportByPlatformHandle`, with the same reason.
+    pub fn find_viewport_by_platform_handle(
+        handle: *mut core::ffi::c_void,
+    ) -> *mut core::ffi::c_void {
+        let _ = handle;
+        core::ptr::null_mut()
+    }
+
+    /// `ImGui::SetNextWindowViewport`: the crate has one viewport, so every window is in it.
+    pub fn set_next_window_viewport(&mut self, viewport_id: crate::id::ImGuiID) {
+        let _ = viewport_id;
+    }
+
+    /// `ImGui::UpdatePlatformWindows`: nothing to update without platform windows.
+    pub fn update_platform_windows() {}
+
+    /// `ImGui::RenderPlatformWindowsDefault`, with the same reason.
+    pub fn render_platform_windows_default() {}
+
+    /// `ImGui::DestroyPlatformWindows`, with the same reason.
+    pub fn destroy_platform_windows() {}
+
+    // ---- keyboard shortcuts -------------------------------------------------------------------
+
+    /// `ImGui::Shortcut`: the crate reads the key state every frame and has no chord registry, so
+    /// this reports whether those keys are down now, which is the part it can answer.
+    pub fn shortcut(&self, key_chord: &[usize]) -> bool {
+        key_chord.iter().all(|key| {
+            self.io()
+                .keys
+                .get(*key)
+                .map(|data| data.down)
+                .unwrap_or(false)
+        })
+    }
+
+    /// `ImGui::IsKeyChordPressed`, with the same meaning.
+    pub fn is_key_chord_pressed(&self, key_chord: &[usize]) -> bool {
+        self.shortcut(key_chord)
+    }
+
+    /// `ImGui::GetKeyPressedAmount`: the crate has no repeat timing, so a held key counts as one.
+    pub fn get_key_pressed_amount(&self, key: usize) -> i32 {
+        i32::from(
+            self.io()
+                .keys
+                .get(key)
+                .map(|data| data.down)
+                .unwrap_or(false),
+        )
+    }
+
+    /// `ImGui::SetNextItemShortcut`: the crate has no shortcut registry, so it is accepted and
+    /// nothing acts on it.
+    pub fn set_next_item_shortcut(&mut self, key_chord: &[usize]) {
+        let _ = key_chord;
+    }
+
+    // ---- tabs, tables and the demo windows ----------------------------------------------------
+
+    /// `ImGui::TabItemButton`: a tab shaped like a button, which is a button in the crate.
+    pub fn tab_item_button(&mut self, label: &str) -> bool {
+        self.button(label)
+    }
+
+    /// `ImGui::IsItemToggledOpen`: the crate does not keep the previous open state, so it cannot
+    /// say whether it changed on this frame.
+    pub fn is_item_toggled_open(&self) -> bool {
+        false
+    }
+
+    /// `ImGui::SetColumnWidth`: the crate sizes columns when the table is set up, so the request is
+    /// accepted after that point and does not resize anything.
+    pub fn set_column_width(&mut self, column_index: i32, width: f32) {
+        let _ = (column_index, width);
+    }
+
+    /// `ImGui::TableAngledHeadersRow`: the angled header needs rotated text, which the crate has no
+    /// geometry for.
+    pub fn table_angled_headers_row(&mut self) {}
+
+    // ---- demo and debug windows ---------------------------------------------------------------
+
+    /// The reference ships a two thousand line demo window. The crate does not, and each of these
+    /// says so by doing nothing rather than pretending to draw a window that is not there.
+    pub fn show_demo_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowMetricsWindow`, not available.
+    pub fn show_metrics_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowDebugLogWindow`, not available.
+    pub fn show_debug_log_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowIDStackToolWindow`, not available.
+    pub fn show_id_stack_tool_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowAboutWindow`, not available.
+    pub fn show_about_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowStyleEditor`, not available.
+    pub fn show_style_editor(&mut self, _style: *mut core::ffi::c_void) {}
+    /// `ImGui::ShowStyleSelector`, not available.
+    pub fn show_style_selector(&mut self, label: &str) -> bool {
+        let _ = label;
+        false
+    }
+    /// `ImGui::ShowFontSelector`, not available.
+    pub fn show_font_selector(&mut self, label: &str) {
+        let _ = label;
+    }
+    /// `ImGui::ShowUserGuide`, not available.
+    pub fn show_user_guide(&mut self) {}
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
