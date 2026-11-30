@@ -4,6 +4,11 @@ Pre-alpha. This directory is where the implementation lives; everything outside 
 Dear ImGui, kept unmodified as the reference.
 
 ## Running it
+What is in here, measured rather than remembered: **184 scenarios**, each with a golden dump compared
+against the C++ tree, and **209 tests** across nineteen test binaries. The numbers drift, so they are
+written down where they can be checked: `cargo test` prints them, and
+`Get-ChildItem crates/oxidized-imgui-conformance/tests/golden/*.txt` counts the goldens.
+
 
 Three examples build an atlas from `misc/fonts/ProggyClean.ttf`, draw, and write a PNG under
 `target/`. None of them needs a GPU or a window:

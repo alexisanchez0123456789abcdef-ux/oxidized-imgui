@@ -6837,3 +6837,26 @@ la misma imagen y `report.ps1 -Check` fallo en el acto («is out of date; run re
 **regenera** el script desde `progress.json`. La imagen va al README, que si es texto libre.
 
 `report.ps1 -Check` en verde; 184 goldens; 199 tests.
+
+### CERRADA (ronda 422): auditoria de coherencia, y el contador que nadie seguia
+
+Revision de que lo que dicen los documentos coincide con el repo. **Lo que cuadra**:
+
+| | documento | real |
+| --- | --- | --- |
+| escenarios | 184 | **184** |
+| goldens | 184 | **184** |
+| ejemplos | 3 | **3** |
+
+**Lo que no cuadraba**: el **numero de tests**. Todas las entradas del traspaso desde hace veinte rondas dicen **199 tests**, y
+`cargo test` da hoy **209**. Nadie lo estaba midiendo: el contador crecia con cada escenario nuevo y el texto no.
+
+**Arreglado donde se puede comprobar**: `rust/README.md` lleva ahora una linea con las cifras **medidas**, y al lado **donde
+verificarlas** —`cargo test` las imprime y `Get-ChildItem .../tests/golden/*.txt` cuenta los goldens—. Las entradas antiguas del
+traspaso **se dejan como estan**: decian 199 cuando eran 199, y reescribir un historico para que cuadre con hoy seria mentir
+sobre el pasado.
+
+**Lo que enseña**: un documento que cita un numero **caduca en silencio**. La unica defensa es que el numero vaya con **el
+comando que lo comprueba**, y eso es lo que ahora tiene el README.
+
+**184 goldens = 184 escenarios**; **209 tests**; `report.ps1 -Check` en verde.
