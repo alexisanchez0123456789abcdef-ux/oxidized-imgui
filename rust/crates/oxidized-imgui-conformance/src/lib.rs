@@ -71,6 +71,7 @@ pub const SCENARIOS: &[&str] = &[
     "slider_angle",
     "input_int",
     "input_float",
+    "checkbox_flags",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11133,6 +11134,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "slider_angle" => Some(slider_angle_dump()),
         "input_int" => Some(input_int_dump()),
         "input_float" => Some(input_float_dump()),
+        "checkbox_flags" => Some(checkbox_flags_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
         "io_events" => Some(io_events_dump()),
@@ -11844,6 +11846,59 @@ pub fn input_float_dump() -> String {
                 value.to_bits(),
                 if ret { 1 } else { 0 }
             ));
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `checkbox_flags` scenario: two bitfield checkboxes, one on and one off, with the AA line table
+/// the check mark needs taken from the fixture instead of a placeholder.
+pub fn checkbox_flags_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/checkbox_flags.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("checkbox_flags fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(parse_line_uvs(&text));
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario checkbox_flags\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        let mut bits = 5u32;
+        ctx.checkbox_flags("A", &mut bits, 1);
+        ctx.checkbox_flags("B", &mut bits, 2);
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("checkbox_flags", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+            out.push_str(&format!("bits {bits}\n"));
         }
         ctx.end_window();
         ctx.end_frame();

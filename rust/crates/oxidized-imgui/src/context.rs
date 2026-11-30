@@ -8479,6 +8479,22 @@ impl Context {
     }
 
     /// `ImGui::Checkbox`: a square box plus a label. Returns true on the frame it is toggled.
+    /// `ImGui::CheckboxFlags`: a checkbox over a bitfield, on when every bit of `flags_value` is set.
+    /// The reference draws a dash for the partial case; the port has no mixed mark yet, so a partial
+    /// bitfield reads as unchecked.
+    pub fn checkbox_flags(&mut self, label: &str, flags: &mut u32, flags_value: u32) -> bool {
+        let mut state = (*flags & flags_value) == flags_value;
+        let pressed = self.checkbox(label, &mut state);
+        if pressed {
+            if state {
+                *flags |= flags_value;
+            } else {
+                *flags &= !flags_value;
+            }
+        }
+        pressed
+    }
+
     pub fn checkbox(&mut self, label: &str, value: &mut bool) -> bool {
         let id = self.get_id(label);
         let square = self.frame_height();
