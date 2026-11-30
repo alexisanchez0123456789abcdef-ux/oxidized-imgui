@@ -1952,6 +1952,42 @@ static void DumpInputInt()
         ImGui::End();
         ImGui::EndFrame();
     }
+}// InputFloat: the number formatted with three decimals into the text field.
+static void DumpInputFloat()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario input_float\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[4] = { '0', '.', '2', '5' };
+    for (int i = 0; i < 4; i++) baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 4);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags wflags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, wflags);
+        float value = 0.25f;
+        ImGui::SetNextItemWidth(120.0f);
+        const bool ret = ImGui::InputFloat("##f", &value, 0.0f, 0.0f, "%.3f");
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+            printf("value %08x ret %d\n", Bits(value), ret ? 1 : 0);
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
 }static void DumpValueHelpers()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -10639,6 +10675,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "input_int") == 0)
     {
         DumpInputInt();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "input_float") == 0)
+    {
+        DumpInputFloat();
         ImGui::DestroyContext();
         return 0;
     }

@@ -6849,6 +6849,19 @@ impl Context {
         self.selectable_box(label, selected, Vec2::default(), false, false, true)
     }
 
+    /// `ImGui::InputFloat`: the same wrapper as the integer input, with the three decimal format the
+    /// reference gives it by default.
+    pub fn input_float(&mut self, label: &str, value: &mut f32) -> bool {
+        let mut buffer = format!("{value:.3}");
+        let changed = self.input_text(label, &mut buffer);
+        if changed {
+            if let Ok(parsed) = buffer.trim().parse::<f32>() {
+                *value = parsed;
+            }
+        }
+        changed
+    }
+
     /// `ImGui::InputInt`: the reference formats the number, hands it to `InputText` and parses the
     /// edited text back, so the port does the same instead of growing a second editing path.
     pub fn input_int(&mut self, label: &str, value: &mut i32) -> bool {

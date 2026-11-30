@@ -70,6 +70,7 @@ pub const SCENARIOS: &[&str] = &[
     "color_button",
     "slider_angle",
     "input_int",
+    "input_float",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11131,6 +11132,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "color_button" => Some(color_button_dump()),
         "slider_angle" => Some(slider_angle_dump()),
         "input_int" => Some(input_int_dump()),
+        "input_float" => Some(input_float_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
         "io_events" => Some(io_events_dump()),
@@ -11786,6 +11788,62 @@ pub fn input_int_dump() -> String {
                 out.push('\n');
             }
             out.push_str(&format!("value {value} ret {}\n", if ret { 1 } else { 0 }));
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `input_float` scenario: the number formatted with three decimals into the text field, and read
+/// back unchanged.
+pub fn input_float_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/input_float.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("input_float fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario input_float\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        let mut value = 0.25f32;
+        ctx.set_next_item_width(120.0);
+        let ret = ctx.input_float("##f", &mut value);
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("input_float", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+            out.push_str(&format!(
+                "value {:08x} ret {}\n",
+                value.to_bits(),
+                if ret { 1 } else { 0 }
+            ));
         }
         ctx.end_window();
         ctx.end_frame();
