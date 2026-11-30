@@ -23,6 +23,7 @@
 
 pub mod atlas;
 pub mod atlas_pack;
+pub mod compat;
 pub mod context;
 pub mod draw_list;
 pub mod draw_list_splitter;

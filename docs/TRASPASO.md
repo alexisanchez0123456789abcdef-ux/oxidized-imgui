@@ -7341,3 +7341,32 @@ implementar el estado de seleccion entre tramas (`tab_bar_selected`) con `presse
 
 **Revertido**: el driver. Nada de codigo a master en esta ronda: la pieza no esta verificada y el protocolo no permite fusionar
 a medias.
+
+### CERRADA (ronda 439): **la metrica correcta** y la fachada con nombres de ImGui
+
+El objetivo que el usuario fijo —«Oxidized-ImGui tiene que ser un ImGui completamente hecho en Rust»— cambia la metrica, y
+eso destapo un error mio de bulto: yo venia dando el **89.9 %** del rubric cuando la pregunta era por la **API**.
+
+**Medido**, contra `imgui.h` del arbol fijado:
+
+| | |
+| --- | --- |
+| funciones publicas declaradas en `namespace ImGui` | **362** |
+| presentes en el crate (`pub fn` en snake_case) | **129** |
+| **cobertura de API** | **35.6 %** |
+| faltan | **233** |
+
+**El 89.9 % y el 35.6 % no se contradicen**: el primero mide la *calidad* de lo portado (con goldens detras); el segundo, la
+*superficie* disponible. Para «cambiar sin batallar» manda el segundo.
+
+**Y el hallazgo que mas duele**: `Begin`, `End`, `CreateContext` y `NewFrame` **no existian con esos nombres**. El port usaba
+`begin_window_ex`, `end_window`, `Context::new`. Es decir: una interfaz escrita en ImGui **no compilaba**.
+
+**Implementado**: `src/compat.rs`, un trait `ImGui` que expone la grafia del reference — `new_frame`, `end_frame`, `begin`,
+`begin_ex`, `end` — sin tocar el `Context`, con tres tests. Y `examples/hello_compat.rs`: el **mismo** frame que `hello.rs`
+escrito con esa fachada, que produce **los mismos 300 triangulos**.
+
+**`docs/API.md`** nuevo: la cifra, el desglose por areas (orientativo, con solapamiento), el plan por fases y los comandos para
+re-medir.
+
+**218 tests** (eran 214); `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
