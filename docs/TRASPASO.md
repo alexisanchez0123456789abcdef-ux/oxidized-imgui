@@ -7496,3 +7496,42 @@ lo pide y el popup dibujandose esa misma trama ya estaba bien.
 **Lo que esta tanda ensena**: de cuatro escenarios arreglados, **solo uno era del port** (el `outer_extend`); los otros tres
 eran del **arnes** — dos bucles de trama cortos y un golden obsoleto. Adoptar el arbol nuevo no solo anadio docking: **destapo
 que el arnes tenia escenarios que no probaban lo que decian**.
+
+### CERRADA (ronda 444): dos mas del **mismo bug del driver** — **172 de 191**
+
+Tras arreglar `close_current_popup` e `ime_input_queue`, escribi un **detector**: recorre `driver.cpp`, y para cada funcion busca el
+bucle `for (int frame = 0; frame < M; frame++)` y comprueba si hay `frame == K` con `K >= M` — una condicion **imposible**.
+
+**Encontro dos mas**:
+
+| escenario | bucle | comparaba |
+| --- | --- | --- |
+| `TablesColumnEnabled` | 6 tramas | `frame == 6` |
+| `WindowPosCond` | 4 tramas | `frame == 6` |
+
+- `TablesColumnEnabled` pretendia deshabilitar la columna y luego re-habilitarla en la trama 4. Arreglado a **trama 2**, golden
+  regenerado, y el port da **DIFF 0**.
+- `WindowPosCond` pretendia probar `ImGuiCond_Always` al final. Arreglado a **trama 3**: ahora **3 lineas** de diferencia, y no por
+  el bucle.
+
+**`ime_input_queue`**: el IME se inyectaba en la trama 6 de un bucle de **5**, asi que el escenario **nunca inyectaba nada** y el
+golden solo probaba que el buffer no cambiase. Arreglado a la trama 2: ahora el reference mete `áñ` y el port, que ya lo hacia,
+da **DIFF 0**.
+
+**172 de 191**; quedan **19**. El detector queda como herramienta: dos condiciones imposibles mas habrian pasado desapercibidas.
+
+### APARCADO CON MEDIDA: `window_pos_cond`
+
+Con el bucle arreglado, la diferencia es de **3 lineas** y la causa **no esta aislada**:
+
+| trama | reference | port |
+| --- | --- | --- |
+| 0 | `(60,60)` | `(100,100)` |
+| 1 | `(60,60)` | `(100,100)` |
+| 2 | `(60,60)` | `(200,200)` |
+| 3 | `(200,200)` | `(200,200)` |
+
+El reference **ignora `ImGuiCond_FirstUseEver`** en las tramas 0-2 y se queda en la posicion por defecto; el port lo aplica, como
+hacia contra el arbol anterior, donde el escenario pasaba. `imgui.cpp` desactiva `FirstUseEver` solo cuando hay settings cargadas
+(`SetWindowConditionAllowFlags(window, ImGuiCond_FirstUseEver, false)`), y el driver no toca el ini en este escenario: **la causa
+queda abierta**. Es el primer escenario del lote cuya diferencia es de comportamiento y no de arnes.

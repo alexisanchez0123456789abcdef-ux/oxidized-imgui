@@ -3350,7 +3350,7 @@ static void DumpTablesColumnEnabled()
         ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
         ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 80.0f);
         ImGui::TableSetupColumn("C", ImGuiTableColumnFlags_WidthFixed, 100.0f);
-        if (frame == 6)
+        if (frame == 2)
             ImGui::TableSetColumnEnabled(1, false);
         if (frame == 4)
             ImGui::TableSetColumnEnabled(1, true);
@@ -4054,7 +4054,7 @@ static void DumpImeInputQueue()
     {
         io.MousePos = ImVec2(xs[frame], ys[frame]);
         io.MouseDown[0] = left[frame];
-        if (frame == 6)
+        if (frame == 2)
             io.AddInputCharactersUTF8("\xC3\xA1\xC3\xB1");
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -4213,7 +4213,7 @@ static void DumpWindowPosCond()
             ImGui::SetNextWindowPos(ImVec2(100.0f, 100.0f), ImGuiCond_FirstUseEver);
         else if (frame == 1)
             ImGui::SetNextWindowPos(ImVec2(200.0f, 200.0f), ImGuiCond_FirstUseEver);
-        else if (frame == 6)
+        else if (frame == 3)
             ImGui::SetNextWindowPos(ImVec2(200.0f, 200.0f), ImGuiCond_Always);
         else
             ImGui::SetNextWindowPos(ImVec2(30.0f, 40.0f), ImGuiCond_FirstUseEver);
