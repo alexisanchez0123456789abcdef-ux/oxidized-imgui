@@ -4,7 +4,7 @@ Pre-alpha. This directory is where the implementation lives; everything outside 
 Dear ImGui, kept unmodified as the reference.
 
 ## Running it
-What is in here, measured rather than remembered: **188 scenarios**, each with a golden dump compared
+What is in here, measured rather than remembered: **189 scenarios**, each with a golden dump compared
 against the C++ tree, and **214 tests** across twenty-one test binaries. The numbers drift, so they are
 written down where they can be checked: `cargo test` prints them, and
 `Get-ChildItem crates/oxidized-imgui-conformance/tests/golden/*.txt` counts the goldens.
@@ -38,7 +38,7 @@ instead of against our own expectations:
 | Identifier stack | `get_id`, `push_id`, `pop_id` seed like the reference | `context::tests::ids_nest_like_the_reference` |
 | `PrimRectUV` | identical draw-list dump, byte for byte | `oxidized-imgui-conformance/tests/golden.rs` |
 | `PrimRect`, `AddRectFilled` (pixel-aligned), `AddLineH` | identical draw-list dump, byte for byte | same, scenarios `prim_rect`, `rect_filled`, `line_h` |
-| Tab bar, empty | the bar line under a clip of its own: one pixel high, along the bottom of a nineteen pixel tab, reaching four pixels past the window content on each side, in the selected tab colour. Tabs themselves are **not** ported yet; the bar follows the cursor in x and y and does advance it, and `tab_bar_cursor` pins where the next item lands | golden `tab_bar_empty`, `tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset` |
+| Tab bar, empty | the bar line under a clip of its own: one pixel high, along the bottom of a nineteen pixel tab, reaching four pixels past the window content on each side, in the selected tab colour. A tab draws its background and its label with the rounding off; the rounded top and the content child are **not** ported yet, and `tab_bar_cursor` pins where the next item lands | golden `tab_bar_empty`, `tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`, `tab_item` |
 | Window geometry and cursor layout | style defaults, content region, `Dummy`/`SameLine` advance, remembered pos/size | `window_layout` golden + `context::tests` |
 | Mouse input | rounded position, delta, click/release from the down duration, double-click counter | `io_mouse_events` golden |
 | Keyboard input | queued events with duplicate filtering, down durations, `IsKeyPressed`, modifiers from `ImGuiMod_*` | `io_keyboard_events` golden |

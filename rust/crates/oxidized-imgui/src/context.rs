@@ -2632,6 +2632,52 @@ impl Context {
         true
     }
 
+    /// `ImGui::BeginTabItem`: the tab's background and its label, with the tab bar already open. The
+    /// rounded top the reference draws when `TabRounding` is not zero is **not** ported; the scenario
+    /// sets it to zero, so this is the straight-cornered case.
+    pub fn begin_tab_item(&mut self, label: &str) -> bool {
+        let shown = rendered_text(label);
+        let label_size = self.calc_text_size(shown);
+        let pad = self.style.frame_padding;
+        let min = self.window().cursor;
+        // `TabItemCalcSize`: the label plus the frame padding on both sides, and one pixel to round
+        // the width up, with no close button to make room for.
+        let size = Vec2 {
+            x: label_size.x + pad.x * 2.0 + 1.0,
+            y: label_size.y + pad.y * 2.0,
+        };
+        let max = Vec2 {
+            x: min.x + size.x,
+            y: min.y + size.y,
+        };
+        // `TabItemBackground`: one pixel off the top and off the bottom, in the selected tab colour.
+        let colour = self.style.color_u32(crate::style::Col::TabSelected);
+        self.draw_list.add_rect_filled(
+            Vec2 {
+                x: min.x,
+                y: min.y + 1.0,
+            },
+            Vec2 {
+                x: max.x,
+                y: max.y - 1.0,
+            },
+            colour,
+        );
+        self.draw_list.add_text(
+            &self.font,
+            self.font.size,
+            Vec2 {
+                x: min.x + pad.x,
+                y: min.y + pad.y,
+            },
+            self.style.color_u32(crate::style::Col::Text),
+            shown,
+        );
+        true
+    }
+
+    /// `ImGui::EndTabItem`: nothing to close, since the tab's content child is not ported yet.
+    pub fn end_tab_item(&mut self) {}
     /// `ImGui::EndTabBar`: closes the clip the bar pushed and advances the cursor past the bar, so the
     /// next item lands where the reference puts it.
     pub fn end_tab_bar(&mut self) {
