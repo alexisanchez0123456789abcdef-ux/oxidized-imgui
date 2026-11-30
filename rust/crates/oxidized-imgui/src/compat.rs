@@ -1377,4 +1377,41 @@ mod tests {
         ctx.log_text("ignored");
         assert_eq!(ctx.log_finish(), "");
     }
+    #[test]
+    fn every_slider_variant_draws_and_keeps_its_components() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        let mut f2 = [0.1f32, 0.2];
+        let mut f3 = [0.1f32, 0.2, 0.3];
+        let mut f4 = [0.1f32, 0.2, 0.3, 0.4];
+        let mut i2 = [1i32, 2];
+        let mut i3 = [1i32, 2, 3];
+        let mut i4 = [1i32, 2, 3, 4];
+        let mut single = 0.5f32;
+        let mut whole = 2i32;
+        assert!(!ctx.slider_float2("F2", &mut f2, 0.0, 1.0));
+        assert_eq!(f2, [0.1, 0.2]);
+        assert!(!ctx.slider_float3("F3", &mut f3, 0.0, 1.0));
+        assert_eq!(f3, [0.1, 0.2, 0.3]);
+        assert!(!ctx.slider_float4("F4", &mut f4, 0.0, 1.0));
+        assert_eq!(f4, [0.1, 0.2, 0.3, 0.4]);
+        assert!(!ctx.slider_int2("I2", &mut i2, 0, 10));
+        assert_eq!(i2, [1, 2]);
+        assert!(!ctx.slider_int3("I3", &mut i3, 0, 10));
+        assert_eq!(i3, [1, 2, 3]);
+        assert!(!ctx.slider_int4("I4", &mut i4, 0, 10));
+        assert_eq!(i4, [1, 2, 3, 4]);
+        assert!(!ctx.slider_scalar_f32("S", &mut single, 0.0, 1.0));
+        assert_eq!(single, 0.5);
+        assert!(!ctx.slider_scalar_n("SN", &mut [0.1f32, 0.2], 0.0, 1.0));
+        let size = Vec2 { x: 40.0, y: 120.0 };
+        assert!(!ctx.v_slider_float("V", &mut single, 0.0, 1.0, size));
+        assert!(!ctx.v_slider_int("VI", &mut whole, 0, 10, size));
+        assert!(!ctx.v_slider_scalar("VS", &mut single, 0.0, 1.0, size));
+        assert_eq!(whole, 2);
+        ctx.end();
+        ctx.end_frame();
+        assert!(!ctx.draw_list().vertices().is_empty());
+    }
 }

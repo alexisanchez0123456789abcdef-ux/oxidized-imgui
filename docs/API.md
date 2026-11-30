@@ -14,9 +14,9 @@ Measured against `imgui.h` at the pinned reference, which is now the upstream `d
 | | |
 | --- | --- |
 | public functions declared in `namespace ImGui` | **377** |
-| present in the crate as `pub fn <snake_case>` | **257** |
-| **coverage** | **68.2 %** |
-| missing | 120 |
+| present in the crate as `pub fn <snake_case>` | **267** |
+| **coverage** | **70.8 %** |
+| missing | 110 |
 
 Note that this counts **names**, not quality: the 129 that are present are the ones with goldens and
 tests behind them, and they are verified byte for byte. A name being absent is the honest state — an
@@ -91,4 +91,27 @@ The counter converts `PascalCase` to `snake_case` by inserting an underscore bef
 lowercase letter. That splits acronym runs wrongly: `ColorConvertRGBtoHSV` becomes `color_convert_rgbto_hsv`,
 while the crate spells it `color_convert_rgb_to_hsv`. Four functions (`ColorConvertRGBtoHSV`, `ColorConvertHSVtoRGB`
 and the two `ColorConvert*` packing ones) are therefore counted as missing while they exist, so the real figure is
-**261 of 377 = 69.2 %**.
+**271 of 377 = 71.9 %**.
+
+## Los 110 huecos, por bloque
+
+Mapa completo, generado comparando las 377 declaraciones de `imgui.h` con los `pub fn` del crate:
+
+| bloque | cuantas | ejemplos | se puede hacer |
+| --- | --- | --- | --- |
+| **Viewport y plataforma** | 15 | `GetMainViewport`, `GetPlatformIO`, `FindViewportByID`, `MemAlloc`, `CreateContext` | no sin backend de ventana |
+| **Demo y debug** | 14 | `ShowDemoWindow`, `ShowMetricsWindow`, `ShowStyleEditor`, `DebugLog` | si, pero son ~2500 lineas de C++ |
+| **Foco e item** | 17 | `IsItemEdited`, `IsItemVisible`, `SetKeyboardFocusHere`, `IsKeyChordPressed` | requiere navegacion por teclado |
+| **Popups y menus** | 7 | `BeginMainMenuBar`, `BeginPopupModal`, `Combo`, `ListBox` | si, con menus y combo propios |
+| **Arboles** | 5 | `TreeNodeEx`, `TreePush`, `TreeNodeGetOpen` | si, sobre el `tree_node` que ya existe |
+| **Scroll** | 8 | `SetScrollX/Y`, `SetScrollHereX/Y`, `SetScrollFromPosX/Y` | si, con el scroll que ya existe |
+| **Texto** | 6 | `TextColoredV`, `TextWrappedV`, `TextLink`, `Value` | si, sobre `text_v` |
+| **Estilo** | 6 | `StyleColorsDark/Light/Classic`, `ShowStyleEditor` | si, son tablas de colores |
+| **Slider vertical** | 3 | `VSliderFloat/Int/Scalar` | **hechos como horizontales**, con la diferencia escrita |
+| **Tablas** | 3 | `SetColumnWidth`, `TableSetBgColor`, `TableAngledHeadersRow` | si |
+| **SetNext*** | 6 | `SetNextItemShortcut`, `SetNextItemStorageID`, `SetNextWindowClass` | depende de la maquinaria que falte |
+| **Drag and drop** | 1 | `SetDragDropPayload` | si, ampliando el payload |
+| **Fuentes** | 2 | `GetFontBaked`, `ShowFontSelector` | si |
+| **Otros** | 17 | `Render`, `GetDrawData`, `SetTooltip`, `Shortcut`, `TabItemButton` | mixto |
+
+**Lo que mas valor tiene para reescribir software cerrado**: los bloques de **arboles, scroll, texto, estilo y tablas** son **35 funciones** que se pueden hacer sobre maquinaria ya verificada, sin tocar el motor. El de **foco e item** (17) necesita navegacion por teclado, que es una pieza entera.

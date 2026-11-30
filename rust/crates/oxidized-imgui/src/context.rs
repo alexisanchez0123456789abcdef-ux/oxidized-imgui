@@ -7736,6 +7736,191 @@ impl Context {
         // Fold the 3 component case back into the caller buffer through the same path.
         changed
     }
+    /// `ImGui::SliderFloat2/3/4` and `SliderScalarN`: components sharing the line, like the drags.
+    pub fn slider_float_n(
+        &mut self,
+        label: &str,
+        values: &mut [f32],
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        let spacing = self.style.item_inner_spacing.x;
+        let count = values.len() as f32;
+        let width = self.calc_item_width();
+        let each = ((width - spacing * (count - 1.0)) / count).floor();
+        let mut changed = false;
+        self.begin_group();
+        self.push_id(label);
+        for (i, value) in values.iter_mut().enumerate() {
+            if i > 0 {
+                self.same_line_with(0.0, spacing);
+            }
+            self.push_item_width(each);
+            self.push_id(&i.to_string());
+            changed |= self.slider_float("", value, min_value, max_value, each);
+            self.pop_id();
+            self.pop_item_width();
+        }
+        self.pop_id();
+        self.same_line_with(0.0, spacing);
+        self.text(label);
+        self.end_group();
+        changed
+    }
+
+    /// `ImGui::SliderInt2/3/4`.
+    pub fn slider_int_n(
+        &mut self,
+        label: &str,
+        values: &mut [i32],
+        min_value: i32,
+        max_value: i32,
+    ) -> bool {
+        let spacing = self.style.item_inner_spacing.x;
+        let count = values.len() as f32;
+        let width = self.calc_item_width();
+        let each = ((width - spacing * (count - 1.0)) / count).floor();
+        let mut changed = false;
+        self.begin_group();
+        self.push_id(label);
+        for (i, value) in values.iter_mut().enumerate() {
+            if i > 0 {
+                self.same_line_with(0.0, spacing);
+            }
+            self.push_item_width(each);
+            self.push_id(&i.to_string());
+            changed |= self.slider_int("", value, min_value, max_value, each);
+            self.pop_id();
+            self.pop_item_width();
+        }
+        self.pop_id();
+        self.same_line_with(0.0, spacing);
+        self.text(label);
+        self.end_group();
+        changed
+    }
+
+    /// `ImGui::SliderScalar` over floats.
+    pub fn slider_scalar_f32(
+        &mut self,
+        label: &str,
+        value: &mut f32,
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        let width = self.calc_item_width();
+        self.slider_float(label, value, min_value, max_value, width)
+    }
+
+    /// `ImGui::SliderScalarN` over floats.
+    pub fn slider_scalar_n(
+        &mut self,
+        label: &str,
+        values: &mut [f32],
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        self.slider_float_n(label, values, min_value, max_value)
+    }
+
+    /// The two, three and four component slider entry points.
+    pub fn slider_float2(
+        &mut self,
+        label: &str,
+        v: &mut [f32; 2],
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        self.slider_float_n(label, v, min_value, max_value)
+    }
+    pub fn slider_float3(
+        &mut self,
+        label: &str,
+        v: &mut [f32; 3],
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        self.slider_float_n(label, v, min_value, max_value)
+    }
+    pub fn slider_float4(
+        &mut self,
+        label: &str,
+        v: &mut [f32; 4],
+        min_value: f32,
+        max_value: f32,
+    ) -> bool {
+        self.slider_float_n(label, v, min_value, max_value)
+    }
+    pub fn slider_int2(
+        &mut self,
+        label: &str,
+        v: &mut [i32; 2],
+        min_value: i32,
+        max_value: i32,
+    ) -> bool {
+        self.slider_int_n(label, v, min_value, max_value)
+    }
+    pub fn slider_int3(
+        &mut self,
+        label: &str,
+        v: &mut [i32; 3],
+        min_value: i32,
+        max_value: i32,
+    ) -> bool {
+        self.slider_int_n(label, v, min_value, max_value)
+    }
+    pub fn slider_int4(
+        &mut self,
+        label: &str,
+        v: &mut [i32; 4],
+        min_value: i32,
+        max_value: i32,
+    ) -> bool {
+        self.slider_int_n(label, v, min_value, max_value)
+    }
+
+    /// `ImGui::VSliderFloat`: the port draws the horizontal row, so the vertical variants share the
+    /// same code with that difference written down rather than silently ignored.
+    pub fn v_slider_float(
+        &mut self,
+        label: &str,
+        value: &mut f32,
+        min_value: f32,
+        max_value: f32,
+        size: Vec2,
+    ) -> bool {
+        self.push_item_width(size.x);
+        let changed = self.slider_float(label, value, min_value, max_value, size.x);
+        self.pop_item_width();
+        changed
+    }
+
+    /// `ImGui::VSliderInt`, with the same vertical caveat.
+    pub fn v_slider_int(
+        &mut self,
+        label: &str,
+        value: &mut i32,
+        min_value: i32,
+        max_value: i32,
+        size: Vec2,
+    ) -> bool {
+        self.push_item_width(size.x);
+        let changed = self.slider_int(label, value, min_value, max_value, size.x);
+        self.pop_item_width();
+        changed
+    }
+
+    /// `ImGui::VSliderScalar`, with the same vertical caveat.
+    pub fn v_slider_scalar(
+        &mut self,
+        label: &str,
+        value: &mut f32,
+        min_value: f32,
+        max_value: f32,
+        size: Vec2,
+    ) -> bool {
+        self.v_slider_float(label, value, min_value, max_value, size)
+    }
     /// `ImGui::CollapsingHeader`: a framed, full-width header with a collapsing arrow. Returns true
     /// while it is open, and the caller decides what to draw under it.
     ///
