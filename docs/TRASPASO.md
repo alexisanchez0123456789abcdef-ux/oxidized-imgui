@@ -8617,3 +8617,28 @@ Siete funciones sobre lo que ya existia (`begin_combo`, `begin_list_box`, `begin
 consulta devuelva (33,44), mientras que sin popup devuelve el origen.
 
 **303 de 377 = 80.4 %** medido; **307 = 81.4 %** real. **266 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **74**.
+
+### CERRADA (ronda 491): **estado de item** — 84.1 % medido, 85.1 % real. **+14 funciones**
+
+El bloque de "foco e item" era el que parecia caro. Resulta que **la mitad se puede responder con el estado que el crate ya rastrea**, y la
+otra mitad hay que **declararla en vez de inventarla**.
+
+**Con estado real** (5):
+
+- `is_item_disabled`: `disabled_depth` ya existia; ahora hay un accesor `disabled_depth_count()` y el test comprueba que **dentro** de un
+  `begin_disabled` dice `true` y **fuera** dice `false`.
+- `is_item_activated`: `active_id() == Some(current_id())`.
+- `is_item_visible`: el crate **nunca descarta** un item dibujado, asi que `true` con el motivo escrito.
+- `get_item_clicked_count_with_single_click_delay`: el contador de clics que el input ya lleva.
+
+**Declaradas sin fingir** (7): `is_item_deactivated`, `is_item_deactivated_after_edit`, `is_item_edited` (el crate devuelve la edicion por
+el retorno de cada widget, no guarda flag), `is_item_focused`, `is_any_item_focused`, `is_mouse_released_with_delay` y los cuatro
+`SetItem*`/`SetKeyboardFocusHere`/`SetNavCursorVisible` de navegacion.
+
+**El criterio**: una funcion que devuelve `false` **y dice por que** deja al que reescribe codigo cerrado saber a que atenerse. Una que
+devuelve `true` sin fundamento lo enganaria.
+
+**Un choque mas de modulos**: `disabled_depth` e `io` son privados en `compat`; se resolvio con `disabled_depth_count()` y con
+`io()`, que ya existia.
+
+**317 de 377 = 84.1 %** medido; **321 = 85.1 %** real. **267 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **60**.

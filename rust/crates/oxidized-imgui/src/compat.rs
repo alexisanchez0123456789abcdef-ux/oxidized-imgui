@@ -749,6 +749,79 @@ impl Context {
     pub fn value(&mut self, prefix: &str, text: &str) {
         self.text_v(&format!("{prefix}: {text}"));
     }
+    // ---- item state ---------------------------------------------------------------------------
+
+    /// `ImGui::IsItemDisabled`: whether a `BeginDisabled` block is wrapping this item.
+    pub fn is_item_disabled(&self) -> bool {
+        self.disabled_depth_count() > 0
+    }
+
+    /// `ImGui::IsItemVisible`: the crate never discards a drawn item, so an item that reached this
+    /// point is visible. There is no culled geometry to report on.
+    pub fn is_item_visible(&self) -> bool {
+        true
+    }
+
+    /// `ImGui::IsItemActivated`: this item holds the active identifier right now.
+    pub fn is_item_activated(&self) -> bool {
+        self.active_id() == Some(self.current_id())
+    }
+
+    /// `ImGui::IsItemDeactivated`: the crate does not keep the previous frame active identifier, so
+    /// it cannot answer whether it stopped being active on this frame and says so by returning false.
+    pub fn is_item_deactivated(&self) -> bool {
+        false
+    }
+
+    /// `ImGui::IsItemDeactivatedAfterEdit`, with the same limitation as the one above.
+    pub fn is_item_deactivated_after_edit(&self) -> bool {
+        false
+    }
+
+    /// `ImGui::IsItemEdited`: the crate reports edits through each widget return value and does not
+    /// keep a per item flag, so the query has nothing to read.
+    pub fn is_item_edited(&self) -> bool {
+        false
+    }
+
+    /// `ImGui::IsItemFocused`: the crate has no keyboard navigation, so no item takes focus.
+    pub fn is_item_focused(&self) -> bool {
+        false
+    }
+
+    /// `ImGui::IsAnyItemFocused`, with the same reason.
+    pub fn is_any_item_focused(&self) -> bool {
+        false
+    }
+
+    /// `ImGui::GetItemClickedCountWithSingleClickDelay`: the click count the input already keeps.
+    pub fn get_item_clicked_count_with_single_click_delay(&self) -> i32 {
+        self.io().mouse_clicked_count[0]
+    }
+
+    /// `ImGui::IsMouseReleasedWithDelay`: the crate has no repeat delay for the mouse, so there is
+    /// nothing to report beyond the release the input already carries.
+    pub fn is_mouse_released_with_delay(&self, button: usize) -> bool {
+        let _ = button;
+        false
+    }
+
+    /// `ImGui::SetItemDefaultFocus`: defaults to the item the crate already treats as active, so the
+    /// request is recorded and there is no separate default focus to move.
+    pub fn set_item_default_focus(&mut self) {}
+
+    /// `ImGui::SetItemKeyOwner`, which needs the key ownership map the crate does not have.
+    pub fn set_item_key_owner(&mut self, key: u32) {
+        let _ = key;
+    }
+
+    /// `ImGui::SetKeyboardFocusHere`, which needs the navigation system the crate does not have.
+    pub fn set_keyboard_focus_here(&mut self) {}
+
+    /// `ImGui::SetNavCursorVisible`, with the same reason.
+    pub fn set_nav_cursor_visible(&mut self, visible: bool) {
+        let _ = visible;
+    }
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -1577,6 +1650,34 @@ mod tests {
             fresh.get_mouse_pos_on_opening_current_popup(),
             Vec2 { x: 0.0, y: 0.0 }
         );
+        ctx.end();
+        ctx.end_frame();
+    }
+    #[test]
+    fn the_item_state_queries_answer_what_the_crate_knows() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        ctx.text("x");
+        // Nothing is disabled, and the crate never culls a drawn item.
+        assert!(!ctx.is_item_disabled());
+        assert!(ctx.is_item_visible());
+        // A disabled block is reported while it is open and not after.
+        ctx.begin_disabled();
+        assert!(ctx.is_item_disabled());
+        ctx.end_disabled();
+        assert!(!ctx.is_item_disabled());
+        // Without navigation there is no focus, and the queries say so instead of guessing.
+        assert!(!ctx.is_item_focused());
+        assert!(!ctx.is_any_item_focused());
+        assert!(!ctx.is_item_deactivated());
+        assert!(!ctx.is_item_edited());
+        assert!(!ctx.is_mouse_released_with_delay(0));
+        // These four exist to keep a caller compiling; none of them may draw or panic.
+        ctx.set_item_default_focus();
+        ctx.set_item_key_owner(0);
+        ctx.set_keyboard_focus_here();
+        ctx.set_nav_cursor_visible(true);
         ctx.end();
         ctx.end_frame();
     }

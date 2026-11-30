@@ -8549,6 +8549,10 @@ impl Context {
     pub fn get_mouse_pos_on_opening_current_popup(&self) -> Vec2 {
         self.popup_open_pos.unwrap_or(Vec2 { x: 0.0, y: 0.0 })
     }
+    /// How many `BeginDisabled` blocks are open, which `IsItemDisabled` reports.
+    pub(crate) fn disabled_depth_count(&self) -> u32 {
+        self.disabled_depth
+    }
     /// `ImGui::TreePop`: undo what an open `tree_node` did.
     pub fn tree_pop(&mut self) {
         self.pop_id();
