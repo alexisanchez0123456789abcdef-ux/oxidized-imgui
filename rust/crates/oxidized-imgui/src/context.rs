@@ -341,7 +341,7 @@ struct GroupSnapshot {
 /// The text a slider prints for its value: the three decimals `SliderFloat` uses, the bare integer of
 /// `SliderInt`, or the whole degrees `SliderAngle` shows.
 #[derive(Clone, Copy, Debug)]
-enum SliderTextFormat {
+pub enum SliderTextFormat {
     ThreeDecimals,
     Integer,
     Degrees,
@@ -504,6 +504,10 @@ pub struct Context {
     pub(crate) next_item_storage_id: ImGuiID,
     /// The dockspace identifier the last `DockSpace` call returned.
     pub(crate) dockspace_id: ImGuiID,
+    /// The `PushItemFlag` stack, kept so pushes and pops balance.
+    pub(crate) item_flag_stack: Vec<(u32, bool)>,
+    /// The single key and value store the state storage query answers with.
+    pub(crate) state_storage: std::collections::HashMap<ImGuiID, ImGuiID>,
     /// Whether the next frame asked to capture the keyboard.
     pub(crate) want_capture_keyboard: bool,
     /// Whether the next frame asked to capture the mouse.
@@ -673,6 +677,8 @@ impl Default for Context {
             drag_drop_payload: None,
             drag_drop_source_active: false,
             columns_state: None,
+            item_flag_stack: Vec::new(),
+            state_storage: std::collections::HashMap::new(),
             want_capture_keyboard: false,
             want_capture_mouse: false,
             popup_open_pos: None,
@@ -7191,7 +7197,7 @@ impl Context {
     // The parameters are the ones `SliderScalar` takes plus the rounding step: bundling them would
     // only move the same list into a struct.
     #[allow(clippy::too_many_arguments)]
-    fn slider_scalar(
+    pub fn slider_scalar(
         &mut self,
         label: &str,
         value: &mut f32,

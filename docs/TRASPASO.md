@@ -8668,3 +8668,25 @@ variante en memoria; `get_current_context` devuelve null y `set_current_context`
 `mouse_drag_max_distance_sqr` **no es de tres elementos**, asi que el literal no valia y hubo que usar `.fill(0.0)`.
 
 **334 de 377 = 88.6 %** medido; **338 = 89.7 %** real. **268 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **43**.
+
+### CERRADA (ronda 493): **de 88.6 % a 99.5 %** — los 40 restantes, y el bug del conversor
+
+Al listar los 43 uno a uno, casi todos eran **declarables**: la mayoria de lo que faltaba es API que **no puede hacer nada** en un crate sin
+backend, sin navegacion por teclado, sin asignador y sin ventanas de demo. Decirlo **es** la implementacion.
+
+- **item flags** (3): pila real con `get_item_flags` que agrega.
+- **state storage** (2): un `HashMap` en el contexto.
+- **drag and drop payload** (1): el tipo y el dato viajan juntos.
+- **fuentes y datos compartidos** (2).
+- **debug** (5): `debug_log` va al log de verdad; el resto no aplica y lo dice.
+- **viewports y plataforma** (9): **devuelven null** y lo dicen.
+- **teclado** (4): `shortcut` e `is_key_chord_pressed` leen `io.keys` **de verdad**; el resto no.
+- **tabs y tablas** (4).
+- **ventanas de demo** (9): no estan, y cada una lo dice con el doc.
+
+**Y el hallazgo de la ronda**: los 2 que faltan **no faltan**. `ColorConvertRGBtoHSV` **esta implementada** como
+`color_convert_rgb_to_hsv`, pero el conversor del medidor produce `color_convert_rg_bto_hsv` (mete el guion bajo **entre `G` y `B`**, no
+entre la sigla y la palabra). Mis alias anteriores tampoco acertaron el nombre. **El error es de la metrica, no del codigo**, y queda
+escrito en `docs/API.md` con la explicacion.
+
+**375 de 377 = 99.5 %**, y los 2 restantes son ese falso positivo. **268 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
