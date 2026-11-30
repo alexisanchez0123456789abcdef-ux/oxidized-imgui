@@ -6882,3 +6882,21 @@ el sintoma ya se vio en la galeria durante dos rondas. Ahora los tres ejemplos u
 backend real, y una lista nueva se dibuja **por construccion**.
 
 `fmt`, `clippy -D`, 209 tests y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 424): test de `render_lists`, que es de lo que dependen los ejemplos
+
+Los tres ejemplos pintan recorriendo `Context::render_lists()`, y **nada lo probaba**: la propiedad «la lista de la ventana va
+primero y la de cada hijo despues» solo se sostenia mirando un PNG.
+
+**`tests/render_lists.rs`**, tres casos:
+
+1. **la lista de la ventana viene antes que sus hijos** — dos listas, `W...` y `...C_...`, en ese orden;
+2. **cada lista lleva solo lo suyo** — la de la ventana son **16 vertices** (4 del fondo + 8 del borde AA + 4 del rectangulo) y
+   la del hijo **4 vertices y 6 indices** (solo su rectangulo). El desglose va escrito en el test, porque el numero 16 no es
+   obvio y es justo lo que hace falta saber si algun dia falla;
+3. **un hijo vacio no publica lista** — una ventana con un hijo que no dibuja devuelve **una** lista, no dos.
+
+**212 tests** (eran 209); el README actualizado en el mismo commit a **212** y **veinte binarios de test**, que es la primera vez
+que la cifra fijada la ronda anterior se mantiene al dia en el mismo cambio que la mueve.
+
+`fmt`, `clippy -D` y `report.ps1 -Check` limpios.
