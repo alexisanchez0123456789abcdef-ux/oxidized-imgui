@@ -504,6 +504,10 @@ pub struct Context {
     pub(crate) next_item_storage_id: ImGuiID,
     /// The dockspace identifier the last `DockSpace` call returned.
     pub(crate) dockspace_id: ImGuiID,
+    /// Whether the next frame asked to capture the keyboard.
+    pub(crate) want_capture_keyboard: bool,
+    /// Whether the next frame asked to capture the mouse.
+    pub(crate) want_capture_mouse: bool,
     /// Where the pointer was when the current popup opened.
     pub(crate) popup_open_pos: Option<Vec2>,
     /// The docking node the next window should be assigned to.
@@ -669,6 +673,8 @@ impl Default for Context {
             drag_drop_payload: None,
             drag_drop_source_active: false,
             columns_state: None,
+            want_capture_keyboard: false,
+            want_capture_mouse: false,
             popup_open_pos: None,
             dockspace_id: 0,
             next_item_allow_overlap: false,

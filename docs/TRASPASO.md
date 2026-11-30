@@ -8642,3 +8642,29 @@ devuelve `true` sin fundamento lo enganaria.
 `io()`, que ya existia.
 
 **317 de 377 = 84.1 %** medido; **321 = 85.1 %** real. **267 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **60**.
+
+### CERRADA (ronda 492): **alias con la ortografia del header y declaraciones honestas** — 88.6 % medido, 89.7 % real. **+17**
+
+Con los 60 restantes listados uno a uno, resultaron **20 alcanzables**: unos son **alias con el nombre literal del header** y otros son
+funciones que **no pueden hacer nada** en un crate sin backend, y decirlo es la implementacion correcta.
+
+**Alias con la ortografia exacta** (6):
+
+- `color_convert_rgbto_hsv` / `color_convert_hsvtorgb`: el header escribe la sigla **sin separador** y el crate la tenia con
+  separador. Eran los **cuatro falsos positivos** que el contador llevaba arrastrando desde la ronda 467. Ahora existen **las dos
+  formas** y el test comprueba que dan el mismo resultado.
+- `dock_space` / `dock_space_over_viewport`: el header parte `DockSpace`, el crate lo tenia junto.
+- `get_cursor_start_pos`: delegando en el `cursor_start_pos` que ya existia.
+
+**Sobre lo que ya habia** (6): `set_tooltip`, `set_tooltip_v`, `reset_mouse_drag_delta` (que ahora **pone a cero** el array de
+distancias del input), `set_next_frame_want_capture_keyboard`, `set_next_frame_want_capture_mouse` (con sus dos campos nuevos) y
+`set_tab_item_closed`.
+
+**Declaradas sin fingir** (8): `mem_alloc` y `get_allocator_functions` **devuelven null** y lo dicen; `mem_free`,
+`set_allocator_functions`, `load_ini_settings_from_disk` y `save_ini_settings_to_disk` **no tocan memoria ni disco** y remiten a la
+variante en memoria; `get_current_context` devuelve null y `set_current_context` no hace nada, **porque no hay contexto global**.
+
+**Dos choques cazados por el compilador**: `slider_scalar` **ya existia** en `context.rs` (otra vez el error de la ronda 474) y
+`mouse_drag_max_distance_sqr` **no es de tres elementos**, asi que el literal no valia y hubo que usar `.fill(0.0)`.
+
+**334 de 377 = 88.6 %** medido; **338 = 89.7 %** real. **268 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **43**.
