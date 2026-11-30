@@ -182,3 +182,13 @@ El cierre pide `Escape` o la X.
 
 **La conversion de color** que hace el backend esta escrita en el codigo porque es donde se pierde un color si se hace mal:
 `softbuffer` quiere `0x00RRGGBB` y el crate empaqueta `0xAABBGGRR`.
+
+## Un ejemplo de ventana, que compila
+
+`rust/crates/oxidized-imgui-winit/examples/hello.rs` es una ventana con boton, drag, slider y campo de texto:
+
+```
+cargo run -p oxidized-imgui-winit --example hello
+```
+
+**Necesita pantalla.** En una maquina sin display falla al crear la ventana, que es `winit` haciendo su trabajo, no un fallo del port.
