@@ -291,6 +291,36 @@ that has an ID but draws nothing.
 value that was just written: that is a tautology, not a verification. If the only thing a scenario
 could assert is that a field holds what was assigned, it does not earn a golden.
 
+**Check what the scenario gives the port before blaming the port.** Three rounds went to the
+anti-aliased tessellation, which turned out to be correct: the scenario was handing `set_line_uv_lines`
+a placeholder table, so the port asked for uv `(0,0)` where the reference read a real texel. The fix
+was `parse_line_uvs(&text)`. When a diff points at geometry, first print what the scenario feeds in.
+
+**Read the parameters a function is entered with.** The histogram was off by one bar for two rounds of
+hypotheses about the *loop body*. The answer was in the prologue: `res_w` and `item_count` carry a
+`-1` only when the plot is the line type, and the port subtracted for both. Before measuring the
+output, read how many times the code is entered and with what.
+
+**The style default is not always the one you assume.** `Image` drew a one pixel border for a year of
+rounds because the port used `ImageBorderSize = 1`. The reference default is **0**, so the widget is a
+bare quad. Read the style field's default in `imgui.cpp`, not the paragraph about it.
+
+**A widget can be a stub behind a golden that only checks interaction.** `checkbox` had no drawing at
+all behind a golden of numbers, and `slider_float` had a golden that dumped hover, active and the value
+but never a vertex. Before calling a widget verified, look at *which part* of its behaviour the golden
+compares: `Get-ChildItem tests\golden\*.txt | Where-Object { (Get-Content $_.FullName -Raw) -notmatch 'vtx_count' }`
+lists every scenario that does not compare drawing.
+
+### The widget families with a golden
+
+Sliders (`slider_float`, `slider_int`, `slider_angle`, one shared `slider_scalar` body), inputs
+(`input_text`, `input_int`, `input_float`), buttons (`button`, `color_button`, `checkbox`,
+`checkbox_flags`, `radio_button`, `selectable`, `menu_item`), plots (`plot_lines`, `plot_histogram`),
+tables (widths, auto widths, row flags, the setup API), windows (position, size, constraints, resize,
+autofit), `progress_bar`, `combo`, `image`, and the `value_*` helpers. Every one of them is byte-exact
+against the C++ tree; the parked list is down to `tab_bar`, rejected by size (686 lines, four to six
+rounds) with the count written in `docs/TRASPASO.md`.
+
 ### Choosing what to verify next
 
 Measure, do not remember: list the public functions of the port, cross them with the scenarios that
