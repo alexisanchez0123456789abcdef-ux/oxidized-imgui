@@ -5,7 +5,7 @@ Dear ImGui, kept unmodified as the reference.
 
 ## Running it
 What is in here, measured rather than remembered: **184 scenarios**, each with a golden dump compared
-against the C++ tree, and **209 tests** across nineteen test binaries. The numbers drift, so they are
+against the C++ tree, and **212 tests** across twenty test binaries. The numbers drift, so they are
 written down where they can be checked: `cargo test` prints them, and
 `Get-ChildItem crates/oxidized-imgui-conformance/tests/golden/*.txt` counts the goldens.
 
