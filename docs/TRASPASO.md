@@ -6590,3 +6590,43 @@ Es decir: es el mismo problema que `begin_list_box` — un **hijo con frame** �
 **dibujan en una caja con scroll propio** —multilinea, list box, tab bar— son la misma familia de coste.
 
 **Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
+
+### MEDIDO Y NO INTENTADO (ronda 411): la receta exacta de un **hijo con marco**, que desbloquea tres widgets
+
+La familia «caja con scroll propio» —`input_text_multiline`, `begin_list_box`, `tab_bar`— comparte una sola pieza: un
+**hijo con `FrameStyle`**. Esta ronda no lo intento, y en su lugar dejo la receta **medida linea a linea**, que es lo que
+faltaba para que alguien (o una ronda con presupuesto) lo haga de una vez.
+
+**Lo que hace el reference** (`BeginChildEx`, `imgui.cpp:6675`):
+
+```c
+if (child_flags & ImGuiChildFlags_FrameStyle) {
+    PushStyleColor(ImGuiCol_ChildBg, g.Style.Colors[ImGuiCol_FrameBg]);
+    PushStyleVar(ImGuiStyleVar_ChildRounding, g.Style.FrameRounding);
+    PushStyleVar(ImGuiStyleVar_ChildBorderSize, g.Style.FrameBorderSize);
+    PushStyleVar(ImGuiStyleVar_WindowPadding, g.Style.FramePadding);
+    child_flags |= ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding;
+    window_flags |= ImGuiWindowFlags_NoMove;
+}
+```
+
+Es decir: fondo `FrameBg`, relleno **`FramePadding`** en vez de `WindowPadding`, borde con `ChildBorderSize`, y el marco del
+hijo. **Y nada mas**: el resto del hijo es el de siempre.
+
+**Lo que hay que tocar en el port**, con las lineas exactas de `context.rs`:
+
+| linea | ahora | con marco |
+| --- | --- | --- |
+| **2119** | `let pad = self.style.window_padding;` | `frame_padding` cuando el hijo va con marco |
+| **2198** | `let child_padding = self.style.window_padding;` | idem |
+| **2231/2237** | borde con `child_border_size` | ya sirve: `ChildBorderSize` pasa a `FrameBorderSize` |
+| **2287** | `let border = self.style.child_border_size;` | idem |
+| **falta** | **el hijo no rellena fondo en ningun sitio** | hay que añadir el `AddRectFilled` con `ChildBg` antes de dibujar el contenido |
+
+Ese **ultimo renglon** es el hallazgo: el `begin_child` del port **no pinta fondo**. El marco necesita uno, y por eso el
+cambio no es solo de estilos sino de una llamada de dibujo que hoy no existe.
+
+**Decision**: no se intenta en esta ronda. La receta queda arriba, con numeros de linea, y el trabajo pendiente es **una
+funcion de cinco lineas** (el relleno) mas **dos sustituciones de estilo**. Con eso caen los tres widgets de la familia a la vez.
+
+**`report.ps1 -Check` en verde; 182 goldens; 199 tests.**
