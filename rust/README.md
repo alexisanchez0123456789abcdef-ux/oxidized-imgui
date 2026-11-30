@@ -287,6 +287,31 @@ Adding a scenario means, in this order: add it to `driver.cpp`, add the same cal
 `oxidized-imgui-conformance`, capture the golden, and only then make the Rust match. If the Rust
 already produces the golden without changes, the scenario proves less than it looks.
 
+### Building the driver by hand
+
+`gen-golden.ps1` builds it for a batch. When the discipline is one unit per change — which is how this
+port was written — build the one scenario directly. The toolchain has to be put on the environment by
+hand, because the MSVC installer does not do it for a bare shell:
+
+```powershell
+$vc = "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Tools\MSVC\14.44.35207"
+$kits = "C:\Program Files (x86)\Windows Kits\10"
+$env:PATH = "$vc\bin\Hostx64\x64;$env:PATH"
+$env:INCLUDE = "$vc\include;$kits\Include\10.0.26100.0\ucrt;$kits\Include\10.0.26100.0\um;$kits\Include\10.0.26100.0\shared"
+$env:LIB = "$vc\lib\x64;$kits\Lib\10.0.26100.0\ucrt\x64;$kits\Lib\10.0.26100.0\um\x64"
+cd rust\tools\conformance
+cmd /c "cl /nologo /std:c++17 /EHsc /DIMGUI_DISABLE_SSE /I""<repo>"" driver.cpp ""<repo>\imgui.cpp"" ""<repo>\imgui_draw.cpp"" ""<repo>\imgui_tables.cpp"" ""<repo>\imgui_widgets.cpp"" /Fe:out\driver.exe /Fo:out\ 2>&1"
+out\driver.exe <scenario> "<repo>\rust\crates\oxidized-imgui-conformance\tests\fixtures\<scenario>.glyphs.txt"
+```
+
+**The second argument is the fixture path, and leaving it out is silent.** The driver still runs and
+still prints the dump, but it writes no fixture, so the port loads a stale one or none and the diff
+blames the widget. `argv[1]` alone is not enough.
+
+**`gen-golden.ps1` is never run whole.** It rebuilds every golden, so one wrong scenario rewrites the
+whole suite and hides which change broke what. Capture one scenario, look at the diff, and keep the
+rest untouched.
+
 ### The rules that are not obvious
 
 Every one of these cost at least one reverted round, so they are a checklist rather than advice.
