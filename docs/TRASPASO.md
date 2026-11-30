@@ -7634,3 +7634,28 @@ delimitador sin cerrar; revertido con `git checkout` y el estado sigue en **179 
 
 **La proxima ronda** empieza por imprimir `inner_rect.1.x` y `window_border_size` desde dentro del `push_clip_rect`, insertando
 el codigo **despues de una linea que empiece por `let clip_top`** (no por indice calculado), y con `cargo check` antes de correr.
+
+### MEDIDO Y DESCARTADO (ronda 449): la formula del clip del menu bar **no** es el problema
+
+Se encontro la diferencia exacta entre el port y el arbol nuevo en `BeginMenuBar` (`imgui_widgets.cpp`):
+
+```cpp
+const float border_half = IM_ROUND(window->WindowBorderSize * 0.5f);
+ImRect clip_rect(ImFloor(bar_rect.Min.x + border_half), ..., ImFloor(ImMax(bar_rect.Min.x,
+    bar_rect.Max.x - ImMax(window->WindowRounding, border_half))), ...);
+```
+
+El port hacia `round(bar_max.x - rounding.max(border * 0.5))`, que con borde 1 da `round(359.5) = 360`; el reference hace
+`floor(360 - 1) = 359`.
+
+**Se aplico la formula del reference tal cual** — `border_half = round(border*0.5)` y `floor` en los dos bordes — y **el clip del
+comando siguio siendo 360**. Los tres escenarios de menu sin cambiar; `menu_item_check` y `window_icons` siguen en DIFF 0.
+
+**Conclusión**: ese `PushClipRect` **no es el que llega al volcado**. Lo confirma una sonda temporal (un test en
+`tests/dbg_clip.rs` que lee `draw_list().current_clip_rect()` dentro del menu bar y escribe el valor a un fichero): da
+`[61, 61, 360, 61]` —min `pos.x + borde`, coherente con el push de `Begin`— y **no cambia al aplicar la formula del menu bar**.
+Es decir: hay otro `push_clip_rect` posterior que gana, o la altura 0 revela que ese no es el clip real del contenido.
+
+**Revertido**: el cambio en `begin_menu_bar` y la sonda. Estado en **179 de 191**. La proxima ronda debe **enumerar los
+`push_clip_rect` con su nombre y su rect** (sonda que recorra la pila del draw list, no solo la cima) en vez de razonar sobre el
+codigo: es la unica forma de saber cual gana.
