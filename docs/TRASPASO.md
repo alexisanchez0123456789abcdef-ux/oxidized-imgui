@@ -7896,3 +7896,36 @@ anterior), el escenario y su golden, todo **revertido** otra vez porque no esta 
 en la posicion.
 
 **Cobertura sin cambios: 182 de 377 (48.3 %).**
+
+### HALLAZGO (ronda 459): **ningun widget con marco dibuja su etiqueta** en el port
+
+Tercera ronda sobre `drag_float`, y esta vez el problema se ha **redimensionado**:
+
+> El `slider_scalar` del port **tambien** termina sin dibujar la etiqueta: su unico `add_text` es el del valor
+> (`context.rs`, dentro de `slider_scalar`). Y sus escenarios pasan.
+
+Es decir: no es un fallo de `drag_float`, es que **la etiqueta de los widgets enmarcados no esta portada en ningun sitio**. Los
+goldens de slider pasan porque sus escenarios no llegan a dibujarla — o porque en ellos la etiqueta cae fuera de lo que se compara.
+
+**Lo descartado en las tres rondas**, ya con pruebas:
+
+| hipotesis | veredicto |
+| --- | --- |
+| borde del marco | no: `frame_border_size` es `0.0` |
+| glifo ausente en el fixture | no: `g 68` (`D`) esta |
+| clip recortando de mas | no: condicion inclusiva y el label entra |
+| color del marco | corregido: activo > hover > reposo |
+| **la etiqueta no se dibuja en ningun widget de marco** | **confirmado** |
+
+**Lo que si quedo bien en `drag_float`** (y se perdio al revertir, pero esta escrito): valor y `active` correctos en las 7 tramas, y
+el **release procesado antes del delta**, que era un bug real.
+
+**La proxima ronda no es de `drag_float`**: es **portar la etiqueta de los widgets enmarcados** (`RenderText` a la derecha del marco)
+para sliders, drags e inputs a la vez. Es una pieza compartida, y hasta que exista, ningun drag ni slider con etiqueta puede
+coincidir.
+
+Una prueba que **no** funciono y queda anotada: un test en `tests/dbg_text.rs` que leia un fixture por ruta absoluta y dibujaba con
+`add_text` a dos posiciones; el `read_to_string` fallaba en el proceso de test aunque la ruta existe, asi que esa via de
+diagnostico esta cerrada por ahora.
+
+**Cobertura sin cambios: 182 de 377 (48.3 %).**
