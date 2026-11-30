@@ -6928,3 +6928,28 @@ forma que un marcador simple reconoce, asi que cualquier intento futuro tiene qu
 no por buscar palabras.
 
 **Revertido**: `tests/readme_goldens.rs` (no llego a master).
+
+### CERRADA (ronda 426): el test que lee la tabla del README, y el nombre obsoleto que encontro
+
+La receta de la ronda anterior, ejecutada —**parsear la tabla** en vez de buscar palabras— y **funciona a la primera**.
+
+**`tests/readme_goldens.rs`** lee la ultima columna (*Where*) de cada fila de la tabla, saca los nombres en backticks y exige
+que cada uno sea **una de tres cosas**: un golden en `tests/golden`, una **funcion** declarada en los crates, o un **fichero**
+`.rs` del workspace. Los nombres de modulo (`mod`) tambien cuentan, porque hay tests que viven en el suyo.
+
+**Y encontro un nombre que no existia**:
+
+| | |
+| --- | --- |
+| el README decia | `scroll_freeze_requests_follow_the_reference` |
+| el test real es | `freeze_requests_follow_the_reference` |
+
+Un nombre **obsoleto** en la fila de `TableSetupScrollFreeze` — exactamente la clase de podredumbre que el test existe para
+cazar, encontrada **en la primera ejecucion**. Corregido en el README.
+
+**Dos casos**: la tabla cita **al menos veinte goldens** (si el indice se vaciara, falla) y **todos los nombres existen** (si
+alguien renombra un test o borra un golden, falla).
+
+**214 tests** (eran 212); el README actualizado a **214** y **veintiun binarios** en el mismo commit.
+
+`fmt`, `clippy -D` y `report.ps1 -Check` limpios.

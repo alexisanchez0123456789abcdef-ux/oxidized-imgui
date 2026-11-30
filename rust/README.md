@@ -5,7 +5,7 @@ Dear ImGui, kept unmodified as the reference.
 
 ## Running it
 What is in here, measured rather than remembered: **184 scenarios**, each with a golden dump compared
-against the C++ tree, and **212 tests** across twenty test binaries. The numbers drift, so they are
+against the C++ tree, and **214 tests** across twenty-one test binaries. The numbers drift, so they are
 written down where they can be checked: `cargo test` prints them, and
 `Get-ChildItem crates/oxidized-imgui-conformance/tests/golden/*.txt` counts the goldens.
 
@@ -175,7 +175,7 @@ instead of against our own expectations:
 | Rect helpers | `ImRect` semantics: exclusive maximum edge on containment, strict overlap, clipping with and without collapse, expand, translate and the bounding box | `rect_ops` unit test against the reference dump |
 | Table context menu state | `TableOpenContextMenu` column resolution and the sticky popup state the reference gets from its reused table instance | `context_menu_state_is_sticky` test against the reference dump |
 | Table column API | `TableGetColumnName` / `TableGetColumnFlags` with `-1` meaning the current column, and empty / zero past the end where the reference asserts | `column_query_takes_minus_one_as_the_current_column` test |
-| Scroll freeze request | `TableSetupScrollFreeze`: the requested columns and rows, clamped to the column count and only effective once the inner window is scrolled | `scroll_freeze_requests_follow_the_reference` and `..._need_their_scroll_flag` tests |
+| Scroll freeze request | `TableSetupScrollFreeze`: the requested columns and rows, clamped to the column count and only effective once the inner window is scrolled | `freeze_requests_follow_the_reference` and `..._need_their_scroll_flag` tests |
 | Default table sizing | `BeginTableEx` fills the sizing policy when the caller gives none: fixed fit for horizontal scroll or an auto-resizing window, stretch same otherwise | `leftover_space_tests` and `header_menu_tests` |
 | Header context menu open | A right click past the last column opens the table-wide menu with column `-1` | `right_click_past_the_last_column_opens_the_table_menu` |
 | Header context menu popup | `TableBeginContextMenuPopup`: the popup opens from the request, draws its items and clears the request when it does not open | `the_context_popup_opens_once_after_the_request` test |
