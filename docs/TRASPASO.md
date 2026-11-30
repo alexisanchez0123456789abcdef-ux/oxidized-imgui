@@ -46,18 +46,19 @@ comparar.
 
 ## Estado al escribir esto
 
-- `master` limpio. **PRs fusionados: 431** al cerrar esta sesion (2026-11-30). Ese numero es una foto
+- `master` limpio. **PRs fusionados: 437** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **184 escenarios** con golden propio, todos en verde, mas la prueba negativa.
+- **188 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
 - **214 tests** en veintiun binarios.
 - **Tres ejemplos ejecutables** que dibujan y escriben un PNG: `hello`, `table` y `gallery`; la galeria
   esta en `docs/gallery.png` y el README la muestra.
-- **Un solo aparcado**: `tab_bar`, con su objetivo **medido y escrito** (ronda 414 de este documento:
-  los 36 vertices del reference con una sola pestana). El resto de lo que queda es docking (imposible
-  en este arbol: no existe) y plataforma (fuera de alcance por diseno).
+- **Un solo aparcado con trabajo dentro**: `tab_bar`. La **barra** esta portada y probada en cuatro escenarios
+  (vacia, en otra ventana, con el cursor, y desplazada); lo que falta son **las pestanas** y su layout, medido
+  en 686 lineas. El resto de lo que queda es docking (imposible en este arbol: no existe) y plataforma (fuera de
+  alcance por diseno).
 
 ### Donde esta la verdad, y como comprobarla
 
@@ -66,7 +67,7 @@ Ninguna cifra de arriba se sostiene sola: cada una tiene un comando.
 | que | donde | como se comprueba |
 | --- | --- | --- |
 | reescritura y peso | `docs/progress.json`, `docs/ESTADO.md` | `pwsh -NoProfile -File .\rust\tools\progress\report.ps1 -Check` |
-| los 184 goldens | `rust/crates/oxidized-imgui-conformance/tests/golden/` | `cargo test -p oxidized-imgui-conformance` |
+| los 188 goldens | `rust/crates/oxidized-imgui-conformance/tests/golden/` | `cargo test -p oxidized-imgui-conformance` |
 | los 214 tests | todo el workspace | `cargo test` |
 | que el port **dibuja** | `rust/crates/oxidized-imgui/examples/` | `cargo run -p oxidized-imgui --example gallery` y mirar el PNG |
 | que el README no miente | `rust/crates/oxidized-imgui-conformance/tests/readme_goldens.rs` | `cargo test --test readme_goldens` |
@@ -7142,3 +7143,39 @@ los dos valores coinciden, que es justo por lo que el bug no se veia).
 
 **Lo que esto demuestra del metodo**: mis tres escenarios anteriores **pasaban** con el bug dentro. Un escenario que varia el
 contexto —no el codigo— es lo que convierte «coincide» en «es correcto».
+
+---
+
+## CIERRE DE SESION (ronda 256)
+
+Estado final, con cada cifra y su comprobacion:
+
+| | valor | como se comprueba |
+| --- | --- | --- |
+| goldens byte-exactos | **188** | `cargo test -p oxidized-imgui-conformance` |
+| tests | **214** en veintiun binarios | `cargo test` |
+| PRs fusionadas | **437** | `is:pr is:merged` en la API |
+| ejemplos ejecutables | **3** (`hello`, `table`, `gallery`) | `cargo run -p oxidized-imgui --example gallery` |
+| reescritura | **89.9 %** | `report.ps1 -Check` |
+| aparcados con trabajo dentro | **1** (`tab_bar`: barra hecha, pestanas no) | este documento, ronda 433 |
+
+**Lo que se cerro en esta sesion** (rondas 235-256), en orden:
+
+1. `input_text_multiline` — el texto vive en un **hijo**, y ese fue el hallazgo.
+2. `begin_list_box` — la misma infraestructura, un widget mas.
+3. `tab_bar` medido entero (36 y 16 vertices) y **revertido** dos veces por presupuesto.
+4. Tres ejemplos: `table`, `gallery`, y la galeria **en el README** como primera imagen del repo.
+5. La galeria aprendio a **caminar todas las listas** (el contenido de la caja de lista no se veia).
+6. Cuatro documentos comprobados **por maquina**: cifras con su comando, un test que lee la tabla del README,
+   y un nombre de test obsoleto encontrado en su primera ejecucion.
+7. `tab_bar`, por fin: **barra** (4 escenarios), **cursor**, **desplazamiento**, y un **bug real** que solo
+   aparecio al variar el contexto.
+
+**La leccion que resume todo**: un golden que pasa demuestra coincidencia **en ese caso**. Solo un escenario que
+varia el **contexto** demuestra correccion. Las tres veces que este proyecto encontro un defecto en algo que ya
+"pasaba" fue asi: `checkbox` detras de un golden de interaccion, el texto del multilinea en el sitio equivocado,
+y la barra calculada desde el borde en vez del cursor.
+
+**Lo que queda, sin adornos**: las **pestanas** de `tab_bar` (686 lineas de layout), docking (que **no existe** en
+este arbol de ImGui) y los backends de plataforma (fuera de alcance por diseno). Todo lo demas que un lector pueda
+querer esta hecho, probado y visible.
