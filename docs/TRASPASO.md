@@ -6657,3 +6657,32 @@ conformance siguen pasando** junto con el nuevo.
 
 **Y la familia queda abierta**: con el hijo con marco, `begin_list_box` ya esta; `tab_bar` e `input_text_multiline` son ahora
 **el mismo trabajo de dibujo con otro contenido**, no otro problema de infraestructura.
+
+### CERRADA (ronda 413): `input_text_multiline`, y el texto vive en un **hijo** (184 goldens)
+
+Segundo miembro de la familia, cerrado con la infraestructura de la ronda anterior y **un cambio de sitio**.
+
+La medicion que lo desbloqueo fue **leer los 16 vertices** del reference:
+
+| vertices | que son |
+| --- | --- |
+| 0-3 | fondo de la ventana |
+| 4-11 | **borde de la ventana** (rect AA) |
+| 12-15 | **el marco del campo** en `(68,68)-(188,108)`, `col ff1a1a1a` = `FrameBg` |
+
+**Y no hay texto en la lista del host.** `InputTextEx` guarda el contenido en un **hijo propio**, asi que el marco esta en el
+host y el texto en la lista del hijo. La ronda 232 comparaba 32 contra 16 vertices porque el port dibujaba el texto **en el
+host**; el problema no era el recorte, era **donde va**.
+
+**Lo implementado**: marco con el color de estado, `begin_child` para el area de texto, el buffer dibujado ahi con
+`add_text_clipped` contra el rectangulo **interior** (el que deja `FramePadding`), y `end_child`.
+
+**Escenario `input_text_multiline`**: **62 lineas identicas, 16 vertices, diff cero**.
+
+**Lo que el golden NO verifica, y se dice**: el texto esta en la lista del hijo, y el escenario vuelca **solo la del host**, igual
+que el reference. Asi que el golden fija **el marco y el sitio**, no el dibujo del texto; eso lo cubren los goldens de
+`text_newlines` y `text_wrapped`, que si vuelcan el contenido.
+
+**184 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**La familia «caja con scroll propio» queda en dos de tres**: `begin_list_box` y `input_text_multiline`. Solo queda `tab_bar`.

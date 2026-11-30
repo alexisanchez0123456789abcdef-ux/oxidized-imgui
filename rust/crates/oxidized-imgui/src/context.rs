@@ -8335,6 +8335,92 @@ impl Context {
     /// it landed (rounded to the nearest character boundary), a click elsewhere releases it, and the
     /// text is written back to the caller's buffer when that happens. Typing, the arrow keys, the
     /// selection and its keyboard-driven scroll are the next step.
+    /// `ImGui::InputTextMultiline`: the frame sized by the caller with the whole buffer drawn inside and
+    /// clipped to the inner rectangle the frame padding leaves, which is narrower than the frame itself.
+    /// Editing is not ported, so the buffer is drawn as it arrives.
+    pub fn input_text_multiline(&mut self, label: &str, buffer: &str, size: Vec2) -> bool {
+        if self
+            .windows
+            .last()
+            .map(|window| window.collapsed)
+            .unwrap_or(false)
+        {
+            return false;
+        }
+        let shown = rendered_text(label);
+        let label_size = self.calc_text_size(shown);
+        let pad = self.style.frame_padding;
+        let default_width = self.calc_item_width();
+        let frame_size = self.calc_item_size(size, default_width, 0.0);
+        let frame_min = self.window().cursor;
+        let frame_max = Vec2 {
+            x: frame_min.x + frame_size.x,
+            y: frame_min.y + frame_size.y.max(label_size.y),
+        };
+        let total = Vec2 {
+            x: frame_size.x
+                + if label_size.x > 0.0 {
+                    self.style.item_inner_spacing.x + label_size.x
+                } else {
+                    0.0
+                },
+            y: frame_max.y - frame_min.y,
+        };
+        let id = self.get_id(label);
+        let pressed = self.interact(id, total);
+        let hovered = self.last_item_hovered;
+        let active = self.last_item_active;
+        let frame_colour = if active {
+            crate::style::Col::FrameBgActive
+        } else if hovered {
+            crate::style::Col::FrameBgHovered
+        } else {
+            crate::style::Col::FrameBg
+        };
+        self.draw_list
+            .add_rect_filled(frame_min, frame_max, self.style.color_u32(frame_colour));
+        let font = self.font.clone();
+        let size_px = self.font.size;
+        let colour = self.style.color_u32(crate::style::Col::Text);
+        // `InputTextEx` keeps the text in a child of its own, so the host list only carries the frame.
+        self.begin_child(label, total, false);
+        let inner = self.window().size;
+        self.draw_list.add_text_clipped(
+            &font,
+            size_px,
+            Vec2 {
+                x: frame_min.x + pad.x,
+                y: frame_min.y + pad.y,
+            },
+            colour,
+            buffer,
+            (
+                Vec2 {
+                    x: frame_min.x + pad.x,
+                    y: frame_min.y + pad.y,
+                },
+                Vec2 {
+                    x: frame_min.x + inner.x - pad.x,
+                    y: frame_min.y + inner.y - pad.y,
+                },
+            ),
+        );
+        self.end_child();
+        if label_size.x > 0.0 {
+            self.draw_list.add_text(
+                &self.font,
+                self.font.size,
+                Vec2 {
+                    x: frame_max.x + self.style.item_inner_spacing.x,
+                    y: frame_min.y,
+                },
+                colour,
+                shown,
+            );
+        }
+        pressed
+    }
+
     pub fn input_text(&mut self, label: &str, buffer: &mut String) -> bool {
         let id = self.get_id(label);
         let pad = self.style.frame_padding;

@@ -2183,6 +2183,40 @@ static void DumpListBox()
         ImGui::End();
         ImGui::EndFrame();
     }
+}// InputTextMultiline: the frame with the whole buffer clipped to the inner rectangle.
+static void DumpInputTextMultiline()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario input_text_multiline\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[4] = { 'A', 'B', 'C', 'D' };
+    for (int i = 0; i < 4; i++) baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 4);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, flags);
+        char buffer[32] = "AB\nCD";
+        ImGui::InputTextMultiline("##m", buffer, sizeof(buffer), ImVec2(120.0f, 40.0f));
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
 }static void DumpValueHelpers()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
@@ -10906,6 +10940,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "list_box") == 0)
     {
         DumpListBox();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "input_text_multiline") == 0)
+    {
+        DumpInputTextMultiline();
         ImGui::DestroyContext();
         return 0;
     }
