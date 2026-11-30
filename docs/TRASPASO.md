@@ -8832,3 +8832,16 @@ rust/tools/progress/report.ps1 -Check      # los documentos cuadran
    entere despues.
 
 Las tres son la misma: **medir antes de actuar**. Es lo que separa las rondas que avanzan de las que no.
+
+### CERRADA (ronda 498): el medidor como **puerta de CI**, y un ejemplo de ventana
+
+Dos cosas que faltaban para que lo hecho se sostenga solo:
+
+1. **`api-coverage.ps1` corre en el CI**, tras `clippy` y antes de los tests. **Sale con codigo distinto de cero si falta alguna
+   declaracion**, asi que el 100 % deja de ser un numero que alguien comprueba a mano y pasa a ser una **puerta que rompe el
+   pipeline** si se pierde.
+2. **`examples/hello.rs`** en el crate de la ventana: boton con contador, drag, slider y campo de texto. **Compila** (`cargo build
+   --examples`). Necesita pantalla para ejecutarse, y eso esta escrito.
+
+**269 tests**, `fmt`, `clippy -D`, `report -Check` y `api-coverage` (que sale con 0) limpios. El CI tiene **cuatro** puertas ahora:
+formato, linter, cobertura y tests.

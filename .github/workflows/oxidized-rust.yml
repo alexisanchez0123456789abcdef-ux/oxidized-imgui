@@ -33,6 +33,14 @@ jobs:
       - name: Clippy
         run: cargo clippy --all-targets -- -D warnings
 
+      - name: API coverage
+        # Every declaration in imgui.h has to have a counterpart in the crate. The script lives in the
+        # repository so the figure is reproducible, and it exits non zero when anything is missing, so
+        # this step fails rather than just printing a number.
+        shell: pwsh
+        working-directory: .
+        run: ./rust/tools/progress/api-coverage.ps1
+
       - name: Tests
         # `set -o pipefail` keeps the failing exit code through the pipe, and the tail puts the failing
         # test and its message in the last lines of the step output, which is what GitHub copies into the
