@@ -6265,3 +6265,17 @@ primera**. Verifica a la vez el **formateo** del numero, el **campo** que lo mue
 
 **Y otra vez el `$null`**: el escape `2>`$null`` en PowerShell vuelve a crear un fichero literal llamado `$null`. Quitado con
 `git rm --cached` antes de commitear; la forma correcta es `2>$null` **sin** escapar el dolar.
+
+### CERRADA (ronda 398): `input_float`, el mismo envoltorio con tres decimales (178 goldens)
+
+`InputFloat` es hermano de `input_int` en este arbol: formatea el numero y lo pasa a `InputText`. Portado igual, con
+`"{value:.3}"` y `parse::<f32>`.
+
+**Escenario `input_float`** en los dos lados: **113 lineas identicas** (incluido `value 3e800000` = 0.25), 36 vertices,
+**diff cero a la primera**.
+
+**178 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**La familia de inputs, cerrada en su forma barata**: `input_int` e `input_float` comparten camino con `input_text`, y su
+escenario verifica formateo, campo y parseo de vuelta. Lo que sigue sin oraculo son los **botones de paso** y la **edicion por
+teclado**, ambos fuera del alcance del harness.
