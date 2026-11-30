@@ -8136,3 +8136,17 @@ que ya estan.
 
 **Tres tests nuevos** (240): ida y vuelta del ini por memoria, el ancho del item de una ventana de 300 (195, el 65 %) y que un
 popup solo esta abierto para su propio identificador.
+
+### CERRADA (ronda 469): **pila de fuentes** y dos consultas — 58.1 % (59.2 % real)
+
+- `push_font` / `pop_font` con una pila de `Font` en el contexto. **Devolver la anterior** y **no hacer nada** al vaciar una pila vacia:
+  las dos cosas estan en el test.
+- `get_font` (la fuente con la que se dibuja el texto), `is_rect_visible` (solape con el recorte de la ventana),
+  `get_font_tex_uv_white_pixel` (el uv del texel blanco).
+
+**Descartado a proposito**: `PushStyleVarX/Y`. En el reference cambian **un eje** de un `ImVec2`, y el port solo tiene
+`push_style_var_f32` con escalares: no hay `Vec2StyleVar`. Hacerlo exige maquinaria nueva y esa va en su propia ronda, no metida
+de tapadillo en un lote de getters.
+
+**219 de 377 = 58.1 %** medido; **223 = 59.2 %** real (los cuatro `ColorConvert` infracuentados). **242 tests**, `fmt`, `clippy -D` y
+`report.ps1 -Check` limpios.
