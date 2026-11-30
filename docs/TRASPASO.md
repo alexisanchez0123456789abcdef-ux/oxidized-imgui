@@ -8280,3 +8280,25 @@ asi que nunca seleccionaba. La condicion de hover **pertenece a quien llama**, q
 la funcion y el test pasa a comprobar lo suyo (con bloque abierto **selecciona**, sin bloque **no**).
 
 **245 de 377 = 65 %** medido; **249 = 66 %** real. **250 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 477): **widgets de color** — 66 % medido, 67.1 % real
+
+Los cuatro: `color_edit3`, `color_edit4`, `color_picker3`, `color_picker4`, sobre `color_button` y el drag/slider que ya existian.
+
+- los **edit** son muestra + un drag por canal (`0.01` de velocidad, `0..1`);
+- los **picker** son muestra + un slider por canal, **sin rueda**.
+
+**Dos errores propios en la primera version, los dos cazados por la compilacion**:
+
+1. `color_edit3` construia un `[f32;4]` local, llamaba, y **no escribia de vuelta** a `colour`: el usuario habria cambiado el color y no
+   se habria enterado. Corregido con `colour.copy_from_slice(&rgba[0..3]);`
+2. use `slider_float("", &mut value, 0.0, 1.0)` con **cuatro** argumentos y la firma lleva **cinco** (el ultimo es el ancho, no el
+   formato). Lo delato el compilador, no el test.
+
+**Y uno de clippy**: `for channel in 0..channels { colour[channel] }` es `needless_range_loop`; los dos bucles pasaron a
+`iter_mut().enumerate().take(channels)`.
+
+**Lo que se deja fuera, escrito en el doc**: el reference dibuja tambien **etiqueta**, es **fuente de drag and drop**, acepta
+`NoInputs` para no mostrar campos, y el picker tiene **rueda** y **barra de alfa**.
+
+**249 de 377 = 66 %** medido; **253 = 67.1 %** real. **251 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
