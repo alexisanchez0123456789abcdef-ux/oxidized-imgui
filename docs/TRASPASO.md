@@ -8242,3 +8242,24 @@ importa mas que el resultado: **tres choques que se habrian evitado mirando ante
 si ya existe*. Cuesta una llamada; no hacerlo costo esta ronda entera.
 
 Cobertura sin cambios: **237 de 377 = 62.9 %** (241 = 63.9 % real).
+
+### CERRADA (ronda 475): **columnas clasicas** — 64.2 % medido, 65.3 % real
+
+Las cinco que faltaban: `columns`, `next_column`, `get_column_offset`, `get_column_width` y `set_column_offset`, mas el estado
+`ColumnsState` (cuenta, indice, offsets, origen de la fila, alto de la linea).
+
+**Esta vez mire antes**, como quedo dicho en la ronda 474, y el mapa sirvio: `get_columns_count` **ya existia** pero devolvia el de
+**tablas** (`table_get_column_count`), asi que ahora **prefiere el clasico** y cae al de tablas si no hay columnas. Sin ese dato
+habria vuelto a duplicar la funcion.
+
+**Un error que repeti de la ronda anterior**: inserte `ColumnsState` **entre el `#[derive(...)]` y `pub struct Window`**, que es
+exactamente el fallo de 474. Lo arregle moviendo el bloque, pero el patron esta claro: cuando inserto "antes de `pub struct X`"
+caigo despues de su derive. **Hay que anclar en el `#[derive`**, no en el `struct`.
+
+**El test** monta una ventana de 200 y dos columnas: el conteo es 2, el offset 0 es 0, las dos anchuras son **iguales** y positivas,
+y mover el offset de la segunda **cambia su valor** y no el de la primera.
+
+**Lo que queda fuera, escrito**: el reference tiene **bordes arrastrables** y **anchos minimos por columna**; el port reparte
+igual y no deja arrastrar. Cubre el patron `Columns(n)` + `NextColumn()`, que es el que aparece en el codigo real.
+
+**242 de 377 = 64.2 %** medido; **246 = 65.3 %** real. **248 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
