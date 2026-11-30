@@ -7961,3 +7961,27 @@ ImGui::SliderFloat("##s", ...);   ImGui::SliderInt("##s", ...);   ImGui::SliderA
 `drag_float` da DIFF 0. Con eso, los doce drag widgets salen de la misma pieza.
 
 **Cobertura sin cambios: 182 de 377 (48.3 %).**
+
+### MEDIDO Y ACO TADO (ronda 461): el `add_text` de la etiqueta **no emite vertices**, y no es la posicion ni el glifo
+
+Quinta ronda sobre `drag_float`. Se implemento con el ancho del **item** (195) como decia la medicion de la ronda anterior, y el resultado
+sigue siendo **40 vertices contra 44**. Tres pruebas mas, todas negativas:
+
+| prueba | resultado |
+| --- | --- |
+| etiqueta en `frame_max.x + ItemInnerSpacing.x` (x=267) | 40 vertices |
+| etiqueta **en la misma posicion que el valor** (centro) | **40 vertices** |
+| etiqueta con el glifo **`0`** en vez de `D` | **40 vertices** |
+
+Es decir: **no es la posicion y no es el glifo**. El `add_text` de la etiqueta no produce vertices en ningun caso, mientras que
+el del **valor**, en la misma funcion, con la misma fuente y el mismo color, produce 24.
+
+**Lo que hay que mirar en la proxima ronda** (y no antes de gastar mas): si el segundo `add_text` de la funcion se ejecuta
+realmente. La forma barata es poner **a proposito** algo visible e imposible de confundir entre los dos —un `add_rect_filled`
+de 1x1— y ver si aparece en el volcado: si aparece, el problema esta en `add_text`; si no aparece, el problema esta en que **el
+codigo posterior al primer `add_text` no se ejecuta o el binario no se recompila**.
+
+**Sospecha concreta**: `cargo build -p oxidized-imgui-conformance` recompila la dependencia, pero si el binario no se relinko, se
+esta midiendo el anterior. No se verifico que el binario cambiase, y con cuatro rondas encima eso hay que descartarlo **primero**.
+
+**Revertido**: codigo, escenario, golden y fixture. Cobertura en **182 de 377 (48.3 %)**.
