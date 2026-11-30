@@ -445,6 +445,10 @@ pub struct Context {
     tab_item_index: usize,
     /// `g.OpenPopupStack`: the popup that is open, if any.
     popup_open: Option<ImGuiID>,
+    /// The payload type travelling between a drag source and its target.
+    pub(crate) drag_drop_payload: Option<String>,
+    /// Whether the source that produced `drag_drop_payload` is still being dragged.
+    pub(crate) drag_drop_source_active: bool,
     /// Set when a click landed outside the popup; the popup closes on the next frame.
     popup_pending_close: bool,
     /// Whether the popup is being laid out for the first time, so nothing is drawn.
@@ -589,6 +593,8 @@ impl Default for Context {
             tab_bar_cursor: None,
             tab_item_index: 0,
             popup_open: None,
+            drag_drop_payload: None,
+            drag_drop_source_active: false,
             popup_pending_close: false,
             popup_first_frame: false,
             list_stack: Vec::new(),

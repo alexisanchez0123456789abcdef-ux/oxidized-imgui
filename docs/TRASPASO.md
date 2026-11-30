@@ -8198,3 +8198,24 @@ si puede fallar: sin clic derecho **ninguno** de los tres abre, y tras `open_pop
 Un test tautologico es peor que ninguno: da por cubierto lo que nadie miro.
 
 **231 de 377 = 61.3 %** medido; **235 = 62.3 %** real. **246 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 473): **drag and drop** — 62.9 % medido, 63.9 % real
+
+Seis funciones con **estado nuevo** en el contexto: `drag_drop_payload` (el tipo que viaja) y `drag_drop_source_active`.
+
+- `begin_drag_drop_source` solo arranca si el item esta **activo**; el payload es el id del item;
+- `end_drag_drop_source` lo suelta al soltar el boton;
+- `begin_drag_drop_target` exige origen vivo **y** item bajo el puntero;
+- `accept_drag_drop_payload(kind)` exige que **los tipos coincidan** y solo acepta **al soltar**;
+- `get_drag_drop_payload` devuelve el tipo **solo mientras el origen vive**;
+- `end_drag_drop_target` no tiene nada que hacer: el port no lleva una pila de targets.
+
+**Lo que se deja fuera y por que**: el reference **copia los bytes del payload** al empezar el arrastre y los guarda hasta soltar.
+El port guarda **solo el tipo**, que es lo que un target necesita para decidir, y deja los datos a quien llama. Esta escrito en el
+doc del metodo: es una diferencia real, no un olvido.
+
+**Quinta vez con la frontera `context`/`compat`**: los dos campos nuevos son privados y `compat` no los ve. Esta vez la solucion
+correcta no era un accesor sino **`pub(crate)`** en los campos, y eso es lo que se hizo. Queda anotado como regla: si `compat`
+necesita **estado**, `pub(crate)`; si necesita **leerlo una vez**, accesor publico.
+
+**237 de 377 = 62.9 %** medido; **241 = 63.9 %** real. **247 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
