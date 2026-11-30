@@ -225,6 +225,94 @@ impl Context {
         self.io().mouse_down.get(button).copied().unwrap_or(false)
     }
 
+    // ---- text variants -----------------------------------------------------------------------
+
+    /// `ImGui::TextV`: the crate's `text` already takes a finished string, so this is the same call.
+    pub fn text_v(&mut self, text: &str) {
+        self.text(text);
+    }
+
+    /// `ImGui::TextUnformatted`: no formatting is applied here, so it is `text`.
+    pub fn text_unformatted(&mut self, text: &str) {
+        self.text(text);
+    }
+
+    /// `ImGui::BulletTextV`.
+    pub fn bullet_text_v(&mut self, text: &str) {
+        self.bullet_text(text);
+    }
+
+    /// `ImGui::LabelTextV`.
+    pub fn label_text_v(&mut self, label: &str, value: &str) {
+        self.label_text(label, value);
+    }
+
+    // ---- font and identity -------------------------------------------------------------------
+
+    /// `ImGui::GetFontSize`: the line height is the font size, which the crate already exposes.
+    pub fn get_font_size(&mut self) -> f32 {
+        self.text_line_height()
+    }
+
+    /// `ImGui::GetItemID`: the identifier of the item just submitted.
+    pub fn get_item_id(&self) -> crate::id::ImGuiID {
+        self.current_id()
+    }
+
+    /// `ImGui::GetKeyName`.
+    pub fn get_key_name(&self, key: u32) -> &'static str {
+        crate::key_names::key_name(key)
+    }
+
+    // ---- mouse -------------------------------------------------------------------------------
+
+    /// `ImGui::GetMouseCursor`.
+    pub fn get_mouse_cursor(&self) -> crate::io::MouseCursor {
+        self.mouse_cursor()
+    }
+
+    /// `ImGui::IsMouseClicked`: the button went down this frame.
+    pub fn is_mouse_clicked(&self, button: usize) -> bool {
+        self.io()
+            .mouse_clicked
+            .get(button)
+            .copied()
+            .unwrap_or(false)
+    }
+
+    /// `ImGui::IsMouseReleased`: the button went up this frame.
+    pub fn is_mouse_released(&self, button: usize) -> bool {
+        self.io()
+            .mouse_released
+            .get(button)
+            .copied()
+            .unwrap_or(false)
+    }
+
+    /// `ImGui::IsMouseDoubleClicked`: the click that just happened is the second of a pair.
+    pub fn is_mouse_double_clicked(&self, button: usize) -> bool {
+        self.io()
+            .mouse_clicked_count
+            .get(button)
+            .copied()
+            .unwrap_or(0)
+            == 2
+    }
+
+    /// `ImGui::GetMouseClickedCount`.
+    pub fn get_mouse_clicked_count(&self, button: usize) -> i32 {
+        self.io()
+            .mouse_clicked_count
+            .get(button)
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// `ImGui::IsAnyMouseDown`.
+    pub fn is_any_mouse_down(&self) -> bool {
+        self.io().mouse_down.iter().any(|down| *down)
+    }
+
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -322,5 +410,69 @@ mod tests {
             plain.draw_list().vertices().len(),
             flagged.draw_list().vertices().len()
         );
+    }
+    #[test]
+    fn the_text_variants_draw_the_same_as_their_plain_forms() {
+        let draw = |variant: bool| {
+            let mut ctx = Context::new();
+            ctx.new_frame();
+            ctx.begin("W");
+            if variant {
+                ctx.text_v("A");
+                ctx.bullet_text_v("B");
+                ctx.label_text_v("L", "V");
+            } else {
+                ctx.text("A");
+                ctx.bullet_text("B");
+                ctx.label_text("L", "V");
+            }
+            ctx.end();
+            ctx.end_frame();
+            ctx.draw_list().vertices().len()
+        };
+        assert_eq!(draw(true), draw(false));
+    }
+
+    #[test]
+    fn the_font_size_is_the_line_height() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        assert_eq!(ctx.get_font_size(), 13.0);
+        ctx.end_frame();
+    }
+
+    #[test]
+    fn the_item_id_is_the_current_identifier() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        ctx.push_id("X");
+        assert_eq!(ctx.get_item_id(), ctx.current_id());
+        ctx.pop_id();
+        ctx.end();
+        ctx.end_frame();
+    }
+
+    #[test]
+    fn a_key_has_a_name() {
+        let ctx = Context::new();
+        let name = ctx.get_key_name(crate::io::Key::A as u32);
+        assert!(!name.is_empty());
+    }
+
+    #[test]
+    fn the_mouse_queries_read_the_frame_state() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.io_mut().mouse_down[0] = true;
+        ctx.io_mut().mouse_clicked[0] = true;
+        ctx.io_mut().mouse_clicked_count[0] = 2;
+        assert!(ctx.is_mouse_down(0));
+        assert!(ctx.is_any_mouse_down());
+        assert!(ctx.is_mouse_clicked(0));
+        assert!(!ctx.is_mouse_released(0));
+        assert!(ctx.is_mouse_double_clicked(0));
+        assert_eq!(ctx.get_mouse_clicked_count(0), 2);
+        ctx.end_frame();
     }
 }

@@ -7757,3 +7757,26 @@ De 166 a **191**: **25 escenarios**, y la leccion que resume todos:
 
 **Dieciseis de veinticinco eran del arnes.** Adoptar el arbol nuevo no solo trajo docking: destapo que el arnes tenia escenarios
 que no probaban lo que decian.
+
+### CERRADA (ronda 454): **fase 2 arranca** — 43 % a **46.4 %** de API
+
+Primera ronda de la fase 2, ya sobre el arbol `docking` fusionado. **La metrica se movio sola**: el arbol nuevo declara **377**
+funciones (quince mas que master, todas de docking), asi que la base real es **162 de 377 = 43 %**, no el 44.8 % que se venia
+citando.
+
+**Trece funciones anadidas** en `compat.rs`, todas delegando en estado que el crate ya mantiene:
+
+| bloque | funciones |
+| --- | --- |
+| variantes de texto | `text_v`, `text_unformatted`, `bullet_text_v`, `label_text_v` |
+| fuente e identidad | `get_font_size`, `get_item_id`, `get_key_name` |
+| raton | `get_mouse_cursor`, `is_mouse_clicked`, `is_mouse_released`, `is_mouse_double_clicked`, `get_mouse_clicked_count`, `is_any_mouse_down` |
+
+**Cinco tests nuevos** (226 en total), y uno de ellos **reescrito en la misma ronda** porque la primera version era debil: comparaba
+dos escenas distintas y solo miraba que hubiera vertices. Ahora compara **dos contextos identicos**, uno con las variantes y otro
+con las formas planas, y exige el **mismo numero de vertices**.
+
+**No se anadieron** `MemAlloc`/`MemFree`: en Rust no tienen sentido, y un alias que no hace nada es lo que el propio modulo dice que
+no quiere ser.
+
+**175 de 377 = 46.4 %**; faltan **202**. **226** tests, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
