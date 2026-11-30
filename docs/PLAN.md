@@ -117,7 +117,7 @@ y desde entonces los pushes y los PRs son normales, sin llaves temporales.
 
 ## 5. Qué no haré sin preguntarte
 
-- Editar archivos fuera de `rust/` (el árbol de upstream es intocable).
+- Editar archivos fuera de `rust/` — **salvo el cambio de árbol de referencia**, decidido en la ronda 441: el árbol pasa a la rama `docking` y es el único fichero C++ que se toca.
 - Cambiar compromisos públicos en README/FORK/ROADMAP.
 - Añadir dependencias externas al crate.
 - Force-push, borrar ramas o cambiar topics/descripción del repo.

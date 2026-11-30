@@ -1,9 +1,10 @@
-header imgui 1.93.1 WIP 19303
+header imgui 1.93.1 19310
 scenario table_ini_save
 ini_start
 [Window][S]
 Pos=60,60
 Size=300,200
+Collapsed=0
 
 [Table][0x1068B8CB,3]
 RefScale=13

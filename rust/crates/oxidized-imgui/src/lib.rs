@@ -68,10 +68,10 @@ pub mod truetype_glyf;
 pub mod truetype_metrics;
 
 /// Matches `IMGUI_VERSION` in `imgui.h` of the reference this crate is checked against.
-pub const IMGUI_VERSION: &str = "1.93.1 WIP";
+pub const IMGUI_VERSION: &str = "1.93.1";
 
 /// Matches `IMGUI_VERSION_NUM`.
-pub const IMGUI_VERSION_NUM: u32 = 19303;
+pub const IMGUI_VERSION_NUM: u32 = 19310;
 
 pub use context::{Context, Window, WindowFlags};
 pub use draw_list::{

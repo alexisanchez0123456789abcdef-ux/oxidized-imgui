@@ -2368,10 +2368,10 @@ static void DumpTabBarOffset()
     }
     ImFont* font = io.Fonts->Fonts[0];
     ImFontBaked* baked = font->GetFontBaked(13.0f);
-    const char bake_order[15] = { 'o', 'n', 'e', ':', ' ', '1', 't', 'r', 'u', 'f', 'a', 'l', 's', '0', '.' };
+    const char bake_order[20] = { 'H', 'e', 'l', 'o', ' ', 'w', 'W', 'r', 'd', 'Z', 'n', ':', '1', 't', 'u', 'f', 'a', 's', '0', '.' };
     for (int i = 0; i < 15; i++)
         baked->FindGlyph((ImWchar)bake_order[i]);
-    WriteGlyphFixture(font, bake_order, 15);
+    WriteGlyphFixture(font, bake_order, 20);
 
     io.DeltaTime = 0.1f;
     io.MouseDown[0] = false;
@@ -3350,7 +3350,7 @@ static void DumpTablesColumnEnabled()
         ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
         ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 80.0f);
         ImGui::TableSetupColumn("C", ImGuiTableColumnFlags_WidthFixed, 100.0f);
-        if (frame == 6)
+        if (frame == 2)
             ImGui::TableSetColumnEnabled(1, false);
         if (frame == 4)
             ImGui::TableSetColumnEnabled(1, true);
@@ -4054,7 +4054,7 @@ static void DumpImeInputQueue()
     {
         io.MousePos = ImVec2(xs[frame], ys[frame]);
         io.MouseDown[0] = left[frame];
-        if (frame == 6)
+        if (frame == 2)
             io.AddInputCharactersUTF8("\xC3\xA1\xC3\xB1");
         ImGui::NewFrame();
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
@@ -4213,7 +4213,7 @@ static void DumpWindowPosCond()
             ImGui::SetNextWindowPos(ImVec2(100.0f, 100.0f), ImGuiCond_FirstUseEver);
         else if (frame == 1)
             ImGui::SetNextWindowPos(ImVec2(200.0f, 200.0f), ImGuiCond_FirstUseEver);
-        else if (frame == 6)
+        else if (frame == 3)
             ImGui::SetNextWindowPos(ImVec2(200.0f, 200.0f), ImGuiCond_Always);
         else
             ImGui::SetNextWindowPos(ImVec2(30.0f, 40.0f), ImGuiCond_FirstUseEver);
@@ -5546,10 +5546,10 @@ static void DumpInputTextClipboard()
     ImFont* font = io.Fonts->Fonts[0];
     ImFontBaked* baked = font->GetFontBaked(13.0f);
     // Every letter of "Hello world" plus the ones the test types.
-    const char bake_order[15] = { 'o', 'n', 'e', ':', ' ', '1', 't', 'r', 'u', 'f', 'a', 'l', 's', '0', '.' };
+    const char bake_order[20] = { 'H', 'e', 'l', 'o', ' ', 'w', 'W', 'r', 'd', 'Z', 'n', ':', '1', 't', 'u', 'f', 'a', 's', '0', '.' };
     for (char c : bake_order)
         baked->FindGlyph((ImWchar)c);
-    WriteGlyphFixture(font, bake_order, 15);
+    WriteGlyphFixture(font, bake_order, 20);
 
     const float ctrl_a_down[4] = { (float)ImGuiMod_Ctrl, 1.0f, (float)ImGuiKey_A, 1.0f };
     const float ctrl_a_up[4] = { (float)ImGuiMod_Ctrl, 0.0f, (float)ImGuiKey_A, 0.0f };
@@ -5919,21 +5919,6 @@ static bool FrameWindowIcons(float mx, float my, bool down, bool* open, ImDrawLi
         *out_list = ImGui::GetWindowDrawList();
     if (out_collapsed != NULL)
         *out_collapsed = ImGui::GetCurrentWindow()->Collapsed;
-    if (diagnostics)
-    {
-        ImGuiWindow* window = ImGui::GetCurrentWindow();
-        ImRect title_bar = window->TitleBarRect();
-        fprintf(stderr, "diag title_h %08x rect %08x %08x %08x %08x\n", Bits(window->TitleBarHeight),
-            Bits(title_bar.Min.x), Bits(title_bar.Min.y), Bits(title_bar.Max.x), Bits(title_bar.Max.y));
-        fprintf(stderr, "diag font_size %08x frame_pad %08x %08x inner %08x menu_pos %d\n",
-            Bits(ImGui::GetFontSize()), Bits(ImGui::GetStyle().FramePadding.x),
-            Bits(ImGui::GetStyle().FramePadding.y), Bits(ImGui::GetStyle().ItemInnerSpacing.x),
-            (int)ImGui::GetStyle().WindowMenuButtonPosition);
-        fprintf(stderr, "diag title_align %08x %08x\n", Bits(ImGui::GetStyle().WindowTitleAlign.x),
-            Bits(ImGui::GetStyle().WindowTitleAlign.y));
-        const ImVec2 text_size = ImGui::CalcTextSize("W", NULL, true);
-        fprintf(stderr, "diag text_size %08x %08x\n", Bits(text_size.x), Bits(text_size.y));
-    }
     ImGui::End();
     ImGui::EndFrame();
     return began;
@@ -6757,7 +6742,7 @@ static void DumpProgressBar()
     const char bake_order[15] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '%', 'h', 'a', 'l', 'f' };
     for (char c : bake_order)
         baked->FindGlyph((ImWchar)c);
-    WriteGlyphFixture(font, bake_order, 15);
+    WriteGlyphFixture(font, bake_order, 20);
 
     io.DeltaTime = 0.1f;
     io.MousePos = ImVec2(0.0f, 0.0f);
@@ -7892,7 +7877,7 @@ static void DumpCloseCurrentPopup()
         {
             open = 1;
             ImGui::Text("A");
-            if (frame == 6)
+            if (frame == 2)
                 ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
@@ -10137,6 +10122,9 @@ int main(int argc, char** argv)
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
+    // No file on disk: an `imgui.ini` left by an earlier run would be loaded into the context and
+    // change the scenarios that save their settings, making the dumps depend on the machine.
+    io.IniFilename = NULL;
     io.DisplaySize = ImVec2(1280.0f, 720.0f);
     if (strcmp(name, "font_metrics") == 0)
     {

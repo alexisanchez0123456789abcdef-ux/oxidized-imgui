@@ -1,4 +1,4 @@
-header imgui 1.93.1 WIP 19303
+header imgui 1.93.1 19310
 scenario tables_stretch_prop
 table begin 1
 frame 0 cell 0 cursor 41000000 41200000
@@ -10,6 +10,18 @@ frame 1 cell 2 cursor 431d0000 41200000
 frame 2 cell 0 cursor 41000000 41200000
 frame 2 cell 1 cursor 42700000 41200000
 frame 2 cell 2 cursor 431d0000 41200000
+frame 3 cell 0 cursor 41000000 41200000
+frame 3 cell 1 cursor 42700000 41200000
+frame 3 cell 2 cursor 431d0000 41200000
+frame 4 cell 0 cursor 41000000 41200000
+frame 4 cell 1 cursor 42700000 41200000
+frame 4 cell 2 cursor 431d0000 41200000
+frame 5 cell 0 cursor 41000000 41200000
+frame 5 cell 1 cursor 42700000 41200000
+frame 5 cell 2 cursor 431d0000 41200000
+frame 6 cell 0 cursor 41000000 41200000
+frame 6 cell 1 cursor 42700000 41200000
+frame 6 cell 2 cursor 431d0000 41200000
 after cursor 41000000 42000000
 white_uv 3a800000 3b800000
 cmd_count 1

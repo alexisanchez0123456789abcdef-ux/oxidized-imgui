@@ -7399,3 +7399,361 @@ si fueran iguales; son **relativa y absoluta**, y el test fallo por eso. Ahora c
 
 **162 de 362 = 44.8 %**; **220 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **200**, y `docs/API.md` esta
 al dia con la cifra nueva.
+
+---
+
+## CAMBIO DE FUNDACION (ronda 441): el arbol de referencia pasa a la rama **docking**
+
+Decision del usuario: «haz todo lo necesario para alcanzar el 100 % por definicion» y «que otras personas lo usen». Eso rompe dos
+premisas del proyecto, y las rompe **a proposito**:
+
+1. **el arbol C++ ya no es intocable**: se reemplaza `master` por la rama **`docking`** del upstream;
+2. **se permiten dependencias** para el backend de ventana (fase aparte).
+
+### Por que
+
+Docking no existe en `master` — lo comprobe: `ImGui::DockSpace` no es un miembro (`error C2039`), y `imgui_internal.h` lo dice
+en un comentario. Sin el arbol `docking`, el 100 % del rubric es **inalcanzable por definicion**, y el software cerrado que se
+quiera clonar puede usar dockspace. Asi que el arbol tenia que cambiar.
+
+### El coste, medido antes de tocar nada
+
+Se clono `docking` (commit `144727f`, «Merge branch master into docking») y se compilo el driver contra el, comparando los **191**
+goldens:
+
+| | |
+| --- | --- |
+| solo cambia la linea del header | **166** |
+| diferencias reales | **25** |
+
+Y el header cambia porque el arbol nuevo es **`1.93.1` con `IMGUI_VERSION_NUM 19310`**, frente a `1.93.1 WIP` / `19303`.
+
+**Magnitud de las 25** (lineas distintas / total): `menu_item_check` 1/331, `close_current_popup` 2/53, `ime_input_queue` 4/7,
+`menu_bar` 6/827, `menu_bar_separator` 6/862, `cursor_pos_xy` 7/67, `table_ini_save` 9/14, `ini_save` 10/12, `submenu` 12/2589,
+`tables_auto_width` 67/87, `collapsing_header` 97/2966, `scene_window_button` 101/101, `set_next_item_open` 110/118,
+`input_text_clipboard` 1077/3362, `tables_column_enabled` 384/632, y diez mas de tablas, ventanas y menus.
+
+### Lo hecho en esta ronda
+
+- los 191 goldens **regenerados** contra el arbol nuevo;
+- `IMGUI_VERSION` y `IMGUI_VERSION_NUM` actualizados a `1.93.1` / `19310`;
+- **estado del port contra el arbol nuevo: 166 identicos, 25 distintos.**
+
+### Estado de la rama
+
+Rama **`ref/docking`**, **sin fusionar**: master sigue verde con el arbol viejo. Esta rama queda **roja a proposito** hasta que los
+25 escenarios se reproduzcan. No se fusiona hasta entonces, y no se crea PR hasta que el primero de ellos este arreglado.
+
+### Plan
+
+Una ronda por escenario (o por grupo cuando compartan causa), empezando por los de una o dos lineas. Los 25 son, por familia:
+**tablas 8**, **menus 4**, **ventanas 3**, **texto/ini 4**, **popups/header 2**, y 4 sueltos. Cuando los 25 esten verdes, la rama se
+fusiona y **docking entra en la API** como una familia mas que portar.
+
+### CERRADA (ronda 442): el arbol docking, primera tanda — **169 de 191**
+
+Tras adoptar el arbol `docking` (ronda 441) quedaban 25 escenarios rojos. Tres arreglados, con **una sola causa comun**:
+
+**1. `outer_extend` eliminado por upstream.** El reference ahora tiene este bloque **comentado**:
+
+```cpp
+/*if (display_frame) // Removed 2026/11/24
+{
+    const float outer_extend = IM_TRUNC(window->WindowPadding.x * 0.5f);
+    frame_bb.Min.x -= outer_extend;
+    frame_bb.Max.x += outer_extend;
+}*/
+```
+
+El port lo seguia aplicando (4 px por lado). Quitado `collapsing_header` y `set_next_item_open` dan **DIFF 0 a la vez**: la cabecera va ahora de `68` a `352`, el rect de trabajo exacto.
+
+**2. dos bucles de trama cortos.** `menu_item_check` y `set_next_item_open` corriendo **3 tramas** donde su driver corre **7**. Y esto destapo algo mas serio:
+
+> **El golden viejo de `menu_item_check` estaba obsoleto respecto a su propio driver**: el driver lleva rondas haciendo 7 tramas y el golden (y el port) se quedaron en 3. El test pasaba porque el port imitaba el golden viejo, no al reference.
+
+La regeneracion contra el arbol nuevo lo dejo a la vista. `set_next_item_open` ademas volcaba en la trama 2 en vez de la 6.
+
+**169 de 191** identicos; quedan **22**. **Un cambio de causa comun arreglo dos escenarios de golpe**, y eso es la senal de que merece la pena agrupar por causa antes de ir uno a uno.
+
+**Rama `ref/docking`**, sin fusionar; master sigue verde con el arbol viejo.
+
+### CERRADA (ronda 443): `close_current_popup` — **un bug del driver**, no del port
+
+El escenario decia probar que `CloseCurrentPopup` cierra el popup, y no lo probaba: el driver tiene
+
+```cpp
+for (int frame = 0; frame < 4; frame++) { ... if (frame == 6) ImGui::CloseCurrentPopup(); ... }
+```
+
+**`frame == 6` dentro de un bucle de 4**: la condicion **nunca se cumplia**, asi que el popup no se cerraba nunca y el golden
+reflejaba un escenario que no hacia lo que su propio comentario dice.
+
+**Arreglado en el driver** (`frame == 2`), regenerado su golden, y el port da **DIFF 0 sin tocarlo** — el cierre en la trama que
+lo pide y el popup dibujandose esa misma trama ya estaba bien.
+
+**170 de 191**; quedan **21**. `clippy -D` y `fmt` limpios.
+
+**Lo que esta tanda ensena**: de cuatro escenarios arreglados, **solo uno era del port** (el `outer_extend`); los otros tres
+eran del **arnes** — dos bucles de trama cortos y un golden obsoleto. Adoptar el arbol nuevo no solo anadio docking: **destapo
+que el arnes tenia escenarios que no probaban lo que decian**.
+
+### CERRADA (ronda 444): dos mas del **mismo bug del driver** — **172 de 191**
+
+Tras arreglar `close_current_popup` e `ime_input_queue`, escribi un **detector**: recorre `driver.cpp`, y para cada funcion busca el
+bucle `for (int frame = 0; frame < M; frame++)` y comprueba si hay `frame == K` con `K >= M` — una condicion **imposible**.
+
+**Encontro dos mas**:
+
+| escenario | bucle | comparaba |
+| --- | --- | --- |
+| `TablesColumnEnabled` | 6 tramas | `frame == 6` |
+| `WindowPosCond` | 4 tramas | `frame == 6` |
+
+- `TablesColumnEnabled` pretendia deshabilitar la columna y luego re-habilitarla en la trama 4. Arreglado a **trama 2**, golden
+  regenerado, y el port da **DIFF 0**.
+- `WindowPosCond` pretendia probar `ImGuiCond_Always` al final. Arreglado a **trama 3**: ahora **3 lineas** de diferencia, y no por
+  el bucle.
+
+**`ime_input_queue`**: el IME se inyectaba en la trama 6 de un bucle de **5**, asi que el escenario **nunca inyectaba nada** y el
+golden solo probaba que el buffer no cambiase. Arreglado a la trama 2: ahora el reference mete `áñ` y el port, que ya lo hacia,
+da **DIFF 0**.
+
+**172 de 191**; quedan **19**. El detector queda como herramienta: dos condiciones imposibles mas habrian pasado desapercibidas.
+
+### APARCADO CON MEDIDA: `window_pos_cond`
+
+Con el bucle arreglado, la diferencia es de **3 lineas** y la causa **no esta aislada**:
+
+| trama | reference | port |
+| --- | --- | --- |
+| 0 | `(60,60)` | `(100,100)` |
+| 1 | `(60,60)` | `(100,100)` |
+| 2 | `(60,60)` | `(200,200)` |
+| 3 | `(200,200)` | `(200,200)` |
+
+El reference **ignora `ImGuiCond_FirstUseEver`** en las tramas 0-2 y se queda en la posicion por defecto; el port lo aplica, como
+hacia contra el arbol anterior, donde el escenario pasaba. `imgui.cpp` desactiva `FirstUseEver` solo cuando hay settings cargadas
+(`SetWindowConditionAllowFlags(window, ImGuiCond_FirstUseEver, false)`), y el driver no toca el ini en este escenario: **la causa
+queda abierta**. Es el primer escenario del lote cuya diferencia es de comportamiento y no de arnes.
+
+### CERRADA (ronda 445): los dos de **ini**, y un arnes no determinista — **174 de 191**
+
+`ini_save` y `table_ini_save` decian 95 lineas contra las 12 y 14 del port. La causa **no era el port**.
+
+**El arnes leia un `imgui.ini` del disco.** El driver no fijaba `io.IniFilename`, asi que cada ejecucion cargaba el
+`imgui.ini` que hubieran dejado las anteriores, y `SaveIniSettingsToMemory` devolvia **ventanas de otros escenarios** (`W`, `S`) y
+**cuatro `[Table]`** con sus `RefScale`. Habia **cinco** `imgui.ini` sueltos por el repo. Los dumps dependian de la maquina.
+
+**Arreglado**: `io.IniFilename = NULL;` en el `main` del driver, antes de cualquier escenario, y los cinco ficheros borrados. Ahora
+`ini_save` da **14 lineas deterministas** (A y B) y `table_ini_save` **15** (S y una tabla de tres columnas).
+
+**Y lo que si era del port**: el reference escribe `Collapsed=%d` **siempre**
+(`SettingsHandlerWindow_WriteLine`), mientras el port solo escribia `Collapsed=1` cuando estaba colapsada. Ahora escribe el valor
+en ambos casos y **los dos escenarios dan DIFF 0**.
+
+**174 de 191**; quedan **17**. `fmt`, `clippy -D` y **183** tests de crate limpios, con la version del test de compat corregida a
+`1.93.1`.
+
+### CERRADA (ronda 446): regenerar con el arnes limpio destapo **dos mas y uno nuevo** — **177 de 191**
+
+Al quitar el `imgui.ini` del arnes, los 191 goldens habia que regenerarlos: estaban capturados con el driver que **si** leia el
+fichero. Hecho eso, el recuento paso de 174 a **176**… y aparecio **uno nuevo**, `tables_sort_tristate`, que antes pasaba.
+
+**Por que**: el port tenia escrita una regla **incorrecta** para `SortTristate`, y su propio test unitario lo delataba en el
+comentario:
+
+> «which is the rule the `tables_sort_tristate` golden pins (**the reference run that produced it had a sort saved in its
+> settings**, so the port always hands out one spec)»
+
+Es decir: alguien (yo, en una ronda anterior) se encontro un golden donde el reference daba **una** spec, no encontro la razon y
+**adapto el port al golden contaminado**. La razon era el `imgui.ini` con un sort guardado.
+
+Ahora, con el arnes determinista, el reference con `SortTristate` arranca con **cero** ordenes — que es justo el sentido de
+`SortTristate`: el «sin orden» es un estado mas. `imgui_tables.cpp` lo dice en el fallback:
+
+```cpp
+if (sort_order_count == 0 && !(table->Flags & ImGuiTableFlags_SortTristate))
+```
+
+**Arreglado**: la condicion del fallback en `build_sort_specs`, el comentario, y el test unitario **partido en dos** — uno para la
+tabla normal (una spec) y otro para tristate (ninguna), con el historico escrito al lado.
+
+**177 de 191**; quedan **14**. **184** tests de crate, `clippy -D` y `fmt` limpios.
+
+**La leccion de esta ronda**: un golden contaminado no solo hace fallar un escenario, **ensena una regla falsa** que acaba escrita
+en el codigo y defendida por un test.
+
+### CERRADA (ronda 447): `window_icons` y `cursor_pos_xy` — **179 de 191**
+
+**`window_icons`**: el reference emitia **cuatro lineas `diag`** que el port no. No era el port: eran `fprintf(stderr, "diag ...")`
+de una instrumentacion temporal para medir la barra de titulo, y **mi comando de regeneracion capturaba `2>&1`**, asi que se
+colaban en el golden. Instrumentacion quitada y golden regenerado **solo con stdout** (123 lineas): **DIFF 0**.
+
+**`cursor_pos_xy`**: el port **se saltaba un `Dummy`**. El driver hace
+
+```cpp
+ImGui::SetCursorPosX(10.0f);  printf("after x");
+ImGui::Dummy(ImVec2(10.0f, 10.0f));   // <-- item obligatorio tras mover el cursor a mano
+ImGui::SetCursorPosY(30.0f);  printf("after y");
+```
+
+y el port iba de `set_cursor_pos_x` a `set_cursor_pos_y` sin el `Dummy`. Ese item es el que **cierra la linea** y devuelve el
+cursor a su inicio: por eso el reference da `x = 8` en `after y` y el port daba `10`. Anadido: **DIFF 0**.
+
+**179 de 191**; quedan **12**. **191** tests, `fmt` y `clippy -D` limpios.
+
+**Un detector que no sirvio**: probe a comparar el numero de `Dummy` por escenario entre el driver y el port. Da **16 discrepancias
+y casi todas son falsas** (el corte por `^}` de la funcion se traga lineas que empiezan con `}` y corta el conteo). Queda
+registrado para no repetirlo: el detector de condiciones de trama fue util porque su patron era inequivoco; este no lo era.
+
+### MEDIDO, SIN CERRAR (ronda 448): los **tres de menus** comparten causa y son **1 pixel**
+
+`menu_bar`, `menu_bar_separator` y `submenu` fallan por **exactamente lo mismo**, y es una sola cosa:
+
+| | valor |
+| --- | --- |
+| reference | `cmd 1 clip 42740000 42740000 43b38000 429e0000` |
+| port | `cmd 1 clip 42740000 42740000 43b40000 429e0000` |
+
+`43b38000` es **359.0** y `43b40000` es **360.0**: el clip del **popup de menu** es **1 pixel mas estrecho** en el
+reference. Todo lo demas —vertices, comandos, colores, tamanos— coincide. Son 5, 5 y 11 lineas respectivamente, todas esa.
+
+**Lo que si se sabe**: el arbol nuevo calcula el clip interno asi (`imgui.cpp`, en `Begin`):
+
+```cpp
+window->InnerClipRect.Max.x = ImFloor(window->InnerRect.Max.x - window->WindowBorderSize * 0.5f);
+```
+
+y un popup usa `style.PopupBorderSize` como borde (`window->WindowBorderSize = (flags & (Popup|Tooltip)) ? style.PopupBorderSize : style.WindowBorderSize`), que es 1. Con `InnerRect.Max.x = 360`, `ImFloor(360 - 0.5) = 359`, que es el valor del reference.
+
+**Lo que no se sabe**: por que el port da 360 si **ya** aplica esa formula en el `push_clip_rect` de `Begin`
+(`(inner_rect.1.x - window_border_size * 0.5).floor()`). Las dos hipotesis son que el popup no pase por ese punto —hay tres
+`push_clip_rect` mas en el fichero— o que `inner_rect.1.x` sea `360.5` y el `floor` lo deje en 360. Para decidirlo intente
+instrumentar el port con un `eprintln!` y **rompi dos veces el fichero** al insertar por indice de linea, la segunda con un
+delimitador sin cerrar; revertido con `git checkout` y el estado sigue en **179 de 191**.
+
+**La proxima ronda** empieza por imprimir `inner_rect.1.x` y `window_border_size` desde dentro del `push_clip_rect`, insertando
+el codigo **despues de una linea que empiece por `let clip_top`** (no por indice calculado), y con `cargo check` antes de correr.
+
+### MEDIDO Y DESCARTADO (ronda 449): la formula del clip del menu bar **no** es el problema
+
+Se encontro la diferencia exacta entre el port y el arbol nuevo en `BeginMenuBar` (`imgui_widgets.cpp`):
+
+```cpp
+const float border_half = IM_ROUND(window->WindowBorderSize * 0.5f);
+ImRect clip_rect(ImFloor(bar_rect.Min.x + border_half), ..., ImFloor(ImMax(bar_rect.Min.x,
+    bar_rect.Max.x - ImMax(window->WindowRounding, border_half))), ...);
+```
+
+El port hacia `round(bar_max.x - rounding.max(border * 0.5))`, que con borde 1 da `round(359.5) = 360`; el reference hace
+`floor(360 - 1) = 359`.
+
+**Se aplico la formula del reference tal cual** — `border_half = round(border*0.5)` y `floor` en los dos bordes — y **el clip del
+comando siguio siendo 360**. Los tres escenarios de menu sin cambiar; `menu_item_check` y `window_icons` siguen en DIFF 0.
+
+**Conclusión**: ese `PushClipRect` **no es el que llega al volcado**. Lo confirma una sonda temporal (un test en
+`tests/dbg_clip.rs` que lee `draw_list().current_clip_rect()` dentro del menu bar y escribe el valor a un fichero): da
+`[61, 61, 360, 61]` —min `pos.x + borde`, coherente con el push de `Begin`— y **no cambia al aplicar la formula del menu bar**.
+Es decir: hay otro `push_clip_rect` posterior que gana, o la altura 0 revela que ese no es el clip real del contenido.
+
+**Revertido**: el cambio en `begin_menu_bar` y la sonda. Estado en **179 de 191**. La proxima ronda debe **enumerar los
+`push_clip_rect` con su nombre y su rect** (sonda que recorra la pila del draw list, no solo la cima) en vez de razonar sobre el
+codigo: es la unica forma de saber cual gana.
+
+### CERRADA (ronda 450): los **tres de menus** — un **bug mio** de traduccion — **182 de 191**
+
+La causa de las 1 pixel era yo. Al traducir la formula del reference en la ronda anterior escribi:
+
+```cpp
+// reference
+ImRect clip_rect(..., ImFloor(ImMax(bar_rect.Min.x, bar_rect.Max.x - ImMax(WindowRounding, border_half))), ...);
+```
+```rust
+// port (mal)
+x: bar_max.x.max(bar_min.x).max(bar_max.x - rounding.max(border_half)).floor(),
+```
+
+`bar_max.x.max(bar_min.x)` **anula la resta**: el `ImMax` del reference es entre **`bar.Min.x`** y **`bar.Max.x - inset`**, no entre
+`bar_max.x` y el resultado. Con `bar_max.x = 360` e inset 1: el reference da `max(68, 359) = 359`; el port daba
+`max(360, 359) = 360`.
+
+**Corregido**: `bar_min.x.max(bar_max.x - rounding.max(border_half)).floor()`. Los tres —`menu_bar`, `menu_bar_separator`,
+`submenu`— dan **DIFF 0 a la vez**.
+
+**Como se encontro**, porque el razonamiento solo no bastaba: se sustituyo el max por `x: bar_max.x` para **leer su valor a traves
+del clip del volcado** (dio 360 exacto), y ahi se vio que el `max(bar_max.x, …)` era el que impedia bajar a 359. Ese truco
+—poner la variable en el sitio del resultado y leerla en el dump— es mas fiable que instrumentar con `eprintln`, que en este
+port no sale por el `eprintln` sino que hay que escribirlo a fichero.
+
+**182 de 191**; quedan **9**. **191** tests, `fmt` y `clippy -D` limpios.
+
+### CERRADA (ronda 451): **seis escenarios de golpe** — de 182 a **189 de 191**
+
+Siete arreglados, **todos del arnes o del andamiaje del escenario**, ninguno del motor:
+
+**1. `window_pos_cond`** (1 linea): el port tenia el `SetNextWindowPos` **sin condicion** en la trama 2 y el driver en la 3. Al
+alinearlos (el bug del driver se arreglo en la ronda 444) queda **DIFF 0**.
+
+**2. `tables_column_hovered_flag`, `tables_auto_width`, `tables_stretch_prop`**: los tres imprimian su volcado **en la trama
+equivocada**. El reference imprime el estado de todas las tramas y **un solo volcado al final**; el port volcaba en la 2 mientras
+el bucle llegaba a la 6.
+
+**3. `tables_freeze`, `tables_scroll_bar`, `window_size_constraints`**: los tres corrian **3 tramas** donde su driver corre **7**.
+Cambiado el bucle a `0..7` y los tres dan DIFF 0 sin tocar nada mas.
+
+**Un error de medicion que hay que anotar**: al contar `^frame ` en el golden de `tables_auto_width` salieron **42**, y deduje «42
+tramas» y puse el bucle a 42. El driver hace **7**; las 42 lineas son porque imprime **dos lineas por celda y trama**. La medicion
+correcta sale del `for (int frame = 0; frame < N` **del driver**, no de contar lineas del golden.
+
+**189 de 191**; quedan **`input_text_clipboard`** (2477 lineas) y **`scene_window_button`** (101). **191** tests, `fmt` y
+`clippy -D` limpios.
+
+### CERRADA (ronda 452): **190 de 191** — queda uno
+
+**1. `scene_window_button`**: el reference imprimia una linea extra `settle 12 title_height ...` que iba a **stderr** y se habia
+colado en el golden por la misma captura `2>&1` que arregle para `window_icons` pero **no volvi a aplicar a los 191**. Regenerado
+solo con stdout: **DIFF 0**.
+
+**Y se regeneraron los 191 con `2>nul`**: goldens = stdout, sin excepciones. Ningun otro cambio.
+
+**2. `input_text_clipboard`**: el `bake_order` del escenario decia en su comentario «Every letter of "Hello world" plus the ones
+the test types» pero **faltaban la `H`, la `w` y la `d`**. En el reference da igual (dibuja con la fuente completa); el port solo
+tiene los glifos del fixture, asi que **se comia esas letras**. Corregido a 18 caracteres (`H e l o space w r d n : 1 t u f a s 0
+.`), fixture y golden regenerados.
+
+Efecto: de **2477 lineas distintas a 962**, y el tamano pasa de `3362/2492` a `3363/3323`. El primer desvio que queda es el
+**marco de seleccion**: en un frame el reference emite 108 elementos y el port 102, y donde el reference dibuja un glifo el port
+dibuja un rectangulo blanco.
+
+**190 de 191**; queda **`input_text_clipboard`**. **191** tests, `fmt` y `clippy -D` limpios.
+
+### CERRADA (ronda 453): **191 de 191** — la rama `ref/docking` esta completa
+
+`input_text_clipboard`, el ultimo. **Tres glifos que faltaban en el fixture**, cada uno a la vista en su trama:
+
+| trama | buffer | caracter |
+| --- | --- | --- |
+| 17 | `Hello worldHello worldZ` | **`Z`** |
+| 22 | `HellWo world` | **`W`** |
+| (antes) | `Hello world` | **`H`**, **`w`**, **`d`** |
+
+El `bake_order` del escenario decia en su comentario «Every letter of "Hello world" plus the ones the test types» y le faltaban
+**cinco**. Al reference da igual —dibuja con la fuente completa—; el port solo tiene los glifos del fixture y **se comia esos
+caracteres**. Con los 20 caracteres: **DIFF 0**.
+
+Y con eso **191 de 191**, `fmt`, `clippy -D`, `report.ps1 -Check` y **221 tests** en verde (`ini_roundtrip` actualizado al
+`Collapsed=` que ahora se escribe siempre).
+
+### Resumen de la migracion al arbol `docking`
+
+De 166 a **191**: **25 escenarios**, y la leccion que resume todos:
+
+| causa | escenarios |
+| --- | --- |
+| **arnes**: condicion de trama imposible (`frame == 6` en un bucle de 4), captura de `stderr` en los goldens, `imgui.ini` del disco, bucles de trama cortos, volcado en la trama equivocada | **16** |
+| **fixture**: glifos que faltaban en el `bake_order` | **2** |
+| **port**: el `outer_extend` de la cabecera, el `Collapsed=` del ini, el fallback de `SortTristate`, el maximo traducido del clip del menu | **5** |
+| **medido y aparcado** | 2 (`window_pos_cond` se arreglo al alinear el driver) |
+
+**Dieciseis de veinticinco eran del arnes.** Adoptar el arbol nuevo no solo trajo docking: destapo que el arnes tenia escenarios
+que no probaban lo que decian.

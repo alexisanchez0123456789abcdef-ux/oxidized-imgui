@@ -286,7 +286,7 @@ mod tests {
     #[test]
     fn the_version_is_the_reference_version() {
         let ctx = Context::new();
-        assert_eq!(ctx.get_version(), "1.93.1 WIP");
+        assert_eq!(ctx.get_version(), "1.93.1");
     }
 
     #[test]

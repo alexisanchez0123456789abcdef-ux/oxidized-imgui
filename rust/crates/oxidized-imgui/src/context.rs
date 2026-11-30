@@ -6938,8 +6938,8 @@ impl Context {
         let text_offset_x = icon_width + pad.x;
         let text_offset_y = pad.y;
         let frame_height = text.y + pad.y * 2.0;
-        // A framed header reaches a little outside the current limits.
-        let outer_extend = (self.style.window_padding.x * 0.5).trunc();
+        // The reference removed the outer extend of a framed header (commented out upstream on
+        // 2026/11/24), so the header spans the work rect exactly.
 
         let (cursor, work_max_x) = {
             let window = self.window();
@@ -6949,11 +6949,11 @@ impl Context {
             )
         };
         let frame_min = Vec2 {
-            x: cursor.x - outer_extend,
+            x: cursor.x,
             y: cursor.y,
         };
         let frame_max = Vec2 {
-            x: work_max_x + outer_extend,
+            x: work_max_x,
             y: cursor.y + frame_height,
         };
         let text_pos = Vec2 {
@@ -7515,9 +7515,9 @@ impl Context {
                 "Size={},{}\n",
                 memory.size_full.x as i32, memory.size_full.y as i32
             ));
-            if memory.collapsed {
-                out.push_str("Collapsed=1\n");
-            }
+            // The reference writes the flag unconditionally (`SettingsHandlerWindow_WriteLine`),
+            // so an expanded window still carries `Collapsed=0`.
+            out.push_str(&format!("Collapsed={}\n", memory.collapsed as u8));
             // `g.SessionDate` is what the application hands in (`Platform_SessionDate`), so an
             // unpinned date writes nothing, exactly like the reference's default of 0.
             if self.io.config_ini_settings_save_last_used_date && self.session_date != 0 {
@@ -7879,7 +7879,7 @@ impl Context {
                     y: window.inner_rect.0.y,
                 },
                 Vec2 {
-                    x: window.inner_rect.0.x + window.size_full.x,
+                    x: window.pos.x + window.size_full.x,
                     y: window.inner_rect.0.y + window.menu_bar_height,
                 },
                 self.style.window_padding,
@@ -7889,13 +7889,16 @@ impl Context {
         // the bar is clipped inside the window border, with the right edge pulled in by the rounding.
         let border = self.style.window_border_size;
         let rounding = self.style.window_rounding;
+        // `border_half = IM_ROUND(WindowBorderSize * 0.5)`, and every edge is floored:
+        // `ImFloor(ImMax(bar.Min.x, bar.Max.x - ImMax(WindowRounding, border_half)))`.
+        let border_half = (border * 0.5).round();
         let clip = (
             Vec2 {
-                x: (bar_min.x + border * 0.5).round(),
+                x: (bar_min.x + border_half).floor(),
                 y: (bar_min.y + border * 0.5).round(),
             },
             Vec2 {
-                x: (bar_max.x - rounding.max(border * 0.5)).round(),
+                x: bar_min.x.max(bar_max.x - rounding.max(border_half)).floor(),
                 y: bar_max.y.round(),
             },
         );

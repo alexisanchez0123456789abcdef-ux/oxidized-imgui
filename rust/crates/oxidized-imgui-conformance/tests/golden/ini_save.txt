@@ -1,12 +1,14 @@
-header imgui 1.93.1 WIP 19303
+header imgui 1.93.1 19310
 scenario ini_save
 ini_start
 [Window][A]
 Pos=80,60
 Size=200,100
+Collapsed=0
 
 [Window][B]
 Pos=140,120
 Size=220,140
+Collapsed=0
 
 ini_end
