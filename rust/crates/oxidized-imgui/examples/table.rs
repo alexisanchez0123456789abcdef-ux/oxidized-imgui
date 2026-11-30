@@ -1,0 +1,152 @@
+//! A whole frame, from an empty context to a PNG on disk.
+//!
+//! This is the smallest thing that exercises the port end to end: a `Context` lays a window out,
+//! widgets push geometry onto its draw list, the software rasterizer fills an image, and the image is
+//! written as a PNG that can be looked at. The text is real: the atlas is built from the outlines in
+//! the ProggyClean the repository ships, so "Hello" is drawn from the font file and not from a
+//! stand-in.
+//!
+//! Run it with `cargo run -p oxidized-imgui --example table`, and read `target/table.png`.
+
+use oxidized_imgui::draw_list::Vec2;
+use oxidized_imgui::font_atlas::build_atlas;
+use oxidized_imgui::render_cpu::{Image, Texture};
+use oxidized_imgui::render_png::write_png;
+use oxidized_imgui::render_walk::render_list;
+use oxidized_imgui::{Context, Font, WindowFlags, table_flags};
+
+const WIDTH: usize = 400;
+const HEIGHT: usize = 300;
+/// Opaque, so a near-white shape is judged against a known background rather than the viewer's.
+const BACKGROUND: [u8; 4] = [40, 40, 40, 255];
+/// The size the glyphs are rasterized at, and the metrics the layout uses for them.
+const FONT_SIZE: f32 = 13.0;
+const FONT_ASCENT: f32 = 10.0;
+const FONT_DESCENT: f32 = -4.0;
+
+fn main() -> std::process::ExitCode {
+    // A real font: the repo ships ProggyClean, and the atlas is built from its outlines, so the
+    // glyphs in the image are the ones in the file rather than a stand-in.
+    let font_path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../misc/fonts/ProggyClean.ttf"
+    );
+    let ttf = match std::fs::read(font_path) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            eprintln!("cannot read the font: {error}");
+            return std::process::ExitCode::from(2);
+        }
+    };
+    // The whole printable range: the labels below are free to say what they like.
+    let codepoints: Vec<u32> = (32u32..127).collect();
+    let Some(atlas) = build_atlas(&ttf, &codepoints, FONT_SIZE, 512, 512, 1) else {
+        eprintln!("the atlas build produced nothing");
+        return std::process::ExitCode::from(2);
+    };
+    let atlas_image = Image::from_atlas_coverage(&atlas.texture);
+    // The atlas itself, written next to the frame: the glyphs are only legible if the rasterizer and
+    // the packer agree, and this is the file that shows it.
+    // Composited over the same grey as the frame: the atlas is white with the coverage in the alpha, so
+    // written as it comes it is invisible against a white viewer background.
+    let mut atlas_visible = Image::new(atlas_image.width(), atlas_image.height());
+    for y in 0..atlas_image.height() {
+        for x in 0..atlas_image.width() {
+            let src = atlas_image.pixel(x, y).unwrap_or([255, 255, 255, 0]);
+            let a = src[3] as u32;
+            let mix = |f: u8, b: u8| ((f as u32 * a + b as u32 * (255 - a)) / 255) as u8;
+            atlas_visible.set(
+                x,
+                y,
+                [
+                    mix(src[0], BACKGROUND[0]),
+                    mix(src[1], BACKGROUND[1]),
+                    mix(src[2], BACKGROUND[2]),
+                    255,
+                ],
+            );
+        }
+    }
+    let atlas_path = std::path::Path::new("target").join("table-atlas.png");
+    if let Err(error) = write_png(&atlas_path, &atlas_visible) {
+        eprintln!("cannot write {}: {error}", atlas_path.display());
+        return std::process::ExitCode::from(2);
+    }
+    let font = Font::from_atlas(&atlas, FONT_ASCENT, FONT_DESCENT);
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    // The check mark is an anti-aliased polyline: without the line table any stroked primitive
+    // panics. `[[0.0, 1.0, 0.0, 1.0]; 64]` is the flat stand-in a caller without an atlas uses.
+    ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
+    // Two frames: the first lays the window out, and the second one is what gets drawn.
+    for _ in 0..2 {
+        ctx.begin_frame();
+        ctx.set_next_window_flags(WindowFlags::NO_MOVE | WindowFlags::NO_RESIZE);
+        ctx.begin_window_ex(
+            "Hello",
+            Some(Vec2 { x: 20.0, y: 20.0 }),
+            Some(Vec2 { x: 320.0, y: 220.0 }),
+            true,
+        );
+        // A table with a header row and four body rows, the widget with the most moving parts.
+        ctx.text("Table");
+        if ctx.begin_table(
+            "T",
+            3,
+            table_flags::ROW_BG
+                | table_flags::BORDERS_INNER_V
+                | table_flags::BORDERS_OUTER_H
+                | table_flags::BORDERS_OUTER_V,
+            Vec2 { x: 0.0, y: 0.0 },
+        ) {
+            ctx.table_setup_column("A", 0, 0.0);
+            ctx.table_setup_column("B", 0, 0.0);
+            ctx.table_setup_column("C", 0, 0.0);
+            ctx.table_headers_row();
+            for _row in 0..4 {
+                ctx.table_next_row();
+                for _column in 0..3 {
+                    ctx.table_next_column();
+                    ctx.text("A");
+                }
+            }
+            ctx.end_table();
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+
+    let mut image = Image::new(WIDTH, HEIGHT);
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            image.set(x, y, BACKGROUND);
+        }
+    }
+    let stats = render_list(
+        ctx.draw_list(),
+        &mut image,
+        Some(&Texture {
+            image: &atlas_image,
+        }),
+    );
+
+    let path = std::path::Path::new("target").join("table.png");
+    if let Some(parent) = path.parent() {
+        if let Err(error) = std::fs::create_dir_all(parent) {
+            eprintln!("cannot create {}: {error}", parent.display());
+            return std::process::ExitCode::from(2);
+        }
+    }
+    if let Err(error) = write_png(&path, &image) {
+        eprintln!("cannot write {}: {error}", path.display());
+        return std::process::ExitCode::from(2);
+    }
+    println!(
+        "{}: {} triangles, {} skipped callbacks",
+        path.display(),
+        stats.triangles,
+        stats.callbacks
+    );
+    std::process::ExitCode::SUCCESS
+}
