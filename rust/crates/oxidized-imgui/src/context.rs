@@ -2600,11 +2600,12 @@ impl Context {
         let size = window.size;
         let pad = self.style.window_padding;
         // One pixel high, along the bottom of the bar, and wider than the window content by the inset
-        // the empty golden measures.
+        // the empty golden measures. The bar starts where the cursor is, not at the window's top:
+        // `tab_bar_offset` pins that with a dummy above it.
         let tab_height = self.font.size + self.style.frame_padding.y * 2.0;
         let left = pos.x + pad.x - TAB_BAR_LINE_INSET;
         let right = pos.x + size.x - pad.x + TAB_BAR_LINE_INSET;
-        let bottom = pos.y + pad.y + tab_height;
+        let bottom = window.cursor.y + tab_height;
         self.draw_list.push_clip_rect(
             Vec2 {
                 x: pos.x + 1.0,

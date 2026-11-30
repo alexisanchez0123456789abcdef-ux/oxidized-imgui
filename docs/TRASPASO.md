@@ -7118,3 +7118,27 @@ comportamiento de layout de la familia, no de dibujo.
 
 **187 goldens** (eran 186); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios. El README gana los tres goldens en su
 fila y la frase que lo dice: *la barra si avanza el cursor, y `tab_bar_cursor` fija donde cae el siguiente item*.
+
+### CERRADA (ronda 433): un **bug real** de la barra, encontrado por un escenario que no existia
+
+Hasta ahora los tres escenarios de la barra la ponian **al principio de la ventana**. Pero mi implementacion calculaba su `y`
+desde `window.pos + window_padding`, no desde el **cursor**. Con algo delante, los dos valores **no coinciden**.
+
+**El escenario que lo destapa**: un `Dummy(0, 30)` antes de la barra. El reference pone la linea en **`y = 120..121`**:
+
+| | sin nada delante | con `Dummy(0,30)` |
+| --- | --- | --- |
+| cursor al empezar la barra | `68` | `102` (`68 + 30 + 4` de `ItemSpacing`) |
+| **linea** | `86..87` | **`120..121`** |
+
+`102 + 19 - 1 = 120` — o sea, **la barra sigue al cursor**, no al borde.
+
+**Corregido**: `bottom = window.cursor.y + tab_height`. Los tres goldens anteriores **siguen verdes** (al principio de la ventana
+los dos valores coinciden, que es justo por lo que el bug no se veia).
+
+**Verificado**: `tab_bar_offset`, **DIFF 0 a la primera** tras el arreglo.
+
+**188 goldens** (eran 187); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Lo que esto demuestra del metodo**: mis tres escenarios anteriores **pasaban** con el bug dentro. Un escenario que varia el
+contexto —no el codigo— es lo que convierte «coincide» en «es correcto».
