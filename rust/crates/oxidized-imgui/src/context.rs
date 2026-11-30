@@ -7515,9 +7515,9 @@ impl Context {
                 "Size={},{}\n",
                 memory.size_full.x as i32, memory.size_full.y as i32
             ));
-            if memory.collapsed {
-                out.push_str("Collapsed=1\n");
-            }
+            // The reference writes the flag unconditionally (`SettingsHandlerWindow_WriteLine`),
+            // so an expanded window still carries `Collapsed=0`.
+            out.push_str(&format!("Collapsed={}\n", memory.collapsed as u8));
             // `g.SessionDate` is what the application hands in (`Platform_SessionDate`), so an
             // unpinned date writes nothing, exactly like the reference's default of 0.
             if self.io.config_ini_settings_save_last_used_date && self.session_date != 0 {

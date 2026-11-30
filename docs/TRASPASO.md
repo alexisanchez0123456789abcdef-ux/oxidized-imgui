@@ -7535,3 +7535,21 @@ El reference **ignora `ImGuiCond_FirstUseEver`** en las tramas 0-2 y se queda en
 hacia contra el arbol anterior, donde el escenario pasaba. `imgui.cpp` desactiva `FirstUseEver` solo cuando hay settings cargadas
 (`SetWindowConditionAllowFlags(window, ImGuiCond_FirstUseEver, false)`), y el driver no toca el ini en este escenario: **la causa
 queda abierta**. Es el primer escenario del lote cuya diferencia es de comportamiento y no de arnes.
+
+### CERRADA (ronda 445): los dos de **ini**, y un arnes no determinista — **174 de 191**
+
+`ini_save` y `table_ini_save` decian 95 lineas contra las 12 y 14 del port. La causa **no era el port**.
+
+**El arnes leia un `imgui.ini` del disco.** El driver no fijaba `io.IniFilename`, asi que cada ejecucion cargaba el
+`imgui.ini` que hubieran dejado las anteriores, y `SaveIniSettingsToMemory` devolvia **ventanas de otros escenarios** (`W`, `S`) y
+**cuatro `[Table]`** con sus `RefScale`. Habia **cinco** `imgui.ini` sueltos por el repo. Los dumps dependian de la maquina.
+
+**Arreglado**: `io.IniFilename = NULL;` en el `main` del driver, antes de cualquier escenario, y los cinco ficheros borrados. Ahora
+`ini_save` da **14 lineas deterministas** (A y B) y `table_ini_save` **15** (S y una tabla de tres columnas).
+
+**Y lo que si era del port**: el reference escribe `Collapsed=%d` **siempre**
+(`SettingsHandlerWindow_WriteLine`), mientras el port solo escribia `Collapsed=1` cuando estaba colapsada. Ahora escribe el valor
+en ambos casos y **los dos escenarios dan DIFF 0**.
+
+**174 de 191**; quedan **17**. `fmt`, `clippy -D` y **183** tests de crate limpios, con la version del test de compat corregida a
+`1.93.1`.

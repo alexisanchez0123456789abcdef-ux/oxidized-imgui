@@ -10137,6 +10137,9 @@ int main(int argc, char** argv)
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
+    // No file on disk: an `imgui.ini` left by an earlier run would be loaded into the context and
+    // change the scenarios that save their settings, making the dumps depend on the machine.
+    io.IniFilename = NULL;
     io.DisplaySize = ImVec2(1280.0f, 720.0f);
     if (strcmp(name, "font_metrics") == 0)
     {

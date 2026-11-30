@@ -1,95 +1,15 @@
 header imgui 1.93.1 19310
 scenario table_ini_save
 ini_start
-[Window][W]
-Pos=60,60
-Size=300,200
-Collapsed=0
-
 [Window][S]
 Pos=60,60
 Size=300,200
 Collapsed=0
-
-[Window][P]
-Pos=60,60
-Size=300,200
-Collapsed=0
-
-[Window][H]
-Pos=60,60
-Size=300,200
-Collapsed=0
-
-[Window][A]
-Pos=80,60
-Size=200,100
-Collapsed=0
-
-[Window][B]
-Pos=140,120
-Size=220,140
-Collapsed=0
-
-[Window][T]
-Pos=60,60
-Size=300,200
-Collapsed=0
-
-[Window][M]
-Pos=60,60
-Size=10,10
-Collapsed=0
-
-[Window][C]
-Pos=60,60
-Size=300,200
-Collapsed=0
-
-[Window][R]
-Pos=60,60
-Size=300,200
-Collapsed=0
-
-[Window][E]
-Pos=60,60
-Size=300,200
-Collapsed=0
-
-[Window][G]
-Pos=60,60
-Size=300,200
-Collapsed=0
-
-[Table][0x6F3E3A8D,3]
-RefScale=13
-Column 0  Sort=0v ID=0xE16DCDEE
 
 [Table][0x1068B8CB,3]
 RefScale=13
 Column 0  Visible=1 ID=0xE16DCDEE
 Column 1  Visible=0 ID=0xF23D3E1A
 Column 2  Visible=1 ID=0x0056BD19
-
-[Table][0x77B273A7,3]
-RefScale=13
-
-[Table][0x93EBA502,2]
-RefScale=13
-
-[Table][0x41E1CFED,3]
-RefScale=13
-Column 0  Order=1 ID=0xE16DCDEE
-Column 1  Order=2 ID=0xF23D3E1A
-Column 2  Order=0 ID=0x0056BD19
-
-[Table][0x919F4BAF,3]
-RefScale=13
-Column 0  Sort=0v ID=0xE16DCDEE
-Column 1  Sort=1v ID=0xF23D3E1A
-
-[Table][0xDD61C4DE,2]
-RefScale=13
-Column 1  Sort=0v ID=0xF23D3E1A
 
 ini_end
