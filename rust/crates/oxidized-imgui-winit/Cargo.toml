@@ -1,0 +1,14 @@
+[package]
+name = "oxidized-imgui-winit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A winit and softbuffer window backend for Oxidized-ImGui."
+
+[dependencies]
+oxidized-imgui = { path = "../oxidized-imgui" }
+oxidized-imgui-soft = { path = "../oxidized-imgui-soft" }
+winit = "0.30"
+softbuffer = "0.4"

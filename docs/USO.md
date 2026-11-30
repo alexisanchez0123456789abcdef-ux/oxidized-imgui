@@ -12,7 +12,7 @@ aprender otra API, y **clonar una aplicacion de codigo cerrado** reconstruyendo 
 | El arbol de referencia | la rama **`docking`** de Dear ImGui 1.93.1 |
 | Verificacion | **192 escenarios** dibujados trama a trama contra el C++ original, vertex a vertex |
 | Rasterizador | `oxidized-imgui-soft`, sin dependencias |
-| Backend de ventana | **no incluido**: el rasterizador entrega un buffer y la ventana lo copia |
+| Backend de ventana | **`oxidized-imgui-winit`**, con `winit` 0.30 y `softbuffer` 0.4 |
 
 ## Que significa "verificado"
 
@@ -159,3 +159,26 @@ estado de las teclas del input.
 4. Si es de **contexto global**, el cambio es mecanico: un `Context` que se pasa, en vez de `GImGui`.
 
 Todo lo que **no** esta en esta lista esta portado y, en su mayoria, verificado vertice a vertice contra el original.
+
+## Ventana de verdad: `oxidized-imgui-winit`
+
+El backend existe y compila contra `winit` 0.30 y `softbuffer` 0.4:
+
+```rust
+use oxidized_imgui::{Context, Vec2};
+
+oxidized_imgui_winit::run("Mi app", 640, 400, move |ctx| {
+    ctx.begin_window_ex("Panel", Some(Vec2 { x: 16.0, y: 16.0 }), None, true);
+    ctx.text("Hola desde Rust puro");
+    ctx.end_window();
+});
+```
+
+**Lo que hace**: una ventana, redimensionable, con raton, teclado y rueda reenviados al `io` del crate, y un redibujado por evento.
+El cierre pide `Escape` o la X.
+
+**Lo que no hace**, y es la mitad de la verdad: **una sola ventana**, sin viewports, sin escalado HiDPI mas alla de lo que reporta
+`winit`, sin portapapeles, sin IME y sin limitador de tramas. Cada una de esas es una pieza de trabajo aparte.
+
+**La conversion de color** que hace el backend esta escrita en el codigo porque es donde se pierde un color si se hace mal:
+`softbuffer` quiere `0x00RRGGBB` y el crate empaqueta `0xAABBGGRR`.
