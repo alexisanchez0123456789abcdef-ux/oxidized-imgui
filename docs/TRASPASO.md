@@ -7873,3 +7873,26 @@ diferencia entre `30.0` y `0.0`.
 
 **Revertido entero**: codigo, escenario, golden y fixture. Nada de eso queda en el arbol, porque un escenario en rojo no se
 fusiona y dejar codigo sin usar tampoco. La cobertura sigue en **182 de 377**.
+
+### CERRADA LA INVESTIGACION, SIN CODIGO (ronda 458): el label de `drag_float` **no se dibuja** y el glifo no es la causa
+
+Segundo intento sobre `drag_float`, con el escenario recreado entero y una prueba nueva. Lo que se **descarto**:
+
+| hipotesis | resultado |
+| --- | --- |
+| el **borde** del marco falta | **descartada**: `frame_border_size` es `0.0` y el reference tampoco lo dibuja |
+| faltan los **4 vertices del label** | confirmada: 40 contra 44 |
+| el glifo **`D` no esta en el fixture** | **descartada**: el fixture tiene `g 68` (`D`), `g 48` (`0`) y `g 46` (`.`) |
+| el **clip** recorta y descarta el quad | **descartada**: la condicion del port es `x1 <= clip[2] && x2 >= clip[0]` y el label cae en `356..364` con clip hasta `359`, asi que entra y se recorta como en el reference |
+| el **color** del marco | corregida antes: activo > hover > reposo |
+
+**El valor y `active` siguen coincidiendo en las 7 tramas.** Todo el comportamiento esta bien; lo unico que no sale es el quad del
+texto de la etiqueta, y con las tres causas habituales descartadas queda por mirar el **propio `add_text`** con una fuente de
+fixture: si el glifo entra por el mapa o si `visible` sale falso por la tabla de uv.
+
+**Lo que dejo preparado**: la funcion `drag_float` completa (con el release antes del delta, que era el bug real de la ronda
+anterior), el escenario y su golden, todo **revertido** otra vez porque no esta verde. La proxima ronda empieza por comparar
+`add_text("D")` con `add_text("0")` en el mismo punto: si `"0"` dibuja y `"D"` no, el problema esta en la busqueda del glifo y no
+en la posicion.
+
+**Cobertura sin cambios: 182 de 377 (48.3 %).**
