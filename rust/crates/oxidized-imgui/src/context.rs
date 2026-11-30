@@ -1036,6 +1036,20 @@ impl Context {
         let clip = window.inner_rect;
         min.x < clip.1.x && max.x > clip.0.x && min.y < clip.1.y && max.y > clip.0.y
     }
+    /// `ImGui::CreateContext`: the reference keeps a global current context, the port hands one back.
+    pub fn create_context() -> Self {
+        Self::new()
+    }
+
+    /// `ImGui::DestroyContext`: dropping is the whole job.
+    pub fn destroy_context(context: Self) {
+        drop(context);
+    }
+
+    /// `ImGui::DebugCheckVersionAndDataLayout`: the version has to match exactly.
+    pub fn debug_check_version_and_data_layout(version: &str) -> bool {
+        version == crate::IMGUI_VERSION
+    }
     /// The draw list of the open window, for adding geometry by hand.
     pub fn draw_list_mut(&mut self) -> &mut crate::draw_list::DrawList {
         &mut self.draw_list
@@ -3667,6 +3681,36 @@ impl Context {
         *slot = value;
     }
 
+    /// `ImGui::PushStyleVarX`: only the horizontal half of a two component entry changes.
+    pub fn push_style_var_x(&mut self, var: StyleVar, x: f32) {
+        let slot = match var {
+            StyleVar::ItemSpacing => &mut self.style.item_spacing,
+            StyleVar::FramePadding => &mut self.style.frame_padding,
+            StyleVar::WindowPadding => &mut self.style.window_padding,
+            StyleVar::ItemInnerSpacing => &mut self.style.item_inner_spacing,
+        };
+        self.style_var_stack.push((var, *slot));
+        *slot = Vec2 { x, y: slot.y };
+    }
+
+    /// `ImGui::PushStyleVarY`: only the vertical half changes.
+    pub fn push_style_var_y(&mut self, var: StyleVar, y: f32) {
+        let slot = match var {
+            StyleVar::ItemSpacing => &mut self.style.item_spacing,
+            StyleVar::FramePadding => &mut self.style.frame_padding,
+            StyleVar::WindowPadding => &mut self.style.window_padding,
+            StyleVar::ItemInnerSpacing => &mut self.style.item_inner_spacing,
+        };
+        self.style_var_stack.push((var, *slot));
+        *slot = Vec2 { x: slot.x, y };
+    }
+
+    /// `ImGui::PopStyleVar(int count)`.
+    pub fn pop_style_var_count(&mut self, count: usize) {
+        for _ in 0..count {
+            self.pop_style_var();
+        }
+    }
     /// `ImGui::PopStyleVar`: restores the value the matching push replaced.
     pub fn pop_style_var(&mut self) {
         if let Some((var, previous)) = self.style_var_stack.pop() {
