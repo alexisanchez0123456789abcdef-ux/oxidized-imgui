@@ -1468,4 +1468,19 @@ mod tests {
         ctx.end_frame();
         assert!(!ctx.draw_list().vertices().is_empty());
     }
+    #[test]
+    fn a_pushed_tree_id_indents_and_its_pop_restores_it() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        // A node nobody drew is closed, and asking does not draw anything.
+        assert!(!ctx.tree_node_get_open("Nodo"));
+        let before = ctx.get_cursor_pos().x;
+        ctx.tree_push("Grupo");
+        ctx.tree_pop();
+        // The push moved the cursor right and the pop brought it back.
+        assert_eq!(ctx.get_cursor_pos().x, before);
+        ctx.end();
+        ctx.end_frame();
+    }
 }

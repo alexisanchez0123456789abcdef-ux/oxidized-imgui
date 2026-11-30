@@ -8238,6 +8238,34 @@ impl Context {
         open
     }
 
+    /// `ImGui::TreeNodeEx`: the same node with flags. The crate has no framed or span-all variants
+    /// yet, so the flags are accepted and ignored, which is said here instead of pretending.
+    pub fn tree_node_ex(&mut self, label: &str, framed: bool) -> bool {
+        let _ = framed;
+        self.tree_node(label)
+    }
+
+    /// `ImGui::TreeNodeExV`: the text is already formatted.
+    pub fn tree_node_ex_v(&mut self, label: &str, framed: bool) -> bool {
+        self.tree_node_ex(label, framed)
+    }
+
+    /// `ImGui::TreeNodeV`: the text is already formatted.
+    pub fn tree_node_v(&mut self, label: &str) -> bool {
+        self.tree_node(label)
+    }
+
+    /// `ImGui::TreePush`: the children get ids under that label and one indent deeper.
+    pub fn tree_push(&mut self, label: &str) {
+        self.push_id(label);
+        self.indent(None);
+    }
+
+    /// `ImGui::TreeNodeGetOpen`: whether that node is expanded, without drawing anything.
+    pub fn tree_node_get_open(&mut self, label: &str) -> bool {
+        let id = self.get_id(label);
+        self.item_open(id)
+    }
     /// `ImGui::TreePop`: undo what an open `tree_node` did.
     pub fn tree_pop(&mut self) {
         self.pop_id();
