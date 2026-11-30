@@ -7256,3 +7256,31 @@ contenido no esta portado). **El redondeo sigue aparcado**, como el usuario dejo
 fondo y label). El port da **DIFF 0 a la primera**.
 
 **189 goldens** (eran 188); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 436): **dos pestanas**, el avance entre ellas y el color de la no seleccionada
+
+Siguiente rebanada de `tab_bar`, medida antes de escribir codigo.
+
+**Lo medido**: con dos pestanas y `TabRounding = 0`, el reference da **36 vertices**:
+
+| | geometria |
+| --- | --- |
+| barra | `(64,86)-(356,87)` |
+| **pestana 1** `"A"` | fondo `(68,69)-(84,86)`, color `ffad6933` (`TabSelected`), label en `(73,74)` |
+| **pestana 2** `"AA"` | fondo `(88,69)-(111,86)`, color **`dc94592e`**, label en `(93,74)` |
+
+**El avance**: `88 - 68 = 20` = **16 del ancho + 4** de `ItemInnerSpacing.x`. Y el color de la no seleccionada es
+**`dc94592e`**, estable en la trama 6 (no es un fade: con 3 tramas y con 7 da lo mismo).
+
+**Lo implementado**:
+
+- `begin_tab_bar` **guarda el cursor** (`tab_bar_cursor`) y pone `tab_item_index = 0`;
+- `begin_tab_item` usa `TabSelected` para la primera y **`TabUnselected`** para el resto, y avanza
+  `cursor.x = max.x + ItemInnerSpacing.x`;
+- `end_tab_bar` **restaura el cursor** antes de dimensionar la barra, que es lo que hace el reference con
+  `backup_main_cursor_pos`.
+
+**Verificado**: `tab_item_two`, **112 lineas**, **36 vertices**, **DIFF 0 a la primera**. Los tres escenarios anteriores de
+la barra y el de una pestana **siguen verdes**.
+
+**190 goldens** (eran 189); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
