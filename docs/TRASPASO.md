@@ -7399,3 +7399,53 @@ si fueran iguales; son **relativa y absoluta**, y el test fallo por eso. Ahora c
 
 **162 de 362 = 44.8 %**; **220 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Faltan **200**, y `docs/API.md` esta
 al dia con la cifra nueva.
+
+---
+
+## CAMBIO DE FUNDACION (ronda 441): el arbol de referencia pasa a la rama **docking**
+
+Decision del usuario: «haz todo lo necesario para alcanzar el 100 % por definicion» y «que otras personas lo usen». Eso rompe dos
+premisas del proyecto, y las rompe **a proposito**:
+
+1. **el arbol C++ ya no es intocable**: se reemplaza `master` por la rama **`docking`** del upstream;
+2. **se permiten dependencias** para el backend de ventana (fase aparte).
+
+### Por que
+
+Docking no existe en `master` — lo comprobe: `ImGui::DockSpace` no es un miembro (`error C2039`), y `imgui_internal.h` lo dice
+en un comentario. Sin el arbol `docking`, el 100 % del rubric es **inalcanzable por definicion**, y el software cerrado que se
+quiera clonar puede usar dockspace. Asi que el arbol tenia que cambiar.
+
+### El coste, medido antes de tocar nada
+
+Se clono `docking` (commit `144727f`, «Merge branch master into docking») y se compilo el driver contra el, comparando los **191**
+goldens:
+
+| | |
+| --- | --- |
+| solo cambia la linea del header | **166** |
+| diferencias reales | **25** |
+
+Y el header cambia porque el arbol nuevo es **`1.93.1` con `IMGUI_VERSION_NUM 19310`**, frente a `1.93.1 WIP` / `19303`.
+
+**Magnitud de las 25** (lineas distintas / total): `menu_item_check` 1/331, `close_current_popup` 2/53, `ime_input_queue` 4/7,
+`menu_bar` 6/827, `menu_bar_separator` 6/862, `cursor_pos_xy` 7/67, `table_ini_save` 9/14, `ini_save` 10/12, `submenu` 12/2589,
+`tables_auto_width` 67/87, `collapsing_header` 97/2966, `scene_window_button` 101/101, `set_next_item_open` 110/118,
+`input_text_clipboard` 1077/3362, `tables_column_enabled` 384/632, y diez mas de tablas, ventanas y menus.
+
+### Lo hecho en esta ronda
+
+- los 191 goldens **regenerados** contra el arbol nuevo;
+- `IMGUI_VERSION` y `IMGUI_VERSION_NUM` actualizados a `1.93.1` / `19310`;
+- **estado del port contra el arbol nuevo: 166 identicos, 25 distintos.**
+
+### Estado de la rama
+
+Rama **`ref/docking`**, **sin fusionar**: master sigue verde con el arbol viejo. Esta rama queda **roja a proposito** hasta que los
+25 escenarios se reproduzcan. No se fusiona hasta entonces, y no se crea PR hasta que el primero de ellos este arreglado.
+
+### Plan
+
+Una ronda por escenario (o por grupo cuando compartan causa), empezando por los de una o dos lineas. Los 25 son, por familia:
+**tablas 8**, **menus 4**, **ventanas 3**, **texto/ini 4**, **popups/header 2**, y 4 sueltos. Cuando los 25 esten verdes, la rama se
+fusiona y **docking entra en la API** como una familia mas que portar.
