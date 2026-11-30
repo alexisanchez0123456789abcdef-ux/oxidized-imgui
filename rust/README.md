@@ -4,7 +4,7 @@ Pre-alpha. This directory is where the implementation lives; everything outside 
 Dear ImGui, kept unmodified as the reference.
 
 ## Running it
-What is in here, measured rather than remembered: **185 scenarios**, each with a golden dump compared
+What is in here, measured rather than remembered: **186 scenarios**, each with a golden dump compared
 against the C++ tree, and **214 tests** across twenty-one test binaries. The numbers drift, so they are
 written down where they can be checked: `cargo test` prints them, and
 `Get-ChildItem crates/oxidized-imgui-conformance/tests/golden/*.txt` counts the goldens.

@@ -7077,3 +7077,24 @@ frase que no se puede malinterpretar: *«Tabs themselves are **not** ported yet�
 
 **Lo que queda de `tab_bar`**: las pestanas. El layout de `TabBarLayout` sigue siendo las 686 lineas medidas en la ronda 414,
 pero ahora **la barra existe y esta probada**, que es la base sobre la que ese layout se apoya.
+
+### CERRADA (ronda 431): la barra vacia **generaliza** — segunda ventana, mismo resultado
+
+La ronda anterior probo la barra en **una** ventana. Una regla derivada de un solo caso puede ser casualidad, asi que se
+repite en **otra** ventana: `(100,40)` de `220x140`, con su `tab_bar_empty_small` y su golden.
+
+**Lo que el reference da, y confirma la formula**:
+
+| | ventana grande `(60,60)` `300x200` | ventana pequena `(100,40)` `220x140` |
+| --- | --- | --- |
+| contenido | `68..352` | `108..312` |
+| **barra, x** | `64..356` | `104..316` |
+| **barra, y** | `86..87` | `66..67` |
+| alto de pestana | `19` | `19` |
+
+Los dos casos son **contenido ± 4** en x, y **contenido_superior + 19** en y. La constante y la formula no eran la suerte de
+una ventana.
+
+**El port, en la segunda ventana**: **DIFF 0 — identico**, tambien a la primera.
+
+**186 goldens** (eran 185); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
