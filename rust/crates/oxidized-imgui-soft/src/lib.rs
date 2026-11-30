@@ -143,7 +143,7 @@ impl Rasterizer {
     pub fn render(
         &mut self,
         verts: &[DrawVert],
-        indices: &[u32],
+        indices: &[u16],
         commands: &[DrawCmd],
         texture: &Texture,
     ) {
@@ -288,7 +288,7 @@ mod tests {
             vert(8.0, 8.0, 0xFFFF_FFFF),
             vert(0.0, 8.0, 0xFFFF_FFFF),
         ];
-        let indices = [0u32, 1, 2, 0, 2, 3];
+        let indices = [0u16, 1, 2, 0, 2, 3];
         target.render(&verts, &indices, &[quad_command(6)], &white());
         assert_eq!(target.pixel(0, 0), Some(0xFFFF_FFFF));
         assert_eq!(target.pixel(7, 7), Some(0xFFFF_FFFF));
@@ -304,7 +304,7 @@ mod tests {
             vert(8.0, 8.0, 0xFFFF_FFFF),
             vert(0.0, 8.0, 0xFFFF_FFFF),
         ];
-        let indices = [0u32, 1, 2, 0, 2, 3];
+        let indices = [0u16, 1, 2, 0, 2, 3];
         let mut command = quad_command(6);
         // Only the top left quarter is inside.
         command.clip_rect = [0.0, 0.0, 4.0, 4.0];
@@ -324,7 +324,7 @@ mod tests {
             vert(4.0, 4.0, 0xFFFF_FFFF),
             vert(0.0, 4.0, 0xFFFF_FFFF),
         ];
-        let indices = [0u32, 1, 2, 0, 2, 3];
+        let indices = [0u16, 1, 2, 0, 2, 3];
         target.render(&verts, &indices, &[quad_command(6)], &texture);
         // The texture is pure red in ABGR order, so the red channel is saturated.
         let pixel = target.pixel(2, 2).expect("pixel");
@@ -336,7 +336,7 @@ mod tests {
         let mut target = Rasterizer::new(4, 4);
         target.clear(0xFF00_0000);
         let verts = [vert(0.0, 0.0, 0xFFFF_FFFF)];
-        target.render(&verts, &[0, 0, 0], &[quad_command(0)], &white());
+        target.render(&verts, &[0u16, 0, 0], &[quad_command(0)], &white());
         assert_eq!(target.pixel(0, 0), Some(0xFF00_0000));
     }
 }
