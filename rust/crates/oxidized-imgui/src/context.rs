@@ -3549,7 +3549,7 @@ impl Context {
     /// item's own width wins, then the one `PushItemWidth` left on the stack (zero meaning the
     /// default), then the window's: 65 % of an explicitly sized window, sixteen font sizes otherwise.
     /// A negative width is that much less than the content available from the cursor.
-    fn calc_item_width(&mut self) -> f32 {
+    pub(crate) fn calc_item_width(&mut self) -> f32 {
         let width = match self.next_item_width.take() {
             Some(width) => width,
             None => match self.item_width_stack.last() {
