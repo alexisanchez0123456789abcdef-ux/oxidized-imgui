@@ -7803,3 +7803,49 @@ usar las vias publicas (`get_style()`, `cursor_screen_pos()`, `is_window_collaps
 se rehizo localizando el bloque por lineas y verificando los indices antes de sustituir.
 
 **182 de 377 = 48.3 %**; faltan **195**. **228** tests, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### MEDIDO, SIN IMPLEMENTAR (ronda 456): la mecanica de **drag** (`DragFloat`)
+
+Antes de escribir los doce drag widgets, medida la mecanica con un escenario `drag_float` en el driver (pulsar sobre el widget y
+arrastrar 10 px a la derecha por trama), **retirado despues** para no dejar codigo sin verificar:
+
+| trama | raton | valor |
+| --- | --- | --- |
+| 0-1 | fuera | `0.0` |
+| 2 | press en (100,77) | `0.0`, `active 1` |
+| 3 | mueve a 110 | **`10.0`** |
+| 4 | mueve a 120 | **`20.0`** |
+| 5 | mueve a 130 | **`30.0`** |
+| 6 | release | `30.0`, `active 0` |
+
+Es decir: `valor += MouseDelta.x * v_speed` con `v_speed = 1.0`, sin umbral aparente una vez activo (el primer movimiento ya suma
+los 10 px completos).
+
+**La mecanica completa del reference** (`DragBehaviorT`, `imgui_widgets.cpp`):
+
+```cpp
+if (v_speed == 0.0f && is_bounded && (v_max - v_min < FLT_MAX))
+    v_speed = (float)((v_max - v_min) * g.DragSpeedDefaultRatio);   // 0.01
+if (g.ActiveIdSource == ImGuiInputSource_Mouse && IsMousePosValid() &&
+    IsMouseDragPastThreshold(0, g.IO.MouseDragThreshold * DRAG_MOUSE_THRESHOLD_FACTOR))
+    adjust_delta = g.IO.MouseDelta[axis];
+if (g.IO.KeyAlt && !(flags & ImGuiSliderFlags_NoSpeedTweaks)) adjust_delta *= 1.0f / 100.0f;
+if (g.IO.KeyShift && !(flags & ImGuiSliderFlags_NoSpeedTweaks)) adjust_delta *= 10.0f;
+v_speed = ImMax(v_speed, GetMinimumStepAtDecimalPrecision(decimal_precision));
+adjust_delta *= v_speed;
+```
+
+y el **dibujo** es el del slider sin barra ni grab:
+
+```cpp
+RenderFrame(frame_bb.Min, frame_bb.Max, frame_col, false, style.FrameRounding);
+RenderFrameBorder(frame_bb.Min, frame_bb.Max, g.Style.FrameRounding);
+RenderTextClipped(frame_bb.Min, frame_bb.Max, value_buf, value_buf_end, NULL, ImVec2(0.5f, 0.5f));
+RenderText(ImVec2(frame_bb.Max.x + style.ItemInnerSpacing.x, frame_bb.Min.y + style.FramePadding.y), label, ...);
+```
+
+**Lo que falta para implementarlo**: el acumulador (`g.DragCurrentAccum`) y el redondeo por precision decimal, que el reference
+aplica para que el valor cambie a pasos. Con eso, `DragFloat*`, `DragInt*`, `DragScalar*` y las dos variantes de rango salen de la
+misma maquinaria: **doce funciones** de una vez, en vez de doce rondas.
+
+**Nada commiteado de codigo**: el escenario se retiro. La cobertura sigue en **182 de 377**.
