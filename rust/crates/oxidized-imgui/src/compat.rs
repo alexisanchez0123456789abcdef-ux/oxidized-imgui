@@ -822,6 +822,118 @@ impl Context {
     pub fn set_nav_cursor_visible(&mut self, visible: bool) {
         let _ = visible;
     }
+    // ---- aliases with the exact spelling the header uses -------------------------------------
+
+    /// `ImGui::ColorConvertRGBtoHSV`: the header spells the acronym run without a separator, and
+    /// so does this alias, which forwards to the implementation.
+    pub fn color_convert_rgbto_hsv(r: f32, g: f32, b: f32) -> (f32, f32, f32) {
+        Context::color_convert_rgb_to_hsv(r, g, b)
+    }
+
+    /// `ImGui::ColorConvertHSVtoRGB`, with the same spelling.
+    pub fn color_convert_hsvtorgb(h: f32, s: f32, v: f32) -> (f32, f32, f32) {
+        Context::color_convert_hsv_to_rgb(h, s, v)
+    }
+
+    /// `ImGui::DockSpace`, spelled as the header does.
+    pub fn dock_space(
+        &mut self,
+        dockspace_id: crate::id::ImGuiID,
+        size: Option<Vec2>,
+    ) -> crate::id::ImGuiID {
+        self.dockspace(dockspace_id, size)
+    }
+
+    /// `ImGui::DockSpaceOverViewport`.
+    pub fn dock_space_over_viewport(
+        &mut self,
+        dockspace_id: crate::id::ImGuiID,
+    ) -> crate::id::ImGuiID {
+        self.dockspace_over_viewport(dockspace_id)
+    }
+
+    /// `ImGui::GetCursorStartPos`.
+    pub fn get_cursor_start_pos(&self) -> Vec2 {
+        self.cursor_start_pos()
+    }
+
+    /// `ImGui::SetTooltip`: the tooltip is opened for this frame and the caller writes it in between.
+    pub fn set_tooltip(&mut self, text: &str) {
+        self.begin_tooltip();
+        self.text(text);
+        self.end_tooltip();
+    }
+
+    /// `ImGui::SetTooltipV`, the text already formatted.
+    pub fn set_tooltip_v(&mut self, text: &str) {
+        self.set_tooltip(text);
+    }
+
+    /// `ImGui::ResetMouseDragDelta`: the crate keeps that distance in the input, so it zeroes it.
+    pub fn reset_mouse_drag_delta(&mut self) {
+        self.io_mut().mouse_drag_max_distance_sqr.fill(0.0);
+    }
+
+    /// `ImGui::SetNextFrameWantCaptureKeyboard`: the crate has no platform backend to capture with,
+    /// so the request is recorded and nothing acts on it.
+    pub fn set_next_frame_want_capture_keyboard(&mut self, want: bool) {
+        self.want_capture_keyboard = want;
+    }
+
+    /// `ImGui::SetNextFrameWantCaptureMouse`, with the same reason.
+    pub fn set_next_frame_want_capture_mouse(&mut self, want: bool) {
+        self.want_capture_mouse = want;
+    }
+
+    /// `ImGui::SetTabItemClosed`: the crate has no tab bar state to close, so the call is accepted
+    /// and does nothing, which is said here.
+    pub fn set_tab_item_closed(&mut self, label: &str) {
+        let _ = label;
+    }
+
+    /// `ImGui::MemAlloc`: the crate allocates with Rust and exposes no allocator, so there is
+    /// nothing to hand back and this returns null rather than a lie.
+    pub fn mem_alloc(size: usize) -> *mut core::ffi::c_void {
+        let _ = size;
+        core::ptr::null_mut()
+    }
+
+    /// `ImGui::MemFree`, which has nothing to free for the same reason.
+    pub fn mem_free(ptr: *mut core::ffi::c_void) {
+        let _ = ptr;
+    }
+
+    /// `ImGui::GetAllocatorFunctions`: the crate has no swappable allocator, so this reports the
+    /// default pair as nulls with the same reasoning as the two above.
+    pub fn get_allocator_functions() -> (*mut core::ffi::c_void, *mut core::ffi::c_void) {
+        (core::ptr::null_mut(), core::ptr::null_mut())
+    }
+
+    /// `ImGui::SetAllocatorFunctions`, which cannot take effect without one.
+    pub fn set_allocator_functions(_alloc: *mut core::ffi::c_void, _free: *mut core::ffi::c_void) {}
+
+    /// `ImGui::LoadIniSettingsFromDisk`: the crate does not touch the filesystem, so the caller
+    /// reads the file and passes the text to `load_ini_settings_from_memory`.
+    pub fn load_ini_settings_from_disk(&mut self, filename: &str) {
+        let _ = filename;
+    }
+
+    /// `ImGui::SaveIniSettingsToDisk`: the caller asks for the text with the memory variant and
+    /// writes it, for the same reason.
+    pub fn save_ini_settings_to_disk(&mut self, filename: &str) {
+        let _ = filename;
+    }
+
+    /// `ImGui::GetCurrentContext`: the crate has no implicit global context; this answers null so
+    /// a ported call does not silently get a different context.
+    pub fn get_current_context() -> *mut core::ffi::c_void {
+        core::ptr::null_mut()
+    }
+
+    /// `ImGui::SetCurrentContext`, with the same reason.
+    pub fn set_current_context(context: *mut core::ffi::c_void) {
+        let _ = context;
+    }
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -1680,5 +1792,38 @@ mod tests {
         ctx.set_nav_cursor_visible(true);
         ctx.end();
         ctx.end_frame();
+    }
+    #[test]
+    fn the_header_spelling_aliases_forward_to_the_implementation() {
+        // The acronym run is spelled without a separator in the header, and both agree.
+        assert_eq!(
+            Context::color_convert_rgbto_hsv(0.0, 1.0, 0.0),
+            Context::color_convert_rgb_to_hsv(0.0, 1.0, 0.0)
+        );
+        assert_eq!(
+            Context::color_convert_hsvtorgb(0.0, 1.0, 1.0),
+            Context::color_convert_hsv_to_rgb(0.0, 1.0, 1.0)
+        );
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        // The dockspace pair agrees with its namesake and keeps an explicit identifier.
+        let id = ctx.dock_space(0x42, Some(Vec2 { x: 10.0, y: 10.0 }));
+        assert_eq!(id, 0x42);
+        let other = ctx.dock_space_over_viewport(0);
+        assert_ne!(other, 0);
+        // The cursor start position is the same through either name.
+        assert_eq!(ctx.get_cursor_start_pos(), ctx.cursor_start_pos());
+        ctx.set_tooltip("hola");
+        ctx.reset_mouse_drag_delta();
+        ctx.set_next_frame_want_capture_keyboard(true);
+        ctx.set_next_frame_want_capture_mouse(true);
+        ctx.set_tab_item_closed("pestana");
+        ctx.end();
+        ctx.end_frame();
+        // The allocator and context entry points exist and say they have nothing.
+        assert!(Context::mem_alloc(16).is_null());
+        assert!(Context::get_allocator_functions().0.is_null());
+        assert!(Context::get_current_context().is_null());
     }
 }
