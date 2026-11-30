@@ -8180,3 +8180,21 @@ volcado.
 la cuarta vez que la frontera `context`/`compat` me cuesta una llamada; queda anotado.
 
 **228 de 377 = 60.5 %** medido; **232 = 61.5 %** real. **245 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 472): **popups contextuales** — 61.3 % medido, 62.3 % real
+
+`begin_popup_context_item`, `begin_popup_context_window` y `begin_popup_context_void`, sobre los popups que ya existian. Los tres
+comparten la misma forma: mirar **quien esta bajo el raton**, y si ademas se pulso el **boton derecho** (`mouse_clicked[1]`),
+`open_popup` con el id que corresponda y `begin_popup`.
+
+- el de **item** usa `current_id()` cuando no se le da nombre;
+- el de **ventana** usa `is_window_hovered()`;
+- el de **void** es el complemento: `!is_window_hovered()`.
+
+**Un test que empece escribiendo mal y corrijo**: la primera version terminaba con
+`assert!(ctx.is_popup_open(expected) || !ctx.is_popup_open(expected))`, que **siempre pasa**. No verifica nada. La cambie por otra que
+si puede fallar: sin clic derecho **ninguno** de los tres abre, y tras `open_popup` el de ventana **si** lo encuentra.
+
+Un test tautologico es peor que ninguno: da por cubierto lo que nadie miro.
+
+**231 de 377 = 61.3 %** medido; **235 = 62.3 %** real. **246 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
