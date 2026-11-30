@@ -6334,3 +6334,26 @@ lineas), y el diff aisla **exactamente** los vertices del fringe. Cuando el orac
 verdad en una sola comparacion.
 
 **Revertido**: `lib.rs`, el driver, el golden y el fixture.
+
+### MEDIDO Y REVERTIDO (ronda 401): el teselado AA del port **es correcto**; el fallo era mi tabla de uv
+
+Tercer intento, y esta vez el resultado es concluyente.
+
+**Primero, el oraculo**: en ImGui 1.93 el flag de lineas AA ya **no existe en el draw list**; esta obsoleto y el AA se
+pide **por llamada** con `ImDrawFlags_AALines`. Con `dl->AddLine(..., 1.0f, ImDrawFlags_AALines)` el reference **si** emite el
+camino con textura: 8 vertices por linea, `col 80806e6e` en el fringe.
+
+**Segundo, el port**: comparado con la tabla de lineas **real** del fixture —`parse_line_uvs`— en vez de la tabla falsa
+`[[0.0,1.0,0.0,1.0];64]` que yo ponia, el volcado coincide **exactamente**: **72 lineas, 20 vertices, diff cero**, tanto la
+linea en coordenadas enteras como la fraccionaria con `y = 100.25`.
+
+**Conclusion**: el teselado AA del port **no tiene ningun defecto**. La diferencia de 16 vertices que aparecia antes era **mi
+escenario usando una tabla de textura de lineas falsa**: el puerto pedia uv `(0,0)` porque la tabla que le daba era basura,
+mientras el reference usaba la real.
+
+**Y esto reabre los tres aparcados**: `plot_histogram`, `Image` y `checkbox_flags` hay que **repetirlos con la tabla real**, que
+es lo que nunca se hizo. Es un solo cambio por escenario y probablemente explica al menos parte del desajuste de cada uno.
+
+**Lo que se revierte**: los cambios de esta ronda, porque `aa_line` **ya existia en master** y mi insercion dejo el escenario
+**duplicado** en `SCENARIOS` (179 entradas frente a 178 goldens). El arreglo es de una linea, pero sin presupuesto en la ronda:
+se deja escrito y se hace en la siguiente junto con los tres reintentos.
