@@ -7284,3 +7284,28 @@ Siguiente rebanada de `tab_bar`, medida antes de escribir codigo.
 la barra y el de una pestana **siguen verdes**.
 
 **190 goldens** (eran 189); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 437): el **hover** de la pestana, con su color medido
+
+Con el raton parado sobre la primera pestana (`x 70, y 75`, dentro de `(68,68)-(84,87)`), el reference cambia el fondo de
+
+- `ffad6933` (`TabSelected`) a **`ccfa9642`** (`TabHovered`);
+
+y la segunda pestana **sigue** en `dc94592e`. Estable en la trama 3.
+
+**Implementado**: `begin_tab_item` pide el `id`, llama a `behaviour_at` (el mismo `ButtonBehavior` que usan los demas widgets) y
+elige el color en el orden del reference — **hover primero**, luego seleccionada, luego no seleccionada. Y actualiza
+`last_item_hovered`, para que el resto del port lo vea.
+
+**Verificado**: `tab_item_hover`, **112 lineas**, **DIFF 0 a la primera**. Los cuatro escenarios anteriores de la familia siguen
+verdes, lo que confirma que el hover no altera el caso sin raton.
+
+**191 goldens** (eran 190); **214 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Como se ha medido cada color de esta familia**, que es lo que hace que no haya ninguno supuesto:
+
+| color | valor | de donde sale |
+| --- | --- | --- |
+| `TabSelected` | `ffad6933` | la linea de la barra vacia |
+| `TabUnselected` | `dc94592e` | la segunda pestana de `tab_item_two` |
+| `TabHovered` | `ccfa9642` | el raton sobre la primera de `tab_item_hover` |

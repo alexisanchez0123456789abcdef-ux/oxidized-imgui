@@ -54,10 +54,12 @@ pub enum Col {
     TabSelected,
     /// `ImGuiCol_TabDimmed`: a tab that is not the selected one.
     TabUnselected,
+    /// `ImGuiCol_TabHovered`: the tab under the mouse.
+    TabHovered,
 }
 
 impl Col {
-    pub const COUNT: usize = 37;
+    pub const COUNT: usize = 38;
 
     pub(crate) fn index(self) -> usize {
         match self {
@@ -98,6 +100,7 @@ impl Col {
             Col::CheckboxSelectedBg => 34,
             Col::TabSelected => 35,
             Col::TabUnselected => 36,
+            Col::TabHovered => 37,
         }
     }
 }
@@ -308,6 +311,7 @@ impl Default for Style {
                 0xFF3C_3228, // CheckboxSelectedBg (Lerp of FrameBg and FrameBgHovered, 0.65)
                 0xFFAD_6933, // TabSelected (pinned from the bar line of the empty tab bar)
                 0xDC94_592E, // TabUnselected (pinned from the second tab of `tab_item_two`)
+                0xCCFA_9642, // TabHovered (pinned from `tab_item_hover`)
             ],
         }
     }

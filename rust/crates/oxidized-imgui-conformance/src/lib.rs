@@ -83,6 +83,7 @@ pub const SCENARIOS: &[&str] = &[
     "tab_bar_offset",
     "tab_item",
     "tab_item_two",
+    "tab_item_hover",
     "value_helpers",
     "plot_lines",
     "io_events",
@@ -11156,6 +11157,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "tab_bar_offset" => Some(tab_bar_offset_dump()),
         "tab_item" => Some(tab_item_dump()),
         "tab_item_two" => Some(tab_item_two_dump()),
+        "tab_item_hover" => Some(tab_item_hover_dump()),
         "input_text_multiline" => Some(input_text_multiline_dump()),
         "value_helpers" => Some(value_helpers_dump()),
         "plot_lines" => Some(plot_lines_dump()),
@@ -12079,6 +12081,68 @@ pub fn image_button_dump() -> String {
             out.push_str("frame 1 lists 1\n");
             out.push_str("list 0 W\n");
             let body = dump("image_button", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `tab_item_hover` scenario: the mouse parked on the first tab, which is where the hover colour
+/// of a tab is pinned.
+pub fn tab_item_hover_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tab_item_hover.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("tab_item_hover fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario tab_item_hover\n");
+
+    for frame in 0..4 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        // Frames 0 and 1 have no mouse; from frame 2 it sits over the first tab.
+        ctx.io_mut().mouse_pos = if frame >= 2 {
+            Some(Vec2 { x: 70.0, y: 75.0 })
+        } else {
+            None
+        };
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        if ctx.begin_tab_bar("##tb") {
+            if ctx.begin_tab_item("A") {
+                ctx.end_tab_item();
+            }
+            if ctx.begin_tab_item("AA") {
+                ctx.end_tab_item();
+            }
+            ctx.end_tab_bar();
+        }
+        if frame == 3 {
+            out.push_str("frame 3 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("tab_item_hover", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');
