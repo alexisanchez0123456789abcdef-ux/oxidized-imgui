@@ -7985,3 +7985,36 @@ codigo posterior al primer `add_text` no se ejecuta o el binario no se recompila
 esta midiendo el anterior. No se verifico que el binario cambiase, y con cuatro rondas encima eso hay que descartarlo **primero**.
 
 **Revertido**: codigo, escenario, golden y fixture. Cobertura en **182 de 377 (48.3 %)**.
+
+### CORRECCION IMPORTANTE (ronda 462): **la etiqueta si se dibuja**. Cinco rondas persiguiendo el problema equivocado
+
+Sexta ronda sobre `drag_float`, y esta vez con un **test unitario** en vez del escenario (`include_str!` para leer el fixture, que
+evita el fallo de lectura en runtime). Dos comparaciones con la **misma** funcion:
+
+| fuente | etiqueta | vertices |
+| --- | --- | --- |
+| `drag_float.glyphs.txt` | `D` | **40** |
+| `drag_float.glyphs.txt` | vacia | **36** |
+| `button_draw.glyphs.txt` | `H` | **20** |
+| `button_draw.glyphs.txt` | vacia | **16** |
+
+**La etiqueta anade exactamente 4 vertices en los dos casos.** El port **si** dibuja la etiqueta, y siempre la dibujo. Las cinco
+rondas anteriores (posicion, glifo, clip, ancho del item) eran diagnosticos de un sintoma que **no era el que creia**.
+
+**Lo que de verdad difiere** en el escenario, comparando vertice a vertice:
+
+| | reference | port |
+| --- | --- | --- |
+| vertices totales | **44** | **40** |
+| `vtx 12` (marco del widget) | `ff785436` | `ff4f4030` |
+
+Es decir: faltan **4 vertices que no son la etiqueta** (ya esta contada), y **el color del marco no coincide** en la trama del
+soltar. `ff785436` no es el `FrameBgHovered` del port: hay que ver **que ranura** usa el reference ahi.
+
+**Un dato que ahorra tiempo la proxima vez**: el fichero `button.glyphs.txt` **no existe** (el escenario es `button_draw`), y eso
+hizo fallar un test anterior que crei bloqueado por el sandbox. No era el sandbox: era una ruta a un fichero inexistente.
+
+**Y la sospecha del relink, descartada con prueba**: se toco un fichero fuente, se compilo y se comprobo que el **mtime** de
+`conformance-dump.exe` cambia. El binario se recompila.
+
+**Revertido**: codigo, escenario, golden y fixture. Cobertura en **182 de 377 (48.3 %)**.
