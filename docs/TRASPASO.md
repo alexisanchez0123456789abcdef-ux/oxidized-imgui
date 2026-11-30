@@ -6377,3 +6377,36 @@ reintentado con la tabla buena.
 **Y la leccion, ahora con prueba**: tres rondas acusando al teselado AA de un fallo que era **una tabla de textura falsa en el
 escenario de prueba**. El orden correcto, cada vez que un diff senala geometria, es revisar **primero lo que el escenario le da
 al port** antes de mirar el port.
+
+### MEDIDO Y REVERTIDO (ronda 403): `plot_histogram`, y **por fin la causa**: relleno AA
+
+Reintento con la tabla de lineas real y con el bucle del reference copiado **literalmente** —`t_step`, `v1_idx`, `tp1`,
+`histogram_zero_line_t`, el recorte de un pixel cuando la barra pasa de dos, y el intercambio cuando el valor es negativo—. El
+marco coincide y el numero de vertices se acerca mucho, pero **no converge**:
+
+| | reference | port |
+| --- | --- | --- |
+| vertices | **56** | **48** |
+| indices | **156** | **126** |
+
+**Y el volcado dice exactamente por que**, que es lo que faltaba en la ronda 364:
+
+```
+vtx 17 pos 98.5 106.7  col ff00b3e6   <- opaco
+vtx 18 pos 98.5 114.5  col ff00b3e6
+vtx 21 pos 99.5 105.7  col 0000b3e6   <- transparente
+vtx 22 pos 99.5 114.5  col 0000b3e6
+```
+
+El reference emite **8 vertices por barra**: un quad **opaco** y otro **transparente desplazado un pixel**. Eso es
+`_AddRectFilled` cuando el rectangulo **no** esta alineado al pixel: se va por `PathRect` + `PathFillConvex`, que con relleno AA
+genera el fringe. El port usa `add_rect_filled`, que es el camino **sin AA**.
+
+**La causa, entonces, no es el bucle ni el desfase de columnas** (las dos hipotesis de la ronda 364, ambas descartadas hoy):
+es que **las barras necesitan `add_rect_filled_aa`**, que el port ya tiene implementado. El intento de sustituirlo en esta ronda
+no aplico por la indentacion de la linea, y sin presupuesto para verificarlo no se commitea.
+
+**Lo que queda para la siguiente**: cambiar **una linea** en `plot_histogram` —`add_rect_filled` por `add_rect_filled_aa`— y
+comparar. Con 8 vertices por barra x numero de barras, el conteo cuadra.
+
+**Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
