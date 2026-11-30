@@ -8397,3 +8397,27 @@ ventana despues es **copiar un buffer**, y eso queda escrito para quien lo haga.
 
 **257 tests** en el workspace (253 + 4), `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Cobertura de API sin cambios: **261/377
 = 69.2 %**.
+
+### CERRADA (ronda 482): **documentacion de uso y ejemplo que se ejecuta** — la peticion literal
+
+El usuario pidio "que otras personas lo usen y comodamente". Eso no se consigue con cobertura: se consigue con **un documento y un
+ejemplo que corran**.
+
+- **`docs/USO.md`**: que hay y que no, que significa "verificado", uso minimo con los dos crates, **como migrar un proyecto ImGui**,
+  tabla de fidelidad llamada por llamada, y cuanto falta.
+- **`rust/crates/oxidized-imgui-soft/examples/frame.rs`**: dibuja una trama completa (ventana, texto, boton, drag) y la rasteriza a
+  **320x200**, escribiendo un PPM en el temporal. **Sin pantalla y sin dependencias.** Compila y corre en CI.
+
+```
+cargo run -p oxidized-imgui-soft --example frame
+320x200 at ...oxidized-imgui-frame.ppm (48 vertices)
+```
+
+**Ajuste que hizo falta**: `DrawList::indices()` devuelve `u16` (`ImDrawIdx`) y el rasterizador pedia `&[u32]`. Se cambio la firma a
+`u16` en vez de convertir en cada llamada: el tipo del port es el correcto y el rasterizador se adapta a el.
+
+**La seccion que mas importa de `USO.md`** es la tabla de fidelidad: dice, funcion por funcion, **que hace el port y que hace el
+reference ademas** (`dockspace` sin arbol, `columns` sin arrastre, `color_picker` sin rueda, `multi_select` sin teclado, `log_to_file`
+sin escribir ficheros). Un port que finge es peor que uno incompleto, y ahi esta escrito donde se lee.
+
+**257 tests**, ejemplo ejecutado, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Cobertura de API **261/377 = 69.2 %**.
