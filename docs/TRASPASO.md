@@ -8421,3 +8421,27 @@ reference ademas** (`dockspace` sin arbol, `columns` sin arrastre, `color_picker
 sin escribir ficheros). Un port que finge es peor que uno incompleto, y ahi esta escrito donde se lee.
 
 **257 tests**, ejemplo ejecutado, `fmt`, `clippy -D` y `report.ps1 -Check` limpios. Cobertura de API **261/377 = 69.2 %**.
+
+### CERRADA (ronda 483): **los 12 sliders** y el **mapa de los 110 huecos** — 70.8 % medido, 71.9 % real
+
+Primero se genero el **mapa completo** comparando las 377 declaraciones de `imgui.h` con los `pub fn` del crate, descontando los
+cuatro falsos positivos del contador. **Faltan 110**, no 116: mi cuenta anterior estaba baja.
+
+El mapa revelo un bloque que se podia hacer **ya**: doce sliders sobre la maquinaria de los drags.
+
+- `slider_float_n` / `slider_int_n` privadas, y encima `slider_float2/3/4`, `slider_int2/3/4`;
+- `slider_scalar_f32`, `slider_scalar_n`;
+- `v_slider_float`, `v_slider_int`, `v_slider_scalar`.
+
+**Los verticales comparten el codigo horizontal**, y eso esta **escrito en el doc del metodo**: el port dibuja la fila horizontal y
+no una barra vertical. Prefiero decirlo a fingir que es un slider vertical.
+
+**Dos errores de firma cazados por el compilador**: `slider_int` lleva **cinco** argumentos (el ultimo es el ancho) y yo lo llame
+con cuatro en dos sitios. Igual que la ronda 477 con `slider_float`: **el ancho y el formato son argumentos distintos** y los
+confundo.
+
+**El mapa queda en `docs/API.md`**, con los 110 repartidos en 14 bloques y, para cada uno, si se puede hacer sobre la maquinaria
+existente. Los bloques que **mas valor tienen** para reescribir codigo cerrado —arboles, scroll, texto, estilo, tablas— son **35
+funciones** sin tocar el motor. El de foco e item (17) necesita navegacion por teclado, que es una pieza entera.
+
+**267 de 377 = 70.8 %** medido; **271 = 71.9 %** real. **258 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
