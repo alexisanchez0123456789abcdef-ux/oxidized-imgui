@@ -6770,3 +6770,17 @@ software (`render_cpu.rs`).
 **El README pasa de 329 a 344 lineas** y la primera pantalla ya responde a «¿y esto como se ve?» sin leer 400 filas de tabla.
 
 `report.ps1 -Check` en verde; 184 goldens; 199 tests.
+
+### CERRADA (ronda 418): la galeria enseña **`image` e `image_button`**
+
+La galeria se llamaba «todas las familias» y le faltaban **dos**: `image` e `image_button`, verificados en las rondas 229 y 231
+y ausentes del ejemplo. Se añaden, dibujando **un trozo del propio atlas** (`uv 0.60..0.72, 0.02..0.06`) — el quad suelto y el
+mismo dentro de un boton — y se agranda el lienzo a **440x420** para que quepan.
+
+**Verificado por el contador**: la escena pasa de **356 a 362 triangulos**, delta de **6** = quad de `image` (2) + marco (2) +
+quad de `image_button` (2). Exactamente lo que se espera de los dos widgets y **cero callbacks saltados**.
+
+**Con eso la galeria ya es lo que dice ser**: checkboxes, radios, los dos sliders, barra de progreso, `plot_lines`,
+`plot_histogram`, `color_button`, `image`, `image_button`, `selectable` y `begin_list_box`, **doce widgets** de nueve familias.
+
+`fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.

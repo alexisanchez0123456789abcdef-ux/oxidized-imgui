@@ -86,7 +86,7 @@ fn main() -> std::process::ExitCode {
         ctx.begin_window_ex(
             "Hello",
             Some(Vec2 { x: 16.0, y: 16.0 }),
-            Some(Vec2 { x: 400.0, y: 320.0 }),
+            Some(Vec2 { x: 400.0, y: 380.0 }),
             true,
         );
         // Every widget family the port has verified, in one window.
@@ -123,6 +123,18 @@ fn main() -> std::process::ExitCode {
             "##swatch",
             [0.20, 0.60, 0.40, 1.0],
             Some(Vec2 { x: 24.0, y: 18.0 }),
+        );
+        // The picture widgets: the atlas itself, then the same picture inside a button.
+        ctx.image(
+            Vec2 { x: 32.0, y: 20.0 },
+            Vec2 { x: 0.60, y: 0.02 },
+            Vec2 { x: 0.72, y: 0.06 },
+        );
+        ctx.image_button(
+            "##ib",
+            Vec2 { x: 32.0, y: 20.0 },
+            Vec2 { x: 0.60, y: 0.02 },
+            Vec2 { x: 0.72, y: 0.06 },
         );
         ctx.separator();
         ctx.selectable("Pick me", false);
