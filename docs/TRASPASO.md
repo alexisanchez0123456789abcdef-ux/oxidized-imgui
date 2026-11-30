@@ -6784,3 +6784,20 @@ quad de `image_button` (2). Exactamente lo que se espera de los dos widgets y **
 `plot_histogram`, `color_button`, `image`, `image_button`, `selectable` y `begin_list_box`, **doce widgets** de nueve familias.
 
 `fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 419): la galeria cabe en **400x300** y se ve entera
+
+La galeria no se podia mirar: el lienzo era 440x420 y el previsualizador recorta a 400x300. Se reorganiza en **lineas
+emparejadas** con `same_line` — checkboxes, radios, los dos sliders, los dos plots y las tres piezas de imagen — y el lienzo
+vuelve a **400x300**, que es el tamano en el que se mira.
+
+**Lo que se ve ahora, de una vez**: `Off`/`On` con su marca, `One`/`Two` con su punto, `0.500` y `42` en sus sliders, la barra al
+68 %, la polilinea del plot y las barras del histograma, el cuadro verde del `color_button`, el trozo de atlas del `image` y su
+version en boton, `Pick me` y la caja de lista.
+
+**Y un hallazgo que el ejemplo destapo, y es del ejemplo y no del port**: el contenido de la **caja de lista no aparece** en la
+imagen. `begin_list_box` dibuja en una **lista de dibujo hija**, y el ejemplo renderiza **solo la del host**. El widget esta
+verificado por el golden `list_box`; lo que falta es que el ejemplo recorra **todas** las listas. Queda escrito en el propio
+ejemplo, junto al `begin_list_box`, y aqui: un renderizador de ejemplos que camine las listas hijas es una pieza pendiente.
+
+**314 triangulos**; `fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.

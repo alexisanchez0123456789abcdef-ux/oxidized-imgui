@@ -85,22 +85,24 @@ fn main() -> std::process::ExitCode {
         ctx.set_next_window_flags(WindowFlags::NO_MOVE | WindowFlags::NO_RESIZE);
         ctx.begin_window_ex(
             "Hello",
-            Some(Vec2 { x: 16.0, y: 16.0 }),
-            Some(Vec2 { x: 400.0, y: 380.0 }),
+            Some(Vec2 { x: 8.0, y: 8.0 }),
+            Some(Vec2 { x: 384.0, y: 284.0 }),
             true,
         );
-        // Every widget family the port has verified, in one window.
+        // Every widget family the port has verified, paired per line so the whole sheet fits in one
+        // 400x300 sheet, which is the size everybody looks at.
         ctx.text("Widgets");
         ctx.checkbox("Off", &mut false);
+        ctx.same_line();
         ctx.checkbox("On", &mut true);
         ctx.radio_button("One", false);
+        ctx.same_line();
         ctx.radio_button("Two", true);
         let mut amount = 0.5f32;
-        ctx.set_next_item_width(140.0);
-        ctx.slider_float("##float", &mut amount, 0.0, 1.0, 140.0);
+        ctx.slider_float("##float", &mut amount, 0.0, 1.0, 150.0);
+        ctx.same_line();
         let mut count = 42i32;
-        ctx.set_next_item_width(140.0);
-        ctx.slider_int("##int", &mut count, 0, 100, 140.0);
+        ctx.slider_int("##int", &mut count, 0, 100, 150.0);
         ctx.progress_bar(0.6, None, None);
         let values = [0.2, 0.9, 0.4, 0.7, 0.1];
         ctx.plot_lines(
@@ -111,6 +113,7 @@ fn main() -> std::process::ExitCode {
             1.0,
             Some(Vec2 { x: 150.0, y: 24.0 }),
         );
+        ctx.same_line();
         ctx.plot_histogram(
             "##bars",
             &values,
@@ -124,12 +127,13 @@ fn main() -> std::process::ExitCode {
             [0.20, 0.60, 0.40, 1.0],
             Some(Vec2 { x: 24.0, y: 18.0 }),
         );
-        // The picture widgets: the atlas itself, then the same picture inside a button.
+        ctx.same_line();
         ctx.image(
             Vec2 { x: 32.0, y: 20.0 },
             Vec2 { x: 0.60, y: 0.02 },
             Vec2 { x: 0.72, y: 0.06 },
         );
+        ctx.same_line();
         ctx.image_button(
             "##ib",
             Vec2 { x: 32.0, y: 20.0 },
@@ -138,7 +142,9 @@ fn main() -> std::process::ExitCode {
         );
         ctx.separator();
         ctx.selectable("Pick me", false);
-        if ctx.begin_list_box("##lb", Some(Vec2 { x: 140.0, y: 46.0 })) {
+        // The list box draws into a child list of its own, and this example renders the host list only,
+        // so its rows do not reach the image; the widget itself is verified by the list_box golden.
+        if ctx.begin_list_box("##lb", Some(Vec2 { x: 150.0, y: 46.0 })) {
             ctx.selectable("A", false);
             ctx.selectable("B", true);
             ctx.end_list_box();
