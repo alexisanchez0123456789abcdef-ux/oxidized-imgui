@@ -4041,6 +4041,51 @@ impl Context {
     /// `ImGui::Image`, which in this tree is `ImageWithBg`: the border size is a padding around the
     /// picture, the picture is a quad, and a border is stroked around the padded box. The padded box is
     /// what `ItemSize` reports, so the cursor advances by the picture plus twice the padding.
+    /// `ImGui::ImageButton`: the picture inside a button frame. The frame is the button colour for the
+    /// hover and active states, the padding comes from `FramePadding`, and the picture is the quad the
+    /// plain image draws, so the press behaviour is the one every button shares.
+    pub fn image_button(&mut self, id_label: &str, image_size: Vec2, uv0: Vec2, uv1: Vec2) -> bool {
+        let id = self.get_id(id_label);
+        let pad = self.style.frame_padding;
+        let min = self.window().cursor;
+        let max = Vec2 {
+            x: min.x + image_size.x + pad.x * 2.0,
+            y: min.y + image_size.y + pad.y * 2.0,
+        };
+        let pressed = self.interact(
+            id,
+            Vec2 {
+                x: max.x - min.x,
+                y: max.y - min.y,
+            },
+        );
+        let hovered = self.last_item_hovered;
+        let active = self.last_item_active;
+        let colour = if active && hovered {
+            crate::style::Col::ButtonActive
+        } else if hovered {
+            crate::style::Col::ButtonHovered
+        } else {
+            crate::style::Col::Button
+        };
+        self.draw_list
+            .add_rect_filled(min, max, self.style.color_u32(colour));
+        self.draw_list.prim_rect_uv(
+            Vec2 {
+                x: min.x + pad.x,
+                y: min.y + pad.y,
+            },
+            Vec2 {
+                x: max.x - pad.x,
+                y: max.y - pad.y,
+            },
+            uv0,
+            uv1,
+            0xFFFF_FFFF,
+        );
+        pressed
+    }
+
     pub fn image(&mut self, size: Vec2, uv0: Vec2, uv1: Vec2) {
         if self
             .windows

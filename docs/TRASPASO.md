@@ -6543,3 +6543,23 @@ inputs, botones, plots, tablas, ventanas, `progress_bar`, `combo`, `image`, `val
 queda es `tab_bar`**, rechazado por tamano con la cuenta escrita.
 
 `report.ps1 -Check` en verde; 181 goldens; 199 tests.
+
+### CERRADA (ronda 409): `image_button`, y el borde `Image` que no hacia falta (182 goldens)
+
+Hermano de `Image`, y **a la primera**. Lo que hace `ImageButtonEx`:
+
+- caja `bb = imagen + FramePadding * 2`;
+- **`ButtonBehavior`** (hover y activo, como cualquier boton);
+- **marco** con `ButtonActive` si esta pulsado y hovered, `ButtonHovered` si solo hovered, `Button` si no;
+- **la imagen** dentro, desplazada por `FramePadding`.
+
+Portado igual en 40 lineas, reutilizando `interact` (que ya deja `last_item_hovered` y `last_item_active`) y
+`prim_rect_uv`.
+
+**Escenario `image_button`** en los dos lados: **72 lineas identicas**, 20 vertices, **diff cero a la primera**.
+
+**182 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Lo que la ronda anterior dejo pagado**: `Image` costo cinco intentos; `image_button` —que comparte el quad, el marco y la
+interaccion— ha costado **uno**. La diferencia es que la ronda 229 dejo escritas las dos piezas que faltaban
+(`ImageBorderSize = 0` y el quad tal cual), y esta solo ha tenido que **componerlas con `interact`**.
