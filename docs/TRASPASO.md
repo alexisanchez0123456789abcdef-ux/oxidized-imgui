@@ -6686,3 +6686,30 @@ que el reference. Asi que el golden fija **el marco y el sitio**, no el dibujo d
 **184 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
 
 **La familia «caja con scroll propio» queda en dos de tres**: `begin_list_box` y `input_text_multiline`. Solo queda `tab_bar`.
+
+### MEDIDO Y REVERTIDO (ronda 414): `tab_bar`, con el objetivo **especificado entero**
+
+Ultimo aparcado, atacado con la tecnica que ha funcionado: **el escenario minimo**. Una `BeginTabBar` con **una sola** pestana,
+sin raton y seleccionada. El reference produce **36 vertices en 2 comandos**, y aqui esta la tabla completa, que es lo que faltaba:
+
+| vertices | que son |
+| --- | --- |
+| 0-3 | fondo de la ventana |
+| 4-11 | **borde de la ventana** (rect AA) |
+| 12-15 | **la linea inferior de la barra**: quad `(64,86)-(356,87)`, `col ffad6933` (`TabSelected`), de ancho la ventana entera |
+| 16-23 | **la etiqueta, dos veces**, en `y 69..75`: el mismo glifo en `x 68..74` y en `x 75..81` |
+| 24-31 | **la etiqueta otra vez, degenerada**, en `y = 86` (altura cero, cuatro vertices por copia) |
+| 32-35 | un glifo con **uv de otro caracter** y `col ffffffff` en `(73,74)-(79,82)` |
+
+**Lo que esto significa**: `TabBarItem` dibuja la etiqueta **cuatro veces** —dos reales y dos degeneradas sobre la linea de la
+barra— y ademas un glifo con color blanco. Nada de eso es "una pestana con su marco": es el rastro de un layout que **reutiliza
+el mismo draw** para medir y para pintar, y reproducirlo exige portar `TabBarLayout` de verdad, no aproximar.
+
+**Decision**: no se intenta. El objetivo queda **especificado entero** en la tabla de arriba, y el trabajo pendiente ya no es una
+incognita sino **686 lineas** de `TabBarLayout` + `TabItemEx`.
+
+**Lo que **si** queda del intento**: el escenario esta escrito (una pestana, sin raton) y es el que hay que usar cuando se
+aborde; y la medida demuestra que el coste no esta en el dibujo sino en **el layout**, que es exactamente lo que la ronda 367
+sospechaba cuando lo descarto por tamano.
+
+**Revertido**: solo el driver (no hubo codigo de port que revertir).
