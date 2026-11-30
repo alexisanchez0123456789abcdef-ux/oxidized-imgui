@@ -6357,3 +6357,23 @@ es lo que nunca se hizo. Es un solo cambio por escenario y probablemente explica
 **Lo que se revierte**: los cambios de esta ronda, porque `aa_line` **ya existia en master** y mi insercion dejo el escenario
 **duplicado** en `SCENARIOS` (179 entradas frente a 178 goldens). El arreglo es de una linea, pero sin presupuesto en la ronda:
 se deja escrito y se hace en la siguiente junto con los tres reintentos.
+
+### CERRADA (ronda 402): `checkbox_flags`, la prueba de que la leccion era cierta (179 goldens)
+
+La unidad que la ronda anterior habia dejado aparcada por «el teselado AA no coincide», reintentada con **la tabla de lineas
+real** (`parse_line_uvs`) en vez de la falsa:
+
+**127 lineas identicas, diff cero a la primera**, incluido `bits 5` y **la marca de verificacion completa**.
+
+Esto **cierra el diagnostico** de las tres rondas anteriores con una demostracion, no con una hipotesis: el teselado del port
+estaba bien y el problema era el andamio. `plot_histogram` e `Image` quedan como los dos unicos aparcados que **aun** no se han
+reintentado con la tabla buena.
+
+**Lo implementado** (`checkbox_flags`, 12 lineas): derivar `all_on`, llamar a `checkbox` y poner o quitar el bit. El estado
+**mixto** no se porta —el reference dibuja un guion— y un bitfield parcial se lee como desmarcado.
+
+**179 goldens**; **199 tests**; `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+**Y la leccion, ahora con prueba**: tres rondas acusando al teselado AA de un fallo que era **una tabla de textura falsa en el
+escenario de prueba**. El orden correcto, cada vez que un diff senala geometria, es revisar **primero lo que el escenario le da
+al port** antes de mirar el port.
