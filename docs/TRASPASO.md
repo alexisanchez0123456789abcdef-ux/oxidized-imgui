@@ -6819,3 +6819,21 @@ resaltada en azul claro.
 recorria. La diferencia entre «no funciona» y «no se estaba mirando» era **una llamada**.
 
 `fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 421): la galeria **se ve en el README**
+
+El README decia como ejecutar los ejemplos, pero **no los mostraba**. Ahora `docs/gallery.png` es el PNG canonico del port y el
+README lo enlaza justo debajo de los tres comandos:
+
+```markdown
+![The gallery example](../docs/gallery.png)
+```
+
+**Es la primera imagen del repositorio** —480 KB, 400x300, 320 triangulos— y convierte el README en algo que se entiende **sin
+ejecutar nada**.
+
+**Y un limite del proyecto que conviene tener escrito**: `docs/ESTADO.md` **no admite edicion manual**. Se probo a anadir ahi
+la misma imagen y `report.ps1 -Check` fallo en el acto («is out of date; run report.ps1 and commit the result»): el fichero lo
+**regenera** el script desde `progress.json`. La imagen va al README, que si es texto libre.
+
+`report.ps1 -Check` en verde; 184 goldens; 199 tests.

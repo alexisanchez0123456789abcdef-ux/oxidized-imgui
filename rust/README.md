@@ -15,6 +15,8 @@ cargo run -p oxidized-imgui --example gallery   # every verified widget family i
 ```
 
 The goldens below compare **draw-list dumps** against the C++ tree, byte for byte; these three
+
+![The gallery example](../docs/gallery.png)
 compare nothing and prove something different, that the port **draws**: they rasterise the list with
 the software renderer (`render_cpu.rs`), so `target/gallery.png` is what the port actually paints.
 
