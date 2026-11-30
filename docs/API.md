@@ -14,9 +14,9 @@ Measured against `imgui.h` at the pinned reference, which is now the upstream `d
 | | |
 | --- | --- |
 | public functions declared in `namespace ImGui` | **377** |
-| present in the crate as `pub fn <snake_case>` | **242** |
-| **coverage** | **64.2 %** |
-| missing | 135 |
+| present in the crate as `pub fn <snake_case>` | **245** |
+| **coverage** | **65.0 %** |
+| missing | 132 |
 
 Note that this counts **names**, not quality: the 129 that are present are the ones with goldens and
 tests behind them, and they are verified byte for byte. A name being absent is the honest state — an
@@ -91,4 +91,4 @@ The counter converts `PascalCase` to `snake_case` by inserting an underscore bef
 lowercase letter. That splits acronym runs wrongly: `ColorConvertRGBtoHSV` becomes `color_convert_rgbto_hsv`,
 while the crate spells it `color_convert_rgb_to_hsv`. Four functions (`ColorConvertRGBtoHSV`, `ColorConvertHSVtoRGB`
 and the two `ColorConvert*` packing ones) are therefore counted as missing while they exist, so the real figure is
-**246 of 377 = 65.3 %**.
+**249 of 377 = 66.0 %**.

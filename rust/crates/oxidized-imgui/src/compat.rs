@@ -1296,4 +1296,34 @@ mod tests {
         ctx.end_frame();
         assert_eq!(ctx.get_columns_count(), 2);
     }
+    #[test]
+    fn a_click_toggles_an_item_in_and_out_of_the_selection() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        let io = ctx.begin_multi_select();
+        assert!(io.requests.is_empty());
+        assert_eq!(ctx.selection_size(), 0);
+        // A click on the item selects it, and the request comes back on the way out.
+        ctx.io_mut().mouse_clicked[0] = true;
+        let _ = ctx.toggle_last_item_selection();
+        assert_eq!(ctx.selection_size(), 1);
+        let out = ctx.end_multi_select();
+        assert_eq!(out.requests.len(), 1);
+        assert!(out.requests[0].selected);
+        ctx.end();
+        ctx.end_frame();
+    }
+
+    #[test]
+    fn without_a_multi_select_block_a_click_does_not_select() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        ctx.io_mut().mouse_clicked[0] = true;
+        assert!(!ctx.toggle_last_item_selection());
+        assert_eq!(ctx.selection_size(), 0);
+        ctx.end();
+        ctx.end_frame();
+    }
 }
