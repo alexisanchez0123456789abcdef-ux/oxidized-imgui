@@ -6303,3 +6303,34 @@ port coincide **en las coordenadas enteras** de `checkbox` y **no** en las de `c
 en coordenadas enteras y otro en fraccionarias, y comparar los vertices. Eso sustituye a tres investigaciones por separado.
 
 **Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
+
+### MEDIDO Y REVERTIDO (ronda 400): el teselado AA **no se puede comparar todavia**, y no es culpa del port
+
+Se ataco el limite comun de los tres aparcados (`plot_histogram`, `Image`, `checkbox_flags`) con un escenario minimo: **una
+linea AA** en coordenadas enteras y otra fraccionaria. El resultado invierte el diagnostico de la ronda anterior.
+
+**Lo que hace el reference** con `dl->AddLine(p1, p2, blanco, 1.0f)`:
+
+```
+vtx 12 pos 70.0 79.0  uv 0.0 0.0  col ffffffff
+vtx 13 pos 70.0 81.0  uv 1.0 0.0  col ffffffff
+vtx 14 pos 170.0 79.0 uv 0.0 0.0  col ffffffff
+vtx 15 pos 170.0 81.0 uv 1.0 0.0  col ffffffff
+```
+
+Es decir: **un quad de 4 vertices por linea, uv de pixel blanco, alfa opaco**. **Nada de teselado AA.** Y activar
+`dl->Flags |= ImDrawListFlags_AntiAliasedLines` **no lo cambia** — el harness sigue tomando el camino sin AA.
+
+**El port**, en cambio, dibuja el camino AA completo: **8 vertices por linea** con la textura de linea y el fringe a alfa 0x80.
+Por eso el diff es **exactamente 16 vertices** (8 por linea) y **todo lo demas coincide**.
+
+**Conclusion, y es la que importa**: los tres aparcados no estan bloqueados por un fallo del teselado del port, sino porque **el
+oraculo no dibuja lineas AA**. Compararlos exige primero hacer que el harness produzca AA de verdad: hay que averiguar de donde
+saca el reference `ImDrawListSharedData::Flags` (el flag del draw list de la ventana lo sobreescribe `Begin`), y solo despues
+repetir este escenario.
+
+**Y lo que deja en positivo**: el escenario `aa_line` **ya funciona** como sonda (72 lineas, 20 vertices, la ventana y las dos
+lineas), y el diff aisla **exactamente** los vertices del fringe. Cuando el oraculo sepa dibujar AA, este escenario dice la
+verdad en una sola comparacion.
+
+**Revertido**: `lib.rs`, el driver, el golden y el fixture.
