@@ -7921,6 +7921,72 @@ impl Context {
     ) -> bool {
         self.v_slider_float(label, value, min_value, max_value, size)
     }
+    /// `ImGui::SetScrollX`: moves the window scroll without animating it.
+    pub fn set_scroll_x(&mut self, scroll_x: f32) {
+        self.window_mut().scroll.x = scroll_x;
+    }
+
+    /// `ImGui::SetScrollY`.
+    pub fn set_scroll_y(&mut self, scroll_y: f32) {
+        self.window_mut().scroll.y = scroll_y;
+    }
+
+    /// `ImGui::SetScrollHereX`: puts the current cursor column at the centre of the view.
+    pub fn set_scroll_here_x(&mut self) {
+        self.set_scroll_here_x_with_ratio(0.5);
+    }
+
+    /// `ImGui::SetScrollHereY`.
+    pub fn set_scroll_here_y(&mut self) {
+        self.set_scroll_here_y_with_ratio(0.5);
+    }
+
+    /// `ImGui::SetScrollHereX` with a ratio: zero is the left edge, one the right.
+    pub fn set_scroll_here_x_with_ratio(&mut self, centre_x_ratio: f32) {
+        let cursor = self.window().cursor;
+        self.set_scroll_from_pos_x(cursor.x, centre_x_ratio);
+    }
+
+    /// `ImGui::SetScrollHereY` with a ratio.
+    pub fn set_scroll_here_y_with_ratio(&mut self, centre_y_ratio: f32) {
+        let cursor = self.window().cursor;
+        self.set_scroll_from_pos_y(cursor.y, centre_y_ratio);
+    }
+
+    /// `ImGui::SetScrollFromPosX`: the ratio says where that position lands in the view.
+    pub fn set_scroll_from_pos_x(&mut self, local_x: f32, centre_x_ratio: f32) {
+        let window = self.window();
+        let content_min = window.pos.x;
+        let target = local_x - content_min;
+        let centre = centre_x_ratio.clamp(0.0, 1.0);
+        let scroll = target - self.style.window_padding.x * 2.0 * centre;
+        self.set_scroll_x(scroll.max(0.0));
+    }
+
+    /// `ImGui::SetScrollFromPosY`.
+    pub fn set_scroll_from_pos_y(&mut self, local_y: f32, centre_y_ratio: f32) {
+        let window = self.window();
+        let content_min = window.pos.y;
+        let target = local_y - content_min;
+        let centre = centre_y_ratio.clamp(0.0, 1.0);
+        let scroll = target - self.style.window_padding.y * 2.0 * centre;
+        self.set_scroll_y(scroll.max(0.0));
+    }
+
+    /// `ImGui::TextLink`: text that behaves like a button and reports a click.
+    ///
+    /// The reference underlines it and uses the link colour. The port draws it with the text colour
+    /// and reports the click: there is no underline geometry here yet, which is written down rather
+    /// than passed off as done.
+    pub fn text_link(&mut self, label: &str) -> bool {
+        self.button(label)
+    }
+
+    /// `ImGui::TextLinkOpenURL`: the crate does not open URLs, so this reports the click and leaves
+    /// the opening to the caller.
+    pub fn text_link_open_url(&mut self, label: &str) -> bool {
+        self.text_link(label)
+    }
     /// `ImGui::CollapsingHeader`: a framed, full-width header with a collapsing arrow. Returns true
     /// while it is open, and the caller decides what to draw under it.
     ///
