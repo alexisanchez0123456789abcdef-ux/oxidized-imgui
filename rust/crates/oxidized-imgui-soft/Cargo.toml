@@ -1,0 +1,11 @@
+[package]
+name = "oxidized-imgui-soft"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "A dependency free software rasterizer for Oxidized-ImGui draw lists."
+
+[dependencies]
+oxidized-imgui = { path = "../oxidized-imgui" }
