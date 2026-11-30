@@ -504,6 +504,8 @@ pub struct Context {
     pub(crate) next_item_storage_id: ImGuiID,
     /// The dockspace identifier the last `DockSpace` call returned.
     pub(crate) dockspace_id: ImGuiID,
+    /// Where the pointer was when the current popup opened.
+    pub(crate) popup_open_pos: Option<Vec2>,
     /// The docking node the next window should be assigned to.
     pub(crate) next_window_dock_id: ImGuiID,
     /// Where `LogText` is sending its output, if anywhere.
@@ -667,6 +669,7 @@ impl Default for Context {
             drag_drop_payload: None,
             drag_drop_source_active: false,
             columns_state: None,
+            popup_open_pos: None,
             dockspace_id: 0,
             next_item_allow_overlap: false,
             next_item_selection_user_data: None,
@@ -4133,6 +4136,7 @@ impl Context {
 
     pub fn open_popup(&mut self, id: &str) {
         self.popup_open = Some(self.get_id(id));
+        self.popup_open_pos = self.io.mouse_pos;
     }
 
     /// `ImGui::CloseCurrentPopup`: the popup stops being open, and the frame that asked for it still
@@ -8477,6 +8481,73 @@ impl Context {
     /// `ImGui::GetForegroundDrawList`, with the same caveat as the background one.
     pub fn get_foreground_draw_list(&self) -> &crate::draw_list::DrawList {
         self.draw_list()
+    }
+    /// `ImGui::Combo`: the closed combo box and, when it opens, one selectable per entry.
+    pub fn combo(&mut self, label: &str, current: &mut usize, items: &[&str]) -> bool {
+        let width = self.calc_item_width();
+        let preview = items.get(*current).copied().unwrap_or("");
+        if !self.begin_combo(label, preview, width) {
+            return false;
+        }
+        let mut changed = false;
+        for (index, item) in items.iter().enumerate() {
+            if self.selectable(item, *current == index) {
+                *current = index;
+                changed = true;
+                self.close_current_popup();
+            }
+        }
+        self.end_combo();
+        changed
+    }
+
+    /// `ImGui::ListBox`: the framed list and one selectable per entry.
+    pub fn list_box(&mut self, label: &str, current: &mut usize, items: &[&str]) -> bool {
+        if !self.begin_list_box(label, None) {
+            return false;
+        }
+        let mut changed = false;
+        for (index, item) in items.iter().enumerate() {
+            if self.selectable(item, *current == index) {
+                *current = index;
+                changed = true;
+            }
+        }
+        self.end_list_box();
+        changed
+    }
+
+    /// `ImGui::BeginMainMenuBar`: the reference creates a full width bar window of its own. The
+    /// crate draws the bar inside the current window, so this is the window menu bar and says so.
+    pub fn begin_main_menu_bar(&mut self) -> bool {
+        self.begin_menu_bar();
+        true
+    }
+
+    /// `ImGui::EndMainMenuBar`.
+    pub fn end_main_menu_bar(&mut self) {
+        self.end_menu_bar();
+    }
+
+    /// `ImGui::BeginPopupModal`: the crate has one kind of popup, so the modal flag and the size
+    /// are accepted and the popup is the same one `BeginPopup` opens.
+    pub fn begin_popup_modal(&mut self, name: &str) -> bool {
+        self.begin_popup(name, None)
+    }
+
+    /// `ImGui::OpenPopupOnItemClick`: opens that popup when the last item was clicked with the
+    /// given button.
+    pub fn open_popup_on_item_click(&mut self, popup_id: &str, button: usize) {
+        let clicked = self.io.mouse_clicked.get(button).copied().unwrap_or(false);
+        if self.is_item_hovered() && clicked {
+            self.open_popup(popup_id);
+        }
+    }
+
+    /// `ImGui::GetMousePosOnOpeningCurrentPopup`: wherever the pointer was when the open popup was
+    /// opened, which the crate records with the popup itself.
+    pub fn get_mouse_pos_on_opening_current_popup(&self) -> Vec2 {
+        self.popup_open_pos.unwrap_or(Vec2 { x: 0.0, y: 0.0 })
     }
     /// `ImGui::TreePop`: undo what an open `tree_node` did.
     pub fn tree_pop(&mut self) {
