@@ -6410,3 +6410,31 @@ no aplico por la indentacion de la linea, y sin presupuesto para verificarlo no 
 comparar. Con 8 vertices por barra x numero de barras, el conteo cuadra.
 
 **Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
+
+### MEDIDO Y REVERTIDO (ronda 404): `plot_histogram` — **no es el relleno, es una barra de mas**
+
+Tercer intento, y esta vez la medicion **refuta** la conclusion de la ronda anterior:
+
+- con `add_rect_filled`: **48 vertices** en el port;
+- con `add_rect_filled_aa`: **48 vertices**, volcado **byte a byte identico**;
+- con `add_convex_poly_filled_aa` (poligono + fringe, el camino que parecia el del reference): **48 vertices**, **otra vez
+  identico**.
+
+**El relleno no era la causa.** Lo que la medicion dice ahora es mas simple y encaja con los dos conteos:
+
+| | vertices | ventana + marco | barras | barras x 8 |
+| --- | --- | --- | --- | --- |
+| reference | 56 | 8 | **6** | 48 |
+| port | 48 | 8 | **5** | 40 |
+
+O sea: **el port dibuja una barra menos**, y cada barra ya emite **8 vertices** (quad opaco + fringe) igual que el reference.
+El desajuste esta en **cuantas columnas recorre el bucle**, no en como las pinta.
+
+Y eso reabre, corregida, la hipotesis 2 de la ronda 364 —el desfase de una columna— pero como **conteo** del bucle:
+`res_w = ImMin((int)frame_size.x, values_count) - 1` da 4 para 5 valores y ancho 120, y sin embargo se dibujan 5 y 6 barras. El
+siguiente paso es medir **cuantas iteraciones** hace cada lado, imprimiendo el indice desde el propio bucle, en vez de deducirlo
+del conteo de vertices.
+
+**Lo que **no** hay que volver a probar**: cambiar el relleno. Tres variantes, mismo volcado.
+
+**Revertido**: `context.rs`, `lib.rs`, el driver, el golden y el fixture.
