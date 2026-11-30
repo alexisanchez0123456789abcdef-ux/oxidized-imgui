@@ -210,6 +210,20 @@ pub struct SelectionRequest {
     pub selected: bool,
 }
 
+/// `ImGuiLogType`: where `LogText` sends its output.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum LogType {
+    /// Nothing is being logged.
+    #[default]
+    None,
+    /// To standard output.
+    Tty,
+    /// To a file the caller writes when logging finishes.
+    File,
+    /// To the clipboard.
+    Clipboard,
+}
+
 /// An open window. Only the geometry the harness checks is modelled.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Window {
@@ -480,6 +494,10 @@ pub struct Context {
     popup_open: Option<ImGuiID>,
     /// The payload type travelling between a drag source and its target.
     pub(crate) drag_drop_payload: Option<String>,
+    /// Where `LogText` is sending its output, if anywhere.
+    pub(crate) log_type: LogType,
+    /// Everything written since logging started.
+    pub(crate) log_buffer: String,
     /// The items currently selected by multi select.
     pub(crate) selection: Vec<ImGuiID>,
     /// Whether a multi select block is open.
@@ -637,6 +655,8 @@ impl Default for Context {
             drag_drop_payload: None,
             drag_drop_source_active: false,
             columns_state: None,
+            log_type: LogType::None,
+            log_buffer: String::new(),
             selection: Vec::new(),
             multi_select_open: false,
             selection_toggled: None,
@@ -4256,6 +4276,48 @@ impl Context {
     /// How many items are selected.
     pub fn selection_size(&self) -> usize {
         self.selection.len()
+    }
+    /// `ImGui::LogToTTY`: start collecting output for the terminal.
+    pub fn log_to_tty(&mut self) {
+        self.log_type = LogType::Tty;
+        self.log_buffer.clear();
+    }
+
+    /// `ImGui::LogToFile`: the crate cannot open files, so it collects the text and the caller
+    /// writes it once `log_finish` reports it.
+    pub fn log_to_file(&mut self) {
+        self.log_type = LogType::File;
+        self.log_buffer.clear();
+    }
+
+    /// `ImGui::LogToClipboard`.
+    pub fn log_to_clipboard(&mut self) {
+        self.log_type = LogType::Clipboard;
+        self.log_buffer.clear();
+    }
+
+    /// `ImGui::LogText`: appended only while a destination is set.
+    pub fn log_text(&mut self, text: &str) {
+        if self.log_type != LogType::None {
+            self.log_buffer.push_str(text);
+        }
+    }
+
+    /// `ImGui::LogTextV`: the same, already formatted by the caller.
+    pub fn log_text_v(&mut self, text: &str) {
+        self.log_text(text);
+    }
+
+    /// `ImGui::LogFinish`: stops logging and hands back what was collected.
+    pub fn log_finish(&mut self) -> String {
+        self.log_type = LogType::None;
+        core::mem::take(&mut self.log_buffer)
+    }
+
+    /// `ImGui::LogButtons`: whether a destination is set, which is what decides if the log menu
+    /// items are drawn.
+    pub fn log_buttons(&self) -> bool {
+        self.log_type != LogType::None
     }
     /// `ImGui::BeginPopup`: the popup's window, anchored where the caller asks for.
     ///
