@@ -7553,3 +7553,32 @@ en ambos casos y **los dos escenarios dan DIFF 0**.
 
 **174 de 191**; quedan **17**. `fmt`, `clippy -D` y **183** tests de crate limpios, con la version del test de compat corregida a
 `1.93.1`.
+
+### CERRADA (ronda 446): regenerar con el arnes limpio destapo **dos mas y uno nuevo** — **177 de 191**
+
+Al quitar el `imgui.ini` del arnes, los 191 goldens habia que regenerarlos: estaban capturados con el driver que **si** leia el
+fichero. Hecho eso, el recuento paso de 174 a **176**… y aparecio **uno nuevo**, `tables_sort_tristate`, que antes pasaba.
+
+**Por que**: el port tenia escrita una regla **incorrecta** para `SortTristate`, y su propio test unitario lo delataba en el
+comentario:
+
+> «which is the rule the `tables_sort_tristate` golden pins (**the reference run that produced it had a sort saved in its
+> settings**, so the port always hands out one spec)»
+
+Es decir: alguien (yo, en una ronda anterior) se encontro un golden donde el reference daba **una** spec, no encontro la razon y
+**adapto el port al golden contaminado**. La razon era el `imgui.ini` con un sort guardado.
+
+Ahora, con el arnes determinista, el reference con `SortTristate` arranca con **cero** ordenes — que es justo el sentido de
+`SortTristate`: el «sin orden» es un estado mas. `imgui_tables.cpp` lo dice en el fallback:
+
+```cpp
+if (sort_order_count == 0 && !(table->Flags & ImGuiTableFlags_SortTristate))
+```
+
+**Arreglado**: la condicion del fallback en `build_sort_specs`, el comentario, y el test unitario **partido en dos** — uno para la
+tabla normal (una spec) y otro para tristate (ninguna), con el historico escrito al lado.
+
+**177 de 191**; quedan **14**. **184** tests de crate, `clippy -D` y `fmt` limpios.
+
+**La leccion de esta ronda**: un golden contaminado no solo hace fallar un escenario, **ensena una regla falsa** que acaba escrita
+en el codigo y defendida por un test.

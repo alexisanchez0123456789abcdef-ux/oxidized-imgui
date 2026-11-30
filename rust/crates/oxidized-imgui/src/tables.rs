@@ -464,14 +464,15 @@ impl Table {
                 }
             }
         }
-        // `TableSortSpecsSanitize`'s fallback: the first sortable column takes the only order.
+        // `TableSortSpecsSanitize`'s fallback: the first sortable column takes the only order, but
+        // only when `SortTristate` is off — with it, "no order" is one of the states.
         let mut count = self
             .sort_orders
             .iter()
             .take(columns)
             .filter(|order| **order != -1)
             .count();
-        if count == 0 {
+        if count == 0 && self.flags & table_flags::SORT_TRISTATE == 0 {
             if let Some(n) = self
                 .columns
                 .iter()
@@ -1168,11 +1169,30 @@ mod tests {
         assert_eq!(single.sort_specs, vec![(0, 1)]);
     }
 
-    /// A sortable table without a `DefaultSort` column starts with its first sortable column, which
-    /// is the rule the `tables_sort_tristate` golden pins (the reference run that produced it had a
-    /// sort saved in its settings, so the port always hands out one spec).
+    /// A sortable table without a `DefaultSort` column falls back to its first sortable column.
+    ///
+    /// This used to be asserted for a table with `SortTristate` too, and that was wrong: the golden
+    /// the rule came from had been captured with a stray `imgui.ini` that carried a saved sort, so
+    /// the reference only looked like it handed out a spec on its own. With the harness pinned to no
+    /// ini file, `SortTristate` really does start with no order at all, because "no order" is one of
+    /// the states it offers.
     #[test]
     fn a_sortable_table_without_defaults_starts_on_its_first_sortable_column() {
+        let mut table = Table::new(
+            table_flags::SORTABLE,
+            2,
+            (Vec2 { x: 68.0, y: 68.0 }, Vec2 { x: 352.0, y: 68.0 }),
+        );
+        table.setup_column("A", column_flags::WIDTH_FIXED, 60.0);
+        table.setup_column("B", column_flags::WIDTH_FIXED | column_flags::NO_SORT, 80.0);
+        table.build_sort_specs();
+        assert_eq!(table.sort_specs, vec![(0, 1)]);
+    }
+
+    /// The same table with `SortTristate` starts unsorted, which is the rule the
+    /// `tables_sort_tristate` golden pins now that the harness no longer reads an ini file.
+    #[test]
+    fn a_tristate_table_starts_with_no_sort_at_all() {
         let mut table = Table::new(
             table_flags::SORTABLE | table_flags::SORT_TRISTATE,
             2,
@@ -1181,7 +1201,7 @@ mod tests {
         table.setup_column("A", column_flags::WIDTH_FIXED, 60.0);
         table.setup_column("B", column_flags::WIDTH_FIXED | column_flags::NO_SORT, 80.0);
         table.build_sort_specs();
-        assert_eq!(table.sort_specs, vec![(0, 1)]);
+        assert!(table.sort_specs.is_empty());
     }
 
     /// The direction a click would set: unsorted columns take the first available direction, sorted
