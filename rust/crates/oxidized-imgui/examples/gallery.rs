@@ -12,7 +12,7 @@ use oxidized_imgui::draw_list::Vec2;
 use oxidized_imgui::font_atlas::build_atlas;
 use oxidized_imgui::render_cpu::{Image, Texture};
 use oxidized_imgui::render_png::write_png;
-use oxidized_imgui::render_walk::render_list;
+use oxidized_imgui::render_walk::{RenderStats, render_list};
 use oxidized_imgui::{Context, Font, WindowFlags};
 
 const WIDTH: usize = 400;
@@ -159,15 +159,20 @@ fn main() -> std::process::ExitCode {
             image.set(x, y, BACKGROUND);
         }
     }
-    let stats = render_list(
-        ctx.draw_list(),
-        &mut image,
-        Some(&Texture {
-            image: &atlas_image,
-        }),
-    );
-
-    let path = std::path::Path::new("target").join("gallery.png");
+    // Every list in display order, the window and its children, which is what a real backend walks.
+    let mut stats = RenderStats::default();
+    for (_, list) in ctx.render_lists() {
+        let walked = render_list(
+            &list,
+            &mut image,
+            Some(&Texture {
+                image: &atlas_image,
+            }),
+        );
+        stats.triangles += walked.triangles;
+        stats.callbacks += walked.callbacks;
+    }
+    let path = std::path::PathBuf::from("target/gallery.png");
     if let Some(parent) = path.parent() {
         if let Err(error) = std::fs::create_dir_all(parent) {
             eprintln!("cannot create {}: {error}", parent.display());
