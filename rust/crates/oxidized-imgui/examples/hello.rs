@@ -12,7 +12,7 @@ use oxidized_imgui::draw_list::Vec2;
 use oxidized_imgui::font_atlas::build_atlas;
 use oxidized_imgui::render_cpu::{Image, Texture};
 use oxidized_imgui::render_png::write_png;
-use oxidized_imgui::render_walk::render_list;
+use oxidized_imgui::render_walk::{RenderStats, render_list};
 use oxidized_imgui::{Context, Font, WindowFlags, table_flags};
 
 const WIDTH: usize = 400;
@@ -140,13 +140,20 @@ fn main() -> std::process::ExitCode {
             image.set(x, y, BACKGROUND);
         }
     }
-    let stats = render_list(
-        ctx.draw_list(),
-        &mut image,
-        Some(&Texture {
-            image: &atlas_image,
-        }),
-    );
+    // Every list in display order, the window and its children: a child of the window would draw in
+    // a list of its own and be invisible to a walk over the host list alone.
+    let mut stats = RenderStats::default();
+    for (_, list) in ctx.render_lists() {
+        let walked = render_list(
+            &list,
+            &mut image,
+            Some(&Texture {
+                image: &atlas_image,
+            }),
+        );
+        stats.triangles += walked.triangles;
+        stats.callbacks += walked.callbacks;
+    }
 
     let path = std::path::Path::new("target").join("hello.png");
     if let Some(parent) = path.parent() {
