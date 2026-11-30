@@ -6801,3 +6801,21 @@ verificado por el golden `list_box`; lo que falta es que el ejemplo recorra **to
 ejemplo, junto al `begin_list_box`, y aqui: un renderizador de ejemplos que camine las listas hijas es una pieza pendiente.
 
 **314 triangulos**; `fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 420): la galeria **camina todas las listas** y la caja de lista se ve
+
+La pieza pendiente que la ronda anterior descubrio, resuelta — y **no hacia falta tocar el port**: `Context::render_lists()`
+**ya existia** y devuelve las listas **en orden de display**, la ventana y sus hijos. El ejemplo usaba `draw_list()`, que es
+solo la del host.
+
+**El cambio es en el ejemplo**: en vez de una llamada a `render_list(ctx.draw_list(), ...)`, un recorrido por
+`ctx.render_lists()` acumulando triangulos y callbacks — exactamente lo que hace un backend real.
+
+**Verificado mirando**: el PNG pasa de **314 a 320 triangulos** (+6 = texto `A`, texto `B` y el resalte de `B`, que es
+`Selectable` dibujado en la lista hija) y **por primera vez se ve el contenido de la caja de lista**: la fila `A` y la `B`
+resaltada en azul claro.
+
+**Lo que dice de la arquitectura**: el port ya separaba las listas por hijo (como el reference), y el ejemplo era el que no las
+recorria. La diferencia entre «no funciona» y «no se estaba mirando» era **una llamada**.
+
+`fmt`, `clippy -D`, 199 tests y `report.ps1 -Check` limpios.
