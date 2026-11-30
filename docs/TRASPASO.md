@@ -7849,3 +7849,27 @@ aplica para que el valor cambie a pasos. Con eso, `DragFloat*`, `DragInt*`, `Dra
 misma maquinaria: **doce funciones** de una vez, en vez de doce rondas.
 
 **Nada commiteado de codigo**: el escenario se retiro. La cobertura sigue en **182 de 377**.
+
+### MEDIDO E INTERRUMPIDO (ronda 457): `drag_float` a **3 lineas de la verificación**
+
+Implementado `drag_float` en `context.rs` (marco, borde, valor centrado, etiqueta) y el escenario `drag_float` completo
+(driver + golden + `SCENARIOS` + `dump_for` + `dump`), y **casi** sale:
+
+| | estado |
+| --- | --- |
+| valor por trama | **coincide** en las 7 (`0, 0, 0, 10, 20, 30, 30`) |
+| `active` por trama | **coincide** |
+| color del marco | corregido: **activo** > **hover** > reposo (`GetFrameBgColU32`) |
+| **falta**: 1 quad (la etiqueta `D`) y el **comando vacío** del final | 44 vs 40 vertices, 3 vs 2 comandos |
+
+**El bug del release**, encontrado y arreglado: el port aplicaba el delta de raton **en la trama del soltar** porque calculaba
+`was_active` antes de procesar el `mouse_released`. El reference suelta primero, y esa trama ya no mueve el valor. Era la
+diferencia entre `30.0` y `0.0`.
+
+**Lo que queda para la proxima ronda** (con el escenario ya escrito y medido):
+
+1. la **etiqueta** no se dibuja aunque el codigo la pide —hay que ver si el glifo llega o si el `add_text` se descarta;
+2. el port **poda el comando vacio** del final (`pop_unused_draw_cmd`) y el reference lo deja: `cmd 2 elems 0`.
+
+**Revertido entero**: codigo, escenario, golden y fixture. Nada de eso queda en el arbol, porque un escenario en rojo no se
+fusiona y dejar codigo sin usar tampoco. La cobertura sigue en **182 de 377**.
