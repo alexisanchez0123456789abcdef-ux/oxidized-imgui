@@ -7686,3 +7686,24 @@ del clip del volcado** (dio 360 exacto), y ahi se vio que el `max(bar_max.x, …
 port no sale por el `eprintln` sino que hay que escribirlo a fichero.
 
 **182 de 191**; quedan **9**. **191** tests, `fmt` y `clippy -D` limpios.
+
+### CERRADA (ronda 451): **seis escenarios de golpe** — de 182 a **189 de 191**
+
+Siete arreglados, **todos del arnes o del andamiaje del escenario**, ninguno del motor:
+
+**1. `window_pos_cond`** (1 linea): el port tenia el `SetNextWindowPos` **sin condicion** en la trama 2 y el driver en la 3. Al
+alinearlos (el bug del driver se arreglo en la ronda 444) queda **DIFF 0**.
+
+**2. `tables_column_hovered_flag`, `tables_auto_width`, `tables_stretch_prop`**: los tres imprimian su volcado **en la trama
+equivocada**. El reference imprime el estado de todas las tramas y **un solo volcado al final**; el port volcaba en la 2 mientras
+el bucle llegaba a la 6.
+
+**3. `tables_freeze`, `tables_scroll_bar`, `window_size_constraints`**: los tres corrian **3 tramas** donde su driver corre **7**.
+Cambiado el bucle a `0..7` y los tres dan DIFF 0 sin tocar nada mas.
+
+**Un error de medicion que hay que anotar**: al contar `^frame ` en el golden de `tables_auto_width` salieron **42**, y deduje «42
+tramas» y puse el bucle a 42. El driver hace **7**; las 42 lineas son porque imprime **dos lineas por celda y trama**. La medicion
+correcta sale del `for (int frame = 0; frame < N` **del driver**, no de contar lineas del golden.
+
+**189 de 191**; quedan **`input_text_clipboard`** (2477 lineas) y **`scene_window_button`** (101). **191** tests, `fmt` y
+`clippy -D` limpios.

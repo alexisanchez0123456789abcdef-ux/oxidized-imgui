@@ -2603,7 +2603,7 @@ pub fn tables_auto_width_dump() -> String {
     ctx.io_mut().mouse_down[0] = false;
 
     let mut out = String::new();
-    for frame in 0..3 {
+    for frame in 0..7 {
         ctx.begin_frame();
         ctx.set_next_window_flags(
             WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
@@ -2656,7 +2656,7 @@ pub fn tables_auto_width_dump() -> String {
         }
 
         ctx.end_table();
-        if frame == 2 {
+        if frame == 6 {
             let end_cursor = local(ctx.cursor_screen_pos());
             out.push_str(&format!(
                 "after cursor {:08x} {:08x}\n",
@@ -3219,7 +3219,7 @@ pub fn tables_stretch_prop_dump() -> String {
 
     let mut out = String::new();
     let labels = ["A", "BB", "CCC"];
-    for frame in 0..3 {
+    for frame in 0..7 {
         ctx.begin_frame();
         ctx.set_next_window_flags(
             WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
@@ -3260,7 +3260,7 @@ pub fn tables_stretch_prop_dump() -> String {
             ctx.text(label);
         }
         ctx.end_table();
-        if frame == 2 {
+        if frame == 6 {
             let end_cursor = local(ctx.cursor_screen_pos());
             out.push_str(&format!(
                 "after cursor {:08x} {:08x}\n",
@@ -3453,7 +3453,7 @@ pub fn tables_column_hovered_flag_dump() -> String {
     ctx.io_mut().mouse_down[0] = false;
 
     let mut out = String::new();
-    for frame in 0..3 {
+    for frame in 0..7 {
         ctx.io_mut().mouse_pos = Some(Vec2 { x: 150.0, y: 95.0 });
         ctx.begin_frame();
         ctx.set_next_window_flags(
@@ -3490,7 +3490,7 @@ pub fn tables_column_hovered_flag_dump() -> String {
             ctx.table_get_column_flags(1)
         ));
         ctx.end_table();
-        if frame == 2 {
+        if frame == 6 {
             let full = dump("tables_column_hovered_flag", ctx.draw_list());
             for line in full.lines().skip(2) {
                 out.push_str(line);
@@ -3597,7 +3597,7 @@ pub fn tables_scroll_bar_dump() -> String {
     ));
     out.push_str("scenario tables_scroll_bar\n");
 
-    for frame in 0..3 {
+    for frame in 0..7 {
         ctx.io_mut().delta_time = 0.1;
         ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
         ctx.io_mut().mouse_down[0] = false;
@@ -4766,7 +4766,7 @@ pub fn window_size_constraints_dump() -> String {
     out.push_str("scenario window_size_constraints\n");
 
     let flags = WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE;
-    for frame in 0..3 {
+    for frame in 0..7 {
         ctx.io_mut().delta_time = 0.1;
         ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
         ctx.io_mut().mouse_down[0] = false;
@@ -4846,7 +4846,7 @@ pub fn window_pos_cond_dump() -> String {
             ctx.set_next_window_pos_first_use_ever(Vec2 { x: 100.0, y: 100.0 });
         } else if frame == 1 {
             ctx.set_next_window_pos_first_use_ever(Vec2 { x: 200.0, y: 200.0 });
-        } else if frame == 2 {
+        } else if frame == 3 {
             ctx.set_next_window_pos(Vec2 { x: 200.0, y: 200.0 });
         } else {
             ctx.set_next_window_pos_first_use_ever(Vec2 { x: 30.0, y: 40.0 });
@@ -12763,7 +12763,7 @@ pub fn tables_freeze_dump() -> String {
     ));
     out.push_str("scenario tables_freeze\n");
 
-    for frame in 0..3 {
+    for frame in 0..7 {
         ctx.io_mut().delta_time = 0.1;
         ctx.io_mut().mouse_pos = Some(Vec2 { x: 100.0, y: 200.0 });
         ctx.io_mut().mouse_down[0] = false;
