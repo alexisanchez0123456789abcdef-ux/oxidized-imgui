@@ -6900,3 +6900,31 @@ primero y la de cada hijo despues» solo se sostenia mirando un PNG.
 que la cifra fijada la ronda anterior se mantiene al dia en el mismo cambio que la mueve.
 
 `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### MEDIDO Y REVERTIDO (ronda 425): un test que lea el README necesita **parsear la tabla**
+
+Intento de convertir el README en algo verificable: un test que extraiga los nombres de golden que cita y compruebe que
+**existen**. Cuatro mediciones, y las cuatro ensenan algo sobre el documento:
+
+| marcador probado | goldens encontrados |
+| --- | --- |
+| `golden \`` (con backtick) | **2** |
+| `golden ` y `goldens ` | **13** |
+| tras «golden» y cualquier palabra | **182 falsos positivos** (`below`, `dump`, `files`, `from`...) |
+| palabra con `_` o golden real | **2** |
+
+**Por que**: el README cita los goldens en **tres formas distintas** y ninguna es la mayoritaria:
+
+1. `golden `plot_lines`` — con backtick, en la columna *Where*;
+2. `goldens tables_basic, tables_row_height, ...` — plural y **lista sin comillas**;
+3. y la mas comun: **el nombre solo**, en backticks, dentro de la columna *Where* (`| `input_text_clipboard` golden |` o
+   simplemente `| `tables_freeze` |`), **sin la palabra «golden» delante**.
+
+Un marcador de texto plano no puede distinguirlas. Lo que hace falta es **parsear la tabla** (la columna *Where* es la ultima),
+y eso es un trabajo distinto del que cabia en esta ronda.
+
+**Lo que queda escrito**: el test no se commitea; la receta si. Y el limite medido: **2 de 184 goldens** son citados con la
+forma que un marcador simple reconoce, asi que cualquier intento futuro tiene que empezar por **partir las filas de la tabla**,
+no por buscar palabras.
+
+**Revertido**: `tests/readme_goldens.rs` (no llego a master).
