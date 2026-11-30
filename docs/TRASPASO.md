@@ -8120,3 +8120,19 @@ Cinco funciones, y por primera vez en la fase **funciones puras**: se pueden ver
 en su hue, y que el slot de la pestana sin seleccionar se llama **`Tab`** y no `TabUnselected`.
 
 **209 de 377 = 55.4 %**; faltan **168**. **237 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### CERRADA (ronda 468): seis mas de API y un **fallo en el medidor** — 56.8 %
+
+Seis funciones: `calc_item_width` pasa a publica (`CalcItemWidth`), `load_ini_settings_from_memory` y
+`save_ini_settings_to_memory` como alias de lo que ya habia, `get_tree_node_to_label_spacing`, `is_popup_open` y
+`get_cursor_start_pos` con dos accesores nuevos porque `popup_open` y `cursor_start` eran privados.
+
+**Y un fallo importante en la metrica**: el contador convierte `PascalCase` a `snake_case` poniendo un guion bajo antes de cada
+mayuscula que sigue a una minuscula. Eso **parte mal las siglas**: `ColorConvertRGBtoHSV` da `color_convert_rgbto_hsv`, pero el
+crate la llama `color_convert_rgb_to_hsv`. Cuatro funciones que **si existen** cuentan como faltantes.
+
+**Cifra real: 218 de 377 = 57.8 %**, no 214/56.8 %. La diferencia queda escrita en `docs/API.md` para que nadie persiga funciones
+que ya estan.
+
+**Tres tests nuevos** (240): ida y vuelta del ini por memoria, el ancho del item de una ventana de 300 (195, el 65 %) y que un
+popup solo esta abierto para su propio identificador.
