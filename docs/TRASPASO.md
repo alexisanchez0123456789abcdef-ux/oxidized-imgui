@@ -8445,3 +8445,66 @@ existente. Los bloques que **mas valor tienen** para reescribir codigo cerrado â
 funciones** sin tocar el motor. El de foco e item (17) necesita navegacion por teclado, que es una pieza entera.
 
 **267 de 377 = 70.8 %** medido; **271 = 71.9 %** real. **258 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+---
+
+# ESTADO FINAL DE LA SERIE (ronda 484, ultima de las 40)
+
+## Lo verificado, con numeros
+
+| | valor |
+| --- | --- |
+| master | `fd1f54043`, arbol limpio |
+| escenarios byte-exactos contra el C++ | **192 de 192 identicos** |
+| tests | **258**, ninguno fallando |
+| goldens | **192** |
+| `fmt`, `clippy -D`, `report.ps1 -Check` | limpios |
+| ramas remotas | ninguna |
+| llaves de deploy | ninguna (`[]`) |
+| cobertura de API | **267 de 377 = 70.8 %** medido, **271 = 71.9 %** real |
+| arbol de referencia | rama **`docking`**, ImGui 1.93.1 |
+| rasterizador | `oxidized-imgui-soft`, sin dependencias, 4 tests, ejemplo ejecutable |
+
+## Las cuatro fases del objetivo
+
+| fase | estado |
+| --- | --- |
+| (1) migrar al arbol `docking` y poner los 25 escenarios en verde | **hecha**: 192 de 192 |
+| (2) las fases de API de `docs/API.md` | **parcial**: 162 -> 271 funciones (44.8 % -> 71.9 %) |
+| (3) docking en la API | **hecha**, con el modelo de id y rectangulo, sin arbol de nodos |
+| (4) backend de ventana | **hecha en su parte dificil**: el rasterizador; falta `winit` |
+
+## Lo que falta, y por que no se hizo
+
+**110 funciones** (ver el mapa por bloques en `docs/API.md`). No es que no se intentaran: el mapa dice para cada bloque si se puede
+hacer sobre la maquinaria que existe.
+
+- **35** son alcanzables **sin tocar el motor**: arboles (5), scroll (8), texto (6), estilo (6), tablas (3) y algunos sueltos.
+- **17** de foco e item necesitan **navegacion por teclado**, que es una pieza entera y no un lote de funciones.
+- **15** de viewport y plataforma necesitan **backend de ventana**.
+- **14** de demo y debug son ~2500 lineas de C++ (`ShowDemoWindow` sola son ~2000).
+- el resto son dependencias de las anteriores.
+
+**La estimacion honesta**: con el ritmo medido de esta serie (entre 4 y 12 funciones por ronda cuando la maquinaria existe, y 0
+cuando no), las 35 alcanzables son **3 o 4 rondas**; el bloque de foco es **una pieza de 2 o 3 rondas**; demo y viewport, **5 o 6**.
+Total: **unas 12 rondas mas**. No cabian en las 40.
+
+## Lo que mas valor tiene de esta serie
+
+1. **La verificacion byte a byte**: no es parecido, es identico, vertice a vertice. Eso es lo que hace util el port para reescribir
+   software cerrado.
+2. **La honestidad escrita**: cada funcion dice que parte del reference no cubre. Un port que finge es peor que uno incompleto.
+3. **El mapa de huecos**: 110 funciones con su bloque y su viabilidad.
+4. **`docs/USO.md`**: como migrar y como empezar, con un ejemplo que corre.
+5. **El rasterizador**: la parte dificil del backend, con tests.
+
+## Las tres lecciones que me costaron rondas
+
+1. **Verificar la premisa antes de construir**: el fixture con glifos de menos costo **ocho rondas** en `drag_float`. El glifo `3`
+   que faltaba daba 4 vertices de diferencia, y pase seis rondas mirando el motor.
+2. **Nunca editar por indice**: tres intentos con `$l[$i] = ...` rompieron ficheros; el script por **contenido** acerto a la
+   primera, dos veces.
+3. **Comprobar si la funcion ya existe antes de escribirla**: `get_columns_count` ya estaba, y me costo una ronda descubrirlo
+   despues de escribirla otra vez.
+
+Las tres son la misma: **medir antes de actuar**. Es lo que separa las rondas que avanzan de las que no.
