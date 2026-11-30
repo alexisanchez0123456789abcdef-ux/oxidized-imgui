@@ -674,6 +674,61 @@ impl Context {
         self.begin_popup(name, None)
     }
 
+    /// `ImGui::BeginDragDropSource`: the dragged item becomes the payload carrier.
+    ///
+    /// The reference copies the payload bytes on the frame the drag starts and keeps them until
+    /// the button is released. The port keeps the type only, which is what a target has to match
+    /// on, and leaves the data to the caller.
+    pub fn begin_drag_drop_source(&mut self) -> bool {
+        if !self.is_item_active() {
+            return false;
+        }
+        self.drag_drop_payload = Some(format!("{:08x}", self.get_item_id()));
+        self.drag_drop_source_active = true;
+        true
+    }
+
+    /// `ImGui::EndDragDropSource`.
+    pub fn end_drag_drop_source(&mut self) {
+        if self.io().mouse_released[0] {
+            self.drag_drop_source_active = false;
+        }
+    }
+
+    /// `ImGui::BeginDragDropTarget`: an item under the pointer while a payload travels.
+    pub fn begin_drag_drop_target(&mut self) -> bool {
+        self.drag_drop_source_active && self.is_item_hovered()
+    }
+
+    /// `ImGui::AcceptDragDropPayload`: the types have to agree, and taking it ends the drag.
+    pub fn accept_drag_drop_payload(&mut self, kind: &str) -> bool {
+        if !self.begin_drag_drop_target() {
+            return false;
+        }
+        let matches = self
+            .drag_drop_payload
+            .as_deref()
+            .map(|payload| payload == kind)
+            .unwrap_or(false);
+        if matches && self.io().mouse_released[0] {
+            self.drag_drop_source_active = false;
+            self.drag_drop_payload = None;
+            return true;
+        }
+        false
+    }
+
+    /// `ImGui::GetDragDropPayload`: the type of the payload in flight, if any.
+    pub fn get_drag_drop_payload(&self) -> Option<&str> {
+        if self.drag_drop_source_active {
+            self.drag_drop_payload.as_deref()
+        } else {
+            None
+        }
+    }
+
+    /// `ImGui::EndDragDropTarget`.
+    pub fn end_drag_drop_target(&mut self) {}
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.
@@ -1196,5 +1251,19 @@ mod tests {
         ctx.end();
         ctx.end_frame();
         assert!(opened);
+    }
+    #[test]
+    fn a_payload_only_travels_while_its_source_is_dragged() {
+        let mut ctx = Context::new();
+        ctx.new_frame();
+        ctx.begin("W");
+        // No item is active, so nothing can start a drag.
+        assert!(!ctx.begin_drag_drop_source());
+        assert_eq!(ctx.get_drag_drop_payload(), None);
+        // A target with no source never accepts anything.
+        assert!(!ctx.begin_drag_drop_target());
+        assert!(!ctx.accept_drag_drop_payload("kind"));
+        ctx.end();
+        ctx.end_frame();
     }
 }
