@@ -4033,7 +4033,7 @@ pub fn menu_item_check_dump() -> String {
     ));
     out.push_str("scenario menu_item_check\n");
 
-    for frame in 0..3 {
+    for frame in 0..7 {
         ctx.io_mut().delta_time = 0.1;
         ctx.io_mut().mouse_pos = Some(Vec2 { x: 100.0, y: 100.0 });
         ctx.io_mut().mouse_down[0] = false;
@@ -8816,7 +8816,7 @@ pub fn set_next_item_open_dump() -> String {
     ));
     out.push_str("scenario set_next_item_open\n");
 
-    for frame in 0..3 {
+    for frame in 0..7 {
         ctx.io_mut().delta_time = 0.1;
         ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
         ctx.io_mut().mouse_down[0] = false;
@@ -8839,7 +8839,7 @@ pub fn set_next_item_open_dump() -> String {
         }
         out.push_str(&format!("frame {frame} open {}\n", open as u8));
         ctx.end_window();
-        if frame == 2 {
+        if frame == 6 {
             let body = dump("set_next_item_open", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(&format!("{line}\n"));

@@ -6938,8 +6938,8 @@ impl Context {
         let text_offset_x = icon_width + pad.x;
         let text_offset_y = pad.y;
         let frame_height = text.y + pad.y * 2.0;
-        // A framed header reaches a little outside the current limits.
-        let outer_extend = (self.style.window_padding.x * 0.5).trunc();
+        // The reference removed the outer extend of a framed header (commented out upstream on
+        // 2026/11/24), so the header spans the work rect exactly.
 
         let (cursor, work_max_x) = {
             let window = self.window();
@@ -6949,11 +6949,11 @@ impl Context {
             )
         };
         let frame_min = Vec2 {
-            x: cursor.x - outer_extend,
+            x: cursor.x,
             y: cursor.y,
         };
         let frame_max = Vec2 {
-            x: work_max_x + outer_extend,
+            x: work_max_x,
             y: cursor.y + frame_height,
         };
         let text_pos = Vec2 {

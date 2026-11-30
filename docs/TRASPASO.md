@@ -7449,3 +7449,30 @@ Rama **`ref/docking`**, **sin fusionar**: master sigue verde con el arbol viejo.
 Una ronda por escenario (o por grupo cuando compartan causa), empezando por los de una o dos lineas. Los 25 son, por familia:
 **tablas 8**, **menus 4**, **ventanas 3**, **texto/ini 4**, **popups/header 2**, y 4 sueltos. Cuando los 25 esten verdes, la rama se
 fusiona y **docking entra en la API** como una familia mas que portar.
+
+### CERRADA (ronda 442): el arbol docking, primera tanda — **169 de 191**
+
+Tras adoptar el arbol `docking` (ronda 441) quedaban 25 escenarios rojos. Tres arreglados, con **una sola causa comun**:
+
+**1. `outer_extend` eliminado por upstream.** El reference ahora tiene este bloque **comentado**:
+
+```cpp
+/*if (display_frame) // Removed 2026/11/24
+{
+    const float outer_extend = IM_TRUNC(window->WindowPadding.x * 0.5f);
+    frame_bb.Min.x -= outer_extend;
+    frame_bb.Max.x += outer_extend;
+}*/
+```
+
+El port lo seguia aplicando (4 px por lado). Quitado `collapsing_header` y `set_next_item_open` dan **DIFF 0 a la vez**: la cabecera va ahora de `68` a `352`, el rect de trabajo exacto.
+
+**2. dos bucles de trama cortos.** `menu_item_check` y `set_next_item_open` corriendo **3 tramas** donde su driver corre **7**. Y esto destapo algo mas serio:
+
+> **El golden viejo de `menu_item_check` estaba obsoleto respecto a su propio driver**: el driver lleva rondas haciendo 7 tramas y el golden (y el port) se quedaron en 3. El test pasaba porque el port imitaba el golden viejo, no al reference.
+
+La regeneracion contra el arbol nuevo lo dejo a la vista. `set_next_item_open` ademas volcaba en la trama 2 en vez de la 6.
+
+**169 de 191** identicos; quedan **22**. **Un cambio de causa comun arreglo dos escenarios de golpe**, y eso es la senal de que merece la pena agrupar por causa antes de ir uno a uno.
+
+**Rama `ref/docking`**, sin fusionar; master sigue verde con el arbol viejo.
