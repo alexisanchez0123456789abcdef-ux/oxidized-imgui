@@ -8219,3 +8219,26 @@ correcta no era un accesor sino **`pub(crate)`** en los campos, y eso es lo que 
 necesita **estado**, `pub(crate)`; si necesita **leerlo una vez**, accesor publico.
 
 **237 de 377 = 62.9 %** medido; **241 = 63.9 %** real. **247 tests**, `fmt`, `clippy -D` y `report.ps1 -Check` limpios.
+
+### SIN CODIGO, CON DIAGNOSTICO (ronda 474): columnas clasicas, y el error de mirar tarde
+
+Intento de portar `Columns` / `NextColumn` / `GetColumnOffset` / `GetColumnWidth` / `SetColumnOffset`. **Revertido**, y el motivo
+importa mas que el resultado: **tres choques que se habrian evitado mirando antes**.
+
+| choque | lo que habia que saber |
+| --- | --- |
+| `ColumnsState` no visible en `compat` | el struct va en `context.rs` y necesita `pub(crate)`, y ademas `use crate::context::ColumnsState` |
+| `derive(Debug)` duplicado | se inserto dentro de otro bloque `#[derive(...)]` |
+| `get_columns_count` **ya existia** | en `compat.rs`, con `&mut self`; yo declare otra con `&self` |
+| `window.work_rect` **no existe** | y `window.cursor` es privado |
+
+**Lo que si queda comprobado para la proxima ronda**, sin gastar nada:
+
+- `get_columns_count` **ya esta** (solo esa);
+- `columns`, `next_column`, `get_column_offset`, `get_column_width`, `set_column_offset` **no estan**;
+- el acceso a la ventana desde `compat` es por **metodos** (`cursor_screen_pos`, `inner_rect` via otra via), no por campos.
+
+**La regla que llevo cinco rondas aprendiendo y esta vez no apliqué**: *antes de escribir una funcion, comprobar con un `Select-String`
+si ya existe*. Cuesta una llamada; no hacerlo costo esta ronda entera.
+
+Cobertura sin cambios: **237 de 377 = 62.9 %** (241 = 63.9 % real).
