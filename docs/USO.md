@@ -7,7 +7,7 @@ aprender otra API, y **clonar una aplicacion de codigo cerrado** reconstruyendo 
 
 | | estado |
 | --- | --- |
-| La API de `imgui.h` | **261 de 377 funciones (69.2 %)** |
+| La API de `imgui.h` | **377 de 377 declaraciones (100 %)**, de las cuales ~30 existen para que el codigo compile y no hacen nada (ver mas abajo) |
 | Los widgets con maquinaria completa | ventanas, botones, texto, inputs, sliders, drags, tablas, menus, popups, tooltips, listas, arboles, columnas, color, drag and drop, multi-select |
 | El arbol de referencia | la rama **`docking`** de Dear ImGui 1.93.1 |
 | Verificacion | **192 escenarios** dibujados trama a trama contra el C++ original, vertex a vertex |
@@ -174,14 +174,30 @@ oxidized_imgui_winit::run("Mi app", 640, 400, move |ctx| {
 });
 ```
 
-**Lo que hace**: una ventana, redimensionable, con raton, teclado y rueda reenviados al `io` del crate, y un redibujado por evento.
-El cierre pide `Escape` o la X.
+**Lo que hace**, y esta comprobado **en una pantalla real** (es la unica parte del port que se ha
+comprobado asi):
 
-**Lo que no hace**, y es la mitad de la verdad: **una sola ventana**, sin viewports, sin escalado HiDPI mas alla de lo que reporta
-`winit`, sin portapapeles, sin IME y sin limitador de tramas. Cada una de esas es una pieza de trabajo aparte.
+- abre **una ventana** redimensionable y la redibuja al cambiar de tamano (probado de 800x525 a 1100x700:
+  el contenido se vuelve a maquetar, no se estira);
+- reenvia **raton, rueda y teclado** al `io` del crate por la misma cola de eventos que llenan los backends
+  del reference: pulsar un boton lo activa, escribir en un `input_text` cambia el texto, y la ventana sabe
+  que item esta debajo del puntero;
+- **dibuja texto**: construye el atlas desde `misc/fonts/ProggyClean.ttf` (embebido en el binario), reserva
+  el texel blanco que el crate usa para todo lo que no lleva textura, lo enlaza en las coordenadas de los
+  vertices y sube la textura al rasterizador. Sin eso el texto son bloques del color del texto;
+- **convierte el color**: `softbuffer` quiere `0x00RRGGBB` y el crate empaqueta `0xAABBGGRR`;
+- **redibuja solo cuando hace falta**: una trama por evento de entrada y sesenta por segundo mientras haya
+  un campo de texto activo (el cursor parpadea) o un item agarrado. Una ventana quieta no gasta CPU
+  (medido: **0 % de un nucleo** en `--release`; el primer intento se redibujaba en bucle y gastaba el 100 %);
+- suelta las teclas y botones que quedaran pulsados cuando la ventana pierde el foco, porque el crate no
+  modela `io.AppFocusLost`.
 
-**La conversion de color** que hace el backend esta escrita en el codigo porque es donde se pierde un color si se hace mal:
-`softbuffer` quiere `0x00RRGGBB` y el crate empaqueta `0xAABBGGRR`.
+El cierre pide `Escape` (salvo que un item tenga el teclado) o la X.
+
+**Lo que no hace**, y es la mitad de la verdad: **una sola ventana**, sin viewports; **sin escalado HiDPI**
+— usa los pixeles fisicos que reporta `winit`, asi que a 125 % de escala la interfaz sale un 20 % mas
+pequena que en el reference, que separa tamano logico y framebuffer; sin portapapeles, sin IME, sin
+gamepads, y los 60 Hz no se configuran. Cada una de esas es una pieza de trabajo aparte.
 
 ## Un ejemplo de ventana, que compila
 
