@@ -49,10 +49,12 @@ comparar.
 - `master` limpio. **PRs fusionados: 437** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **188 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
+- **192 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
-- **214 tests** en veintiun binarios.
+- **277 tests** en veintidos binarios.
+- **Cuatro crates**: el motor, el arnes de conformidad, el rasterizador `soft` y el backend de ventana
+  `winit`. El backend es el unico que se ha ejecutado en una pantalla real (ver la ronda 242).
 - **Tres ejemplos ejecutables** que dibujan y escriben un PNG: `hello`, `table` y `gallery`; la galeria
   esta en `docs/gallery.png` y el README la muestra.
 - **Un solo aparcado con trabajo dentro**: `tab_bar`. La **barra** esta portada y probada en cuatro escenarios
@@ -290,6 +292,62 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 242): el backend de ventana, ejecutado en una pantalla real
+
+Hasta esta ronda `oxidized-imgui-winit` **compilaba y nunca se habia abierto**. Abrirlo costo cinco
+defectos, cuatro de ellos invisibles en cualquier prueba sin pantalla. Todos estan arreglados y
+comprobados **ejecutando** el ejemplo `hello` en esta maquina (Windows, 125 % de escala):
+
+1. **La ventana nunca llamaba a `end_frame`.** Llamaba `begin_frame` → dibujo → `render`. Como
+   `EndFrame` es donde se guarda el tamano medido de cada ventana y la lista de ventanas que existieron,
+   `last_frame_windows` se quedaba vacia y **nada tenia hover**: se podia pulsar un boton y no pasaba
+   nada. Sintoma visible: la interfaz se dibujaba y era inerte. Ahora `frame()` hace
+   `begin_frame` → dibujo → **`end_frame`** → `render`.
+2. **La conversion de color estaba al reves.** `softbuffer` quiere `0x00RRGGBB` y el crate empaqueta
+   `0xAABBGGRR`; el codigo calculaba `0x00BBGGRR`. Con eso el titulo azul de la ventana salia rojo. (El
+   rojo *de la barra de titulo de Windows* no era el bug: es el color de acento del sistema.)
+3. **El rasterizador no subia el atlas**: recibia `Texture::solid(1,1,blanco)`, asi que **cada glifo se
+   dibujaba como un bloque macizo** del color del texto. Ahora se construye el atlas desde
+   `misc/fonts/ProggyClean.ttf` (embebido con `include_bytes!`), se usa `Font::from_atlas` y se sube la
+   cobertura como textura RGBA.
+4. **Al atlas le faltaba el texel blanco.** El crate pinta todo lo que no lleva textura con
+   `TexUvWhitePixel`, que es una constante del atlas del *reference*; en un atlas propio ese texel no
+   existe, asi que **todos los rellenos salian transparentes o sombreados por un glifo**. Arreglado en
+   `font_atlas::build_atlas`, que ahora **reserva un texel blanco** antes de empaquetar y lo devuelve en
+   `BuiltAtlas::white_uv`; el backend reescribe a esa coordenada los vertices que llevan la constante.
+5. **La ventana se redibujaba en bucle** (`request_redraw()` al final de cada trama): **100 % de un
+   nucleo** medido con `Get-Process.TotalProcessorTime`, sin entrada y sin nada que animar. Ahora hay
+   limite de 60 Hz (`ControlFlow::WaitUntil`) y, cuando no hay nada animandose ni entrada reciente,
+   `ControlFlow::Wait` puro: **0 % de un nucleo** (medido en `--release`).
+
+Ademas, y por el camino: teclado completo (las 155 teclas del crate mapeadas desde `KeyCode` fisico),
+texto filtrado de caracteres de control, modificadores, rueda por pixel o por linea, cursor del sistema
+segun `io.mouse_cursor`, `CursorLeft` que invalida la posicion, y liberacion de teclas y botones al perder
+el foco.
+
+**Dos defectos del rasterizador `oxidized-imgui-soft`, encontrados al mirar por que el texto salia mal**
+(sus cuatro pruebas solo cubrian quad solido opaco, asi que ninguno se veia):
+
+- **Ignoraba `vtx_offset`**: leia los indices como posiciones absolutas del buffer de vertices. Una lista
+  con dos comandos (todo cambio de recorte parte la lista) dibujaba el segundo con los vertices del
+  primero. Arreglado y con prueba.
+- **No premultiplicaba el alfa y el muestreo se salia del texel.** `source = texel * color` dejaba el RGB
+  intacto aunque el alfa del texel fuera 0, asi que **cada quad de glifo pintaba su color a plena
+  intensidad** (texto como barras) y cada borde AA dejaba triangulos sueltos. Y `sample()` recortaba el
+  *indice* del texel sin recortar la *coordenada*, con lo que una muestra un pelo por debajo del centro
+  del primer texel se mezclaba casi entera con el vecino: el texel blanco del atlas salia transparencia
+  y el fondo de las ventanas aparecia agujereado en diagonal. Las dos cosas con prueba de regresion.
+
+Lo que **no** se toco: el `.ini` no se guarda desde el backend, no hay viewports ni HiDPI real (los
+pixeles fisicos son la unidad de maquetacion, asi que a 125 % todo sale un 20 % mas pequeno), y no hay
+portapapeles ni IME. Cada una es una unidad.
+
+Nota de metodo, porque costo tiempo: las pruebas de entrada se hacen con `SetCursorPos` + `mouse_event`
+desde PowerShell, y **una ventana que se redimensiona desde ahi puede acabar con 65535 px de alto** si el
+script llama a `SetWindowPos` con la variable del *handle* (`$h`) en el hueco de la altura (`$H`): en
+PowerShell los nombres de variable no distinguen mayusculas. Eso produjo dos "cuelgues" que eran la
+ventana creciendo, no el port.
 
 ### CERRADA (ronda 241): nombres de teclas y acordes (`GetKeyName` / `GetKeyChordName`)
 

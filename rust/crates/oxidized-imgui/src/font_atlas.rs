@@ -44,6 +44,13 @@ pub struct BuiltAtlas {
     pub glyphs: Vec<AtlasGlyph>,
     /// The pixel size the glyphs were rasterized at.
     pub pixel_height: f32,
+    /// The texture coordinates of the reserved opaque white texel, as the *centre* of it.
+    ///
+    /// Everything the draw lists paint untextured samples `ImDrawListSharedData::TexUvWhitePixel`,
+    /// which in the reference is a texel the atlas builder writes itself. This atlas reserves the
+    /// same texel so a backend can point those draws at it instead of at whatever the packer left
+    /// there; the centre is what a linear filter samples without touching the neighbours.
+    pub white_uv: [f32; 2],
 }
 
 impl BuiltAtlas {
@@ -79,6 +86,19 @@ pub fn build_atlas(
     let scale = scale_for_pixel_height(data, &info, pixel_height);
     let mut texture = AtlasTexture::new(width, height);
     let mut packer = AtlasPacker::new(width as u32, height as u32, padding);
+    // The white texel comes first. Every untextured draw in the crate samples
+    // `ImDrawListSharedData::TexUvWhitePixel`, and the reference's atlas writes that texel itself;
+    // without it the constant lands on whatever the packer put there, so fills come out transparent
+    // or shaded by a glyph. Reserving it before any glyph keeps the glyphs off it.
+    let white_rect = packer.add_rect(1, 1)?;
+    if !texture.blit(&white_rect, &[255u8], 1) {
+        return None;
+    }
+    // The centre of the texel, so a bilinear filter samples it and not half of its neighbour.
+    let white_uv = [
+        (white_rect.x as f32 + 0.5) / width as f32,
+        (white_rect.y as f32 + 0.5) / height as f32,
+    ];
     let mut glyphs = Vec::new();
     for &codepoint in codepoints {
         let Some(bitmap) = glyph_bitmap(data, 0, codepoint, pixel_height) else {
@@ -110,6 +130,7 @@ pub fn build_atlas(
         texture,
         glyphs,
         pixel_height,
+        white_uv,
     })
 }
 
@@ -209,6 +230,31 @@ mod tests {
         // And the coordinates point at the same place, normalised.
         assert!((glyph.uv[0] - glyph.rect.x as f32 / 32.0).abs() < 1e-6);
         assert!((glyph.uv[2] - (glyph.rect.x + 10) as f32 / 32.0).abs() < 1e-6);
+    }
+
+    /// The atlas carries one opaque white texel, and `white_uv` points at its centre. That is the texel
+    /// a backend redirects the draws that are not textured to: what the reference's atlas writes as
+    /// `TexUvWhitePixel`, and what keeps a filled rectangle the colour it was asked for instead of
+    /// sampling whatever the packer happened to leave at that coordinate.
+    #[test]
+    fn the_atlas_reserves_a_white_texel() {
+        let font = square_font();
+        let atlas = build_atlas(&font, &['A' as u32], 10.0, 32, 32, 1).expect("an atlas");
+        let [u, v] = atlas.white_uv;
+        let x = (u * 32.0) as usize;
+        let y = (v * 32.0) as usize;
+        assert_eq!(
+            atlas.texture.pixel(x, y),
+            Some(255),
+            "the reserved texel is opaque white"
+        );
+        for glyph in &atlas.glyphs {
+            let inside = x >= glyph.rect.x as usize
+                && x < (glyph.rect.x + glyph.rect.w) as usize
+                && y >= glyph.rect.y as usize
+                && y < (glyph.rect.y + glyph.rect.h) as usize;
+            assert!(!inside, "the white texel is inside {glyph:?}");
+        }
     }
 
     /// A codepoint the font has no glyph for is skipped, and an atlas with nothing in it is not built at

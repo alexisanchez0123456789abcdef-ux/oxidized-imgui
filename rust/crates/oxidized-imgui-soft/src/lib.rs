@@ -50,14 +50,18 @@ impl Texture {
         if self.width == 0 || self.height == 0 {
             return [1.0, 1.0, 1.0, 1.0];
         }
-        let x = u * self.width as f32 - 0.5;
-        let y = v * self.height as f32 - 0.5;
+        // Clamping the coordinate, not the texel index: clamping only the index leaves the fraction
+        // pointing at the neighbour, so a sample a hair inside the first texel mixes it almost
+        // entirely with the second one. That is what turned the atlas's reserved white texel into a
+        // transparent one for every fill whose interpolated coordinate rounded slightly low.
+        let x = (u * self.width as f32 - 0.5).clamp(0.0, self.width as f32 - 1.0);
+        let y = (v * self.height as f32 - 0.5).clamp(0.0, self.height as f32 - 1.0);
         let x0 = x.floor();
         let y0 = y.floor();
         let fx = x - x0;
         let fy = y - y0;
-        let x0 = x0.max(0.0) as usize;
-        let y0 = y0.max(0.0) as usize;
+        let x0 = x0 as usize;
+        let y0 = y0 as usize;
         let x1 = x0 + 1;
         let y1 = y0 + 1;
         let a = unpack(self.at(x0, y0));
@@ -140,6 +144,11 @@ impl Rasterizer {
     }
 
     /// Rasterizes a whole draw list: every command in order, each clipped to its own rectangle.
+    ///
+    /// The indices of a command are relative to its `vtx_offset`, exactly as in the reference: a list
+    /// that splits into several commands (every clip change does) restarts its numbering at each
+    /// command's own vertices. Reading the index as an absolute slot draws the wrong triangles for
+    /// every command but the first, which shows up as stray geometry over the whole frame.
     pub fn render(
         &mut self,
         verts: &[DrawVert],
@@ -156,12 +165,13 @@ impl Rasterizer {
             if end > indices.len() {
                 continue;
             }
+            let base = command.vtx_offset as usize;
             let clip = command.clip_rect;
             let mut triangle = 0;
             while start + triangle + 2 < end {
-                let a = indices[start + triangle] as usize;
-                let b = indices[start + triangle + 1] as usize;
-                let c = indices[start + triangle + 2] as usize;
+                let a = base + indices[start + triangle] as usize;
+                let b = base + indices[start + triangle + 1] as usize;
+                let c = base + indices[start + triangle + 2] as usize;
                 triangle += 3;
                 if a >= verts.len() || b >= verts.len() || c >= verts.len() {
                     continue;
@@ -227,8 +237,15 @@ impl Rasterizer {
                     let vertex = ca[channel] * wa + cb[channel] * wb + cc[channel] * wc;
                     source[channel] = texel[channel] * vertex;
                 }
-                // Source over destination, both straight alpha.
+                // The texture's alpha and the vertex colour's alpha both shape the pixel, and the
+                // composite has to be premultiplied before the source-over below. Without this a texel
+                // whose alpha is zero still adds its colour at full strength: every glyph quadrant, and
+                // every anti-aliased fringe, paints a solid block of the fill colour instead of fading.
                 let alpha = source[3];
+                for channel in source.iter_mut().take(3) {
+                    *channel *= alpha;
+                }
+                // Source over destination, both straight alpha.
                 let index = y * self.width + x;
                 let destination = unpack(self.pixels[index]);
                 let mut out = [0.0f32; 4];
@@ -338,5 +355,113 @@ mod tests {
         let verts = [vert(0.0, 0.0, 0xFFFF_FFFF)];
         target.render(&verts, &[0u16, 0, 0], &[quad_command(0)], &white());
         assert_eq!(target.pixel(0, 0), Some(0xFF00_0000));
+    }
+
+    /// A texel whose alpha is zero contributes nothing, not even its colour. The font atlas is mostly
+    /// transparent texels, so getting this wrong paints every glyph quad a solid block of its colour.
+    #[test]
+    fn a_transparent_texel_paints_nothing() {
+        let mut target = Rasterizer::new(4, 4);
+        target.clear(0xFF20_2020);
+        let texture = Texture::solid(1, 1, 0x00FF_FFFF);
+        let verts = [
+            vert(0.0, 0.0, 0xFFFF_FFFF),
+            vert(4.0, 0.0, 0xFFFF_FFFF),
+            vert(4.0, 4.0, 0xFFFF_FFFF),
+            vert(0.0, 4.0, 0xFFFF_FFFF),
+        ];
+        let indices = [0u16, 1, 2, 0, 2, 3];
+        target.render(&verts, &indices, &[quad_command(6)], &texture);
+        assert_eq!(
+            target.pixel(2, 2),
+            Some(0xFF20_2020),
+            "the target is untouched"
+        );
+    }
+
+    /// Sampling the very first texel stays on the first texel. Interpolating across a quad lands a
+    /// hair below the centre of an atlas texel all the time, and mixing that with the neighbour on
+    /// the far side of the edge turns the reserved white texel transparent.
+    #[test]
+    fn the_first_texel_does_not_bleed_into_the_next() {
+        // A 2x2 texture whose only opaque texel is the top left one.
+        let mut texture = Texture::solid(2, 2, 0x00FF_FFFF);
+        texture.pixels[0] = 0xFFFF_FFFF;
+        let mut target = Rasterizer::new(4, 4);
+        target.clear(0xFF00_0000);
+        // Every vertex asks for the centre of that texel, which is what a filled rectangle does
+        // once its white coordinate has been rewritten.
+        let uv = Vec2 {
+            x: 0.5 / 2.0,
+            y: 0.5 / 2.0,
+        };
+        let verts = [
+            DrawVert {
+                pos: Vec2 { x: 0.0, y: 0.0 },
+                uv,
+                col: 0xFFFF_FFFF,
+            },
+            DrawVert {
+                pos: Vec2 { x: 4.0, y: 0.0 },
+                uv,
+                col: 0xFFFF_FFFF,
+            },
+            DrawVert {
+                pos: Vec2 { x: 4.0, y: 4.0 },
+                uv,
+                col: 0xFFFF_FFFF,
+            },
+            DrawVert {
+                pos: Vec2 { x: 0.0, y: 4.0 },
+                uv,
+                col: 0xFFFF_FFFF,
+            },
+        ];
+        let indices = [0u16, 1, 2, 0, 2, 3];
+        target.render(&verts, &indices, &[quad_command(6)], &texture);
+        for y in 0..4 {
+            for x in 0..4 {
+                assert_eq!(
+                    target.pixel(x, y),
+                    Some(0xFFFF_FFFF),
+                    "({x},{y}) sampled the transparent neighbour"
+                );
+            }
+        }
+    }
+
+    /// A command's indices are relative to its own `vtx_offset`, the way the reference's draw data
+    /// means them. A list that splits into several commands -- every clip change does -- would
+    /// otherwise draw the first command's vertices again inside the second one's clip, which is a
+    /// frame full of stray triangles.
+    #[test]
+    fn a_command_reads_its_own_vertices() {
+        let mut target = Rasterizer::new(8, 4);
+        target.clear(0xFF00_0000);
+        // Two quads side by side with the same coordinates relative to their own corner, so the only
+        // thing telling them apart is the offset the command carries.
+        let mut verts = Vec::new();
+        for x in [0.0f32, 4.0] {
+            verts.extend([
+                vert(x, 0.0, 0xFFFF_FFFF),
+                vert(x + 4.0, 0.0, 0xFFFF_FFFF),
+                vert(x + 4.0, 4.0, 0xFFFF_FFFF),
+                vert(x, 4.0, 0xFFFF_FFFF),
+            ]);
+        }
+        let indices = [0u16, 1, 2, 0, 2, 3, 0, 1, 2, 0, 2, 3];
+        let mut first = quad_command(6);
+        first.clip_rect = [0.0, 0.0, 4.0, 4.0];
+        let mut second = quad_command(6);
+        second.idx_offset = 6;
+        second.vtx_offset = 4;
+        second.clip_rect = [4.0, 0.0, 8.0, 4.0];
+        target.render(&verts, &indices, &[first, second], &white());
+        assert_eq!(target.pixel(1, 1), Some(0xFFFF_FFFF), "the first command");
+        assert_eq!(
+            target.pixel(6, 1),
+            Some(0xFFFF_FFFF),
+            "the second command, from its own vertices"
+        );
     }
 }
