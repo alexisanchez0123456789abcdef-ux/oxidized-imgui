@@ -75,6 +75,26 @@ impl EventQueue {
         self.events.push(InputEvent::MousePos { x, y });
     }
 
+    /// `FindLatestInputEvent` for a mouse move: the most recent queued position, if the queue holds
+    /// one. What `ImGuiIO::AddMousePosEvent` compares against before queueing a repeat.
+    pub fn latest_mouse_pos(&self) -> Option<(f32, f32)> {
+        self.events.iter().rev().find_map(|event| match *event {
+            InputEvent::MousePos { x, y } => Some((x, y)),
+            _ => None,
+        })
+    }
+
+    /// `FindLatestInputEvent` for one mouse button: the state the queue already holds for it.
+    pub fn latest_mouse_button(&self, button: u8) -> Option<bool> {
+        self.events.iter().rev().find_map(|event| match *event {
+            InputEvent::MouseButton {
+                button: queued,
+                down,
+            } if queued == button => Some(down),
+            _ => None,
+        })
+    }
+
     /// `ImGuiIO::AddMouseButtonEvent`.
     pub fn push_mouse_button(&mut self, button: u8, down: bool) {
         self.events.push(InputEvent::MouseButton { button, down });
@@ -205,6 +225,26 @@ impl EventQueue {
         }
         self.events.drain(0..consumed);
         consumed
+    }
+}
+
+#[cfg(test)]
+mod filtering_tests {
+    use super::*;
+
+    /// The latest queued values are what the deduplicating `Add*Event` helpers compare against.
+    #[test]
+    fn the_queue_reports_its_latest_values() {
+        let mut queue = EventQueue::new();
+        assert_eq!(queue.latest_mouse_pos(), None);
+        assert_eq!(queue.latest_mouse_button(0), None);
+        queue.push_mouse_pos(1.0, 2.0);
+        queue.push_mouse_pos(3.0, 4.0);
+        queue.push_mouse_button(0, true);
+        queue.push_mouse_pos(5.0, 6.0);
+        assert_eq!(queue.latest_mouse_pos(), Some((5.0, 6.0)));
+        assert_eq!(queue.latest_mouse_button(0), Some(true));
+        assert_eq!(queue.latest_mouse_button(1), None);
     }
 }
 

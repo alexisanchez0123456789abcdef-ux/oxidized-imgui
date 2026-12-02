@@ -254,9 +254,13 @@ impl Context {
         self.text_line_height()
     }
 
-    /// `ImGui::GetItemID`: the identifier of the item just submitted.
+    /// `ImGui::GetItemID`: the identifier of the item submitted last.
+    ///
+    /// What it does not cover: nothing, for the widgets the crate has — the reference reads
+    /// `LastItemData.ID`, which is exactly the identifier the item declared when it was added. It is
+    /// *not* the current scope identifier, which is what this used to return.
     pub fn get_item_id(&self) -> crate::id::ImGuiID {
-        self.current_id()
+        self.last_item_id
     }
 
     /// `ImGui::GetKeyName`.
@@ -762,26 +766,46 @@ impl Context {
         true
     }
 
-    /// `ImGui::IsItemActivated`: this item holds the active identifier right now.
+    /// `ImGui::IsItemActivated`: the item submitted last took the active identifier on this frame,
+    /// which is the frame it did not hold on the previous one.
+    ///
+    /// What it does not cover: the reference also activates through keyboard navigation
+    /// (`NavActivateId`), and the crate has no navigation, so only a mouse press activates here.
     pub fn is_item_activated(&self) -> bool {
-        self.active_id() == Some(self.current_id())
+        let id = self.last_item_id;
+        id != 0 && self.active_id() == Some(id) && self.active_id_previous_frame != Some(id)
     }
 
-    /// `ImGui::IsItemDeactivated`: the crate does not keep the previous frame active identifier, so
-    /// it cannot answer whether it stopped being active on this frame and says so by returning false.
+    /// `ImGui::IsItemDeactivated`: the item submitted last was active on the frame before this one
+    /// and is not any more.
+    ///
+    /// What it does not cover: the reference can also answer from a per item status flag for widgets
+    /// that track their own deactivation; the crate reads the `DeactivatedItemData` record only, which
+    /// is the path the reference falls back to and gives the same answer for the widgets it has.
     pub fn is_item_deactivated(&self) -> bool {
-        false
+        let record = self.deactivated_item;
+        record.id != 0
+            && record.id == self.last_item_id
+            && record.elapse_frame >= self.frame_count() as u32
     }
 
-    /// `ImGui::IsItemDeactivatedAfterEdit`, with the same limitation as the one above.
+    /// `ImGui::IsItemDeactivatedAfterEdit`: it stopped being active this frame and its value had been
+    /// edited while it was.
+    ///
+    /// What it does not cover: everything `is_item_deactivated` does not, and the reference's extra
+    /// live-edit bookkeeping for text fields (`ImGuiInputTextFlags_NoLiveEdit`).
     pub fn is_item_deactivated_after_edit(&self) -> bool {
-        false
+        self.is_item_deactivated() && self.deactivated_item.has_been_edited_before
     }
 
-    /// `ImGui::IsItemEdited`: the crate reports edits through each widget return value and does not
-    /// keep a per item flag, so the query has nothing to read.
+    /// `ImGui::IsItemEdited`: the value of the item submitted last changed in this frame, with the
+    /// same answer the widget's own return value gives.
+    ///
+    /// What it does not cover: only the widgets that mark themselves report it — checkbox, radio
+    /// button, the slider and drag families, and the text field. The ones that can change a value and
+    /// do not mark it yet (colour editors, combo selection, list box, multi-select) still report false.
     pub fn is_item_edited(&self) -> bool {
-        false
+        self.last_item_edited
     }
 
     /// `ImGui::IsItemFocused`: the crate has no keyboard navigation, so no item takes focus.
@@ -1290,12 +1314,17 @@ mod tests {
     }
 
     #[test]
-    fn the_item_id_is_the_current_identifier() {
+    fn the_item_id_is_the_one_the_item_declared() {
         let mut ctx = Context::new();
         ctx.new_frame();
         ctx.begin("W");
+        ctx.button("A");
+        // The button declares its own identifier, which is the label hashed inside the window scope.
+        let expected = ctx.get_id("A");
+        assert_eq!(ctx.get_item_id(), expected);
+        // Pushing an identifier afterwards changes the scope, not what the item declared.
         ctx.push_id("X");
-        assert_eq!(ctx.get_item_id(), ctx.current_id());
+        assert_eq!(ctx.get_item_id(), expected);
         ctx.pop_id();
         ctx.end();
         ctx.end_frame();
