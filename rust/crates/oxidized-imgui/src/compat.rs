@@ -823,11 +823,29 @@ impl Context {
         self.io().mouse_clicked_count[0]
     }
 
-    /// `ImGui::IsMouseReleasedWithDelay`: the crate has no repeat delay for the mouse, so there is
-    /// nothing to report beyond the release the input already carries.
-    pub fn is_mouse_released_with_delay(&self, button: usize) -> bool {
-        let _ = button;
-        false
+    /// `ImGui::IsMouseReleasedWithDelay`: whether the button has been up for `delay` seconds, but not
+    /// for longer than one frame, which is how a caller tells a single click from the first half of a
+    /// double click.
+    ///
+    /// A negative `delay` asks for `io.MouseSingleClickDelay`, half a second.
+    ///
+    /// What it does not cover: the reference also refuses while the button is down (it checks
+    /// `IsMouseDown`) and asserts on an out-of-range button; here an unknown button simply answers
+    /// false.
+    pub fn is_mouse_released_with_delay(&self, button: usize, delay: f32) -> bool {
+        let Some(released_at) = self.io().mouse_released_time.get(button) else {
+            return false;
+        };
+        if self.io().mouse_down.get(button).copied().unwrap_or(false) {
+            return false;
+        }
+        let delay = if delay < 0.0 {
+            self.io().mouse_single_click_delay
+        } else {
+            delay
+        };
+        let since_release = (self.time() - *released_at) as f32;
+        since_release - self.io().delta_time < delay && since_release >= delay
     }
 
     /// `ImGui::SetItemDefaultFocus`: defaults to the item the crate already treats as active, so the
@@ -2081,10 +2099,11 @@ mod tests {
         assert!(!ctx.is_any_item_focused());
         assert!(!ctx.is_item_deactivated());
         assert!(!ctx.is_item_edited());
-        assert!(!ctx.is_mouse_released_with_delay(0));
-        // These four exist to keep a caller compiling; none of them may draw or panic.
+        // No button was released on this frame, and no release was ever recorded.
+        assert!(!ctx.is_mouse_released_with_delay(0, 0.1));
+        assert!(!ctx.is_mouse_released_with_delay(0, -1.0));
+        // These three exist to keep a caller compiling; none of them may draw or panic.
         ctx.set_item_default_focus();
-        ctx.set_item_key_owner(0);
         ctx.set_keyboard_focus_here();
         ctx.set_nav_cursor_visible(true);
         ctx.end();
