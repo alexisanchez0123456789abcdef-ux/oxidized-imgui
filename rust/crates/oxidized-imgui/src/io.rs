@@ -427,6 +427,14 @@ pub struct Io {
     pub key_alt: bool,
     pub key_super: bool,
 
+    /// `io.MouseReleasedTime`: when each button was last released, in seconds. What the delayed
+    /// single click predicate measures against, so it can tell a single click from the start of a
+    /// double click.
+    pub mouse_released_time: [f64; BUTTONS],
+    /// `io.MouseSingleClickDelay`: how long a single click waits before being reported when the
+    /// caller asks for the delayed form. The reference's default is half a second, and it must be
+    /// larger than `MouseDoubleClickTime`.
+    pub mouse_single_click_delay: f32,
     pub(crate) mouse_clicked_time: [f64; BUTTONS],
     pub(crate) mouse_clicked_pos: [Vec2; BUTTONS],
     pub(crate) mouse_clicked_last_count: [i32; BUTTONS],
@@ -474,6 +482,8 @@ impl Default for Io {
             key_shift: false,
             key_alt: false,
             key_super: false,
+            mouse_released_time: [0.0; BUTTONS],
+            mouse_single_click_delay: 0.50,
             mouse_clicked_time: [0.0; BUTTONS],
             mouse_clicked_pos: [Vec2::default(); BUTTONS],
             mouse_clicked_last_count: [0; BUTTONS],

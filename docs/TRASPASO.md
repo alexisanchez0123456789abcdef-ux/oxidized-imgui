@@ -293,6 +293,37 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 248): el clic diferido, el `selectable` y los que faltaban por marcar
+
+Tres huecos pequenos del mismo tipo: una consulta que devolvia `false`, un widget que cambiaba de valor
+sin marcarlo y un rectangulo de item que no era el que se puede pulsar.
+
+1. **`IsMouseReleasedWithDelay(button, delay)`** devolvia `false`. Portado: `io.MouseReleasedTime`
+   (la hora de la ultima suelta, escrita en `UpdateMouseInputs`), `io.MouseSingleClickDelay` (0,50 s,
+   el valor del reference) y la formula exacta
+   `(tiempo_desde_la_suelta - io.DeltaTime < delay) && (tiempo_desde_la_suelta >= delay)`, que es la que
+   hace que la respuesta sea cierta **en una sola trama** — la que distingue un clic suelto del primer
+   medio de un doble clic. Un `delay` negativo pide el de `io.MouseSingleClickDelay`.
+2. **El `selectable` no marcaba la edicion.** El reference hace `if (pressed) MarkItemEdited(id)`, y de
+   ahi cuelgan la lista y el combo: ahora se marca (y el combo, la lista y los editores de color marcan
+   tambien su propia edicion al final, que es lo que hace el reference aunque el `selectable` de dentro
+   ya lo haya hecho).
+3. **El rectangulo del `selectable` estaba mal** y lo encontro el testigo al compararlo: el reference
+   reporta la caja **con el espaciado alrededor** (`bb` de `GetItemRectMin/Max`), mientras el port
+   reportaba el tamano de la etiqueta, que es por lo que avanza el layout. Ahora `ItemAdd` reporta la
+   caja extendida (`set_item_rect`) y el layout sigue avanzando por la etiqueta. Sin esto, un
+   `selectable` decia medir 21x13 cuando el usuario pulsa una fila de 292x17.
+
+**Testigo**: se extendio `item_status_probe.cpp` con un `Selectable` y una columna nueva por item,
+`IsMouseReleasedWithDelay(0, 0.02)`, y tres tramas mas sin raton. El golden paso de 126 a **324 lineas**
+y `tests/item_status.rs` las compara byte a byte, incluido que el clic diferido valga 1 **solo** en la
+trama 25.
+
+Lo que **no** cubre el testigo: el combo (necesita abrir su popup, que es otra ventana) y los editores de
+color (arrastrar un canal dentro de una fila de varios widgets); sus dos marcas estan portadas del
+reference pero no tienen golden propio todavia. `SetTabItemClosed` **no** se toco: el port tiene la barra
+de pestanas pero no las pestanas (`tab_item` sigue aparcado), asi que no habria nada que cerrar.
+
 ### CERRADA (ronda 246): el dueno de las teclas y el acorde
 
 `SetItemKeyOwner` no hacia nada y `Shortcut`/`IsKeyChordPressed` contestaban "estan esas teclas

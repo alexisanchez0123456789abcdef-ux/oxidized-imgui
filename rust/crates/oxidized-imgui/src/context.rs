@@ -1325,6 +1325,10 @@ impl Context {
                 self.io.mouse_down[i] && self.io.mouse_down_duration[i] < 0.0;
             self.io.mouse_released[i] =
                 !self.io.mouse_down[i] && self.io.mouse_down_duration[i] >= 0.0;
+            if self.io.mouse_released[i] {
+                // `io.MouseReleasedTime[i] = g.Time`: the clock the delayed single click measures from.
+                self.io.mouse_released_time[i] = time;
+            }
             self.io.mouse_clicked_count[i] = 0;
 
             let duration = self.io.mouse_down_duration[i];
@@ -6988,6 +6992,15 @@ impl Context {
         self.last_item_active
     }
 
+    /// `ItemAdd`'s rectangle when it is not the one the layout advanced by: a selectable covers the
+    /// spacing around itself, so what `GetItemRectMin`/`GetItemRectMax` report is wider than the label.
+    fn set_item_rect(&mut self, min: Vec2, max: Vec2) {
+        if let Some(window) = self.windows.last_mut() {
+            window.last_min = min;
+            window.last_max = max;
+        }
+    }
+
     /// `GetFrameHeight`: the height of a framed widget.
     fn frame_height(&self) -> f32 {
         self.font.size + self.style.frame_padding.y * 2.0
@@ -7813,12 +7826,20 @@ impl Context {
         let mut rgba = [colour[0], colour[1], colour[2], 1.0];
         let changed = self.draw_color_row(label, &mut rgba, 3);
         colour.copy_from_slice(&rgba[0..3]);
+        // `if (value_changed && g.LastItemData.ID != 0) MarkItemEdited(g.LastItemData.ID)`.
+        if changed {
+            self.mark_item_edited();
+        }
         changed
     }
 
     /// `ImGui::ColorEdit4`: the same row with the alpha channel.
     pub fn color_edit4(&mut self, label: &str, colour: &mut [f32; 4]) -> bool {
-        self.draw_color_row(label, colour, 4)
+        let changed = self.draw_color_row(label, colour, 4);
+        if changed {
+            self.mark_item_edited();
+        }
+        changed
     }
 
     /// `ImGui::ColorPicker3`: no wheel, three sliders over the current colour.
@@ -8623,6 +8644,11 @@ impl Context {
             }
         }
         self.end_combo();
+        // `if (value_changed) MarkItemEdited(g.LastItemData.ID)`: the combo reports its own edit, which
+        // at this point is the row that was chosen.
+        if changed {
+            self.mark_item_edited();
+        }
         changed
     }
 
@@ -8639,6 +8665,10 @@ impl Context {
             }
         }
         self.end_list_box();
+        // `if (value_changed) MarkItemEdited(g.LastItemData.ID)`, with the chosen row as the last item.
+        if changed {
+            self.mark_item_edited();
+        }
         changed
     }
 
@@ -9572,6 +9602,10 @@ impl Context {
             y: pos.y + size.y + (spacing.y - spacing_u),
         };
         let pressed = self.interact_rect_spanning(id, click_min, click_max, item, press_on_click);
+        // `ItemAdd` reports the box the click was tested against, which covers the spacing around the
+        // label, while `ItemSize` above advanced by the label alone. Without this the item rectangle
+        // of a selectable is the width of its text instead of the row the user can click.
+        self.set_item_rect(click_min, click_max);
         let highlighted = self.last_item_hovered;
         let held = self.last_item_active;
         if highlighted || selected {
@@ -9595,6 +9629,11 @@ impl Context {
         let text_col = self.style.color_u32(crate::style::Col::Text);
         self.draw_list
             .add_text(&font, font.size, pos, text_col, label);
+        // `if (pressed) MarkItemEdited(id)`: choosing a row counts as editing its value, which is what
+        // a list box, a combo and a multi-select build on.
+        if pressed {
+            self.mark_item_edited();
+        }
         // `CloseCurrentPopup` from `Selectable`: choosing a row of a popup closes it, and that frame
         // still draws the popup, so the close lands on the next one.
         if pressed && auto_close {

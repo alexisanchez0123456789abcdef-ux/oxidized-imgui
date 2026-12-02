@@ -12,15 +12,16 @@
 #include "imgui_internal.h"
 #include <stdio.h>
 
-static ImVec2 g_rect_min[4];
-static ImVec2 g_rect_max[4];
+static ImVec2 g_rect_min[5];
+static ImVec2 g_rect_max[5];
 
 enum Item
 {
     Item_Button = 0,
     Item_Checkbox = 1,
     Item_Slider = 2,
-    Item_Input = 3
+    Item_Input = 3,
+    Item_Selectable = 4
 };
 
 static ImVec2 centre(Item item)
@@ -48,6 +49,8 @@ static void dump(const char* name, Item item)
         ImGui::IsItemDeactivatedAfterEdit() ? 1 : 0,
         ImGui::IsItemActive() ? 1 : 0,
         ImGui::IsItemHovered() ? 1 : 0);
+    // The delayed single click, in its own line because it is about the mouse and not the item.
+    printf("  delay %d\n", ImGui::IsMouseReleasedWithDelay(0, 0.02f) ? 1 : 0);
 }
 
 // What the frame does to the input, driven by the rectangles measured on frame 0.
@@ -96,7 +99,13 @@ int main()
         { -1, 0, 0.0f, "x", 0 },                     // 17: type with the mouse away
         { -1, 0, 0.0f, "yz", 0 },                    // 18
         { Item_Button, 1, 0.0f, NULL, 0 },           // 19: clicking elsewhere deactivates the field
-        { Item_Button, 0, 0.0f, NULL, 0 }            // 20
+        { Item_Button, 0, 0.0f, NULL, 0 },           // 20
+        { Item_Selectable, 0, 0.0f, NULL, 0 },       // 21: over the selectable
+        { Item_Selectable, 1, 0.0f, NULL, 0 },       // 22: press it
+        { Item_Selectable, 0, 0.0f, NULL, 0 },       // 23: release: selected and edited
+        { -1, 0, 0.0f, NULL, 0 },                    // 24: away, the delayed click ticks here
+        { -1, 0, 0.0f, NULL, 0 },                    // 25
+        { -1, 0, 0.0f, NULL, 0 }                     // 26
     };
     const int step_count = (int)(sizeof(steps) / sizeof(steps[0]));
 
@@ -150,6 +159,13 @@ int main()
         {
             g_rect_min[Item_Input] = ImGui::GetItemRectMin();
             g_rect_max[Item_Input] = ImGui::GetItemRectMax();
+        }
+        ImGui::Selectable("Sel", false);
+        dump("Sel", Item_Selectable);
+        if (frame == 0)
+        {
+            g_rect_min[Item_Selectable] = ImGui::GetItemRectMin();
+            g_rect_max[Item_Selectable] = ImGui::GetItemRectMax();
         }
         printf("state checked %d value %.2f text %s\n", checked ? 1 : 0, value, text);
         ImGui::End();

@@ -26,31 +26,38 @@ enum Target {
     Checkbox,
     Slider,
     Input,
+    Selectable,
 }
 
 /// `(target, button down, x offset from the item centre, text typed)`.
 const STEPS: &[(Target, bool, f32, &str)] = &[
-    (Target::None, false, 0.0, ""),     // 0: measure the rectangles
-    (Target::Button, false, 0.0, ""),   // 1: over the button
-    (Target::Button, true, 0.0, ""),    // 2: press it
-    (Target::Button, false, 0.0, ""),   // 3: release: pressed
-    (Target::Checkbox, false, 0.0, ""), // 4: over the checkbox
-    (Target::Checkbox, true, 0.0, ""),  // 5: toggles on the press
-    (Target::Checkbox, false, 0.0, ""), // 6
-    (Target::Checkbox, true, 0.0, ""),  // 7: toggles back
-    (Target::Checkbox, false, 0.0, ""), // 8
-    (Target::Slider, false, 0.0, ""),   // 9: over the slider
-    (Target::Slider, true, 0.0, ""),    // 10: grab it
-    (Target::Slider, true, 40.0, ""),   // 11: drag: edited
-    (Target::Slider, true, 80.0, ""),   // 12: drag again
-    (Target::Slider, false, 80.0, ""),  // 13: release: deactivated after edit
-    (Target::Input, false, 0.0, ""),    // 14: over the text field
-    (Target::Input, true, 0.0, ""),     // 15: activate it
-    (Target::Input, false, 0.0, ""),    // 16
-    (Target::None, false, 0.0, "x"),    // 17: type with the mouse away
-    (Target::None, false, 0.0, "yz"),   // 18
-    (Target::Button, true, 0.0, ""),    // 19: clicking elsewhere deactivates the field
-    (Target::Button, false, 0.0, ""),   // 20
+    (Target::None, false, 0.0, ""),       // 0: measure the rectangles
+    (Target::Button, false, 0.0, ""),     // 1: over the button
+    (Target::Button, true, 0.0, ""),      // 2: press it
+    (Target::Button, false, 0.0, ""),     // 3: release: pressed
+    (Target::Checkbox, false, 0.0, ""),   // 4: over the checkbox
+    (Target::Checkbox, true, 0.0, ""),    // 5: toggles on the press
+    (Target::Checkbox, false, 0.0, ""),   // 6
+    (Target::Checkbox, true, 0.0, ""),    // 7: toggles back
+    (Target::Checkbox, false, 0.0, ""),   // 8
+    (Target::Slider, false, 0.0, ""),     // 9: over the slider
+    (Target::Slider, true, 0.0, ""),      // 10: grab it
+    (Target::Slider, true, 40.0, ""),     // 11: drag: edited
+    (Target::Slider, true, 80.0, ""),     // 12: drag again
+    (Target::Slider, false, 80.0, ""),    // 13: release: deactivated after edit
+    (Target::Input, false, 0.0, ""),      // 14: over the text field
+    (Target::Input, true, 0.0, ""),       // 15: activate it
+    (Target::Input, false, 0.0, ""),      // 16
+    (Target::None, false, 0.0, "x"),      // 17: type with the mouse away
+    (Target::None, false, 0.0, "yz"),     // 18
+    (Target::Button, true, 0.0, ""),      // 19: clicking elsewhere deactivates the field
+    (Target::Button, false, 0.0, ""),     // 20
+    (Target::Selectable, false, 0.0, ""), // 21: over the selectable
+    (Target::Selectable, true, 0.0, ""),  // 22: press it
+    (Target::Selectable, false, 0.0, ""), // 23: release: selected and edited
+    (Target::None, false, 0.0, ""),       // 24: away, the delayed click ticks here
+    (Target::None, false, 0.0, ""),       // 25
+    (Target::None, false, 0.0, ""),       // 26
 ];
 
 /// The index into the rectangle table.
@@ -59,7 +66,9 @@ fn slot(target: Target) -> usize {
         Target::Button => 0,
         Target::Checkbox => 1,
         Target::Slider => 2,
-        Target::Input | Target::None => 3,
+        Target::Input => 3,
+        Target::Selectable => 4,
+        Target::None => 4,
     }
 }
 
@@ -81,6 +90,11 @@ fn dump(ctx: &Context, out: &mut String, name: &str, origin: Vec2) {
         ctx.is_item_active() as u8,
         ctx.is_item_hovered() as u8,
     ));
+    // The delayed single click is about the mouse, not the item, so it gets its own line.
+    out.push_str(&format!(
+        "  delay {}\n",
+        ctx.is_mouse_released_with_delay(0, 0.02) as u8
+    ));
 }
 
 /// The whole scenario, as text.
@@ -96,8 +110,8 @@ fn run() -> String {
     let mut checked = false;
     let mut value = 5.0f32;
     let mut text = String::from("ab");
-    let mut rect_min = [Vec2::default(); 4];
-    let mut rect_max = [Vec2::default(); 4];
+    let mut rect_min = [Vec2::default(); 5];
+    let mut rect_max = [Vec2::default(); 5];
     let mut origin = Vec2::default();
     let mut out = String::new();
 
@@ -155,6 +169,12 @@ fn run() -> String {
         if frame == 0 {
             rect_min[slot(Target::Input)] = ctx.item_rect_min();
             rect_max[slot(Target::Input)] = ctx.item_rect_max();
+        }
+        ctx.selectable("Sel", false);
+        dump(&ctx, &mut out, "Sel", origin);
+        if frame == 0 {
+            rect_min[slot(Target::Selectable)] = ctx.item_rect_min();
+            rect_max[slot(Target::Selectable)] = ctx.item_rect_max();
         }
         out.push_str(&format!(
             "state checked {} value {value:.2} text {text}\n",

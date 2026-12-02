@@ -85,7 +85,7 @@ Cada funcion portada lleva en su documentacion **que parte del reference no cubr
 | `multi_select` | seleccion por clic | teclado, rango y caja |
 | `log_to_file` | acumula y devuelve el texto | abre el fichero y escribe |
 | `is_window_docked` | lee el nodo real de la ventana | idem, con arbol |
-| `is_item_edited` | lo marcan la casilla, el radio, los slider y drag, y el campo de texto | los editores de color, el combo y la lista tambien lo marcan |
+| `is_item_edited` | lo marcan la casilla, el radio, los slider y drag, el campo de texto, el `selectable` (que es la base de la lista y del combo) y los editores de color | las filas de multi-select y los widgets de arbol/ventana |
 | `is_item_activated` | la activacion por raton | la activacion por teclado (navegacion) |
 | `shortcut` | el acorde pulsado en esta trama, con su dueno | el enrutado entre varios candidatos al mismo atajo |
 
@@ -139,10 +139,10 @@ ventana principal, **eso no va a funcionar**.
 **Por que**: el crate **no tiene contexto global implicito**; se crea uno y se pasa por referencia. Codigo que dependa de `GImGui`
 necesita reescribirse, no portarse.
 
-### Teclado y navegacion (9)
+### Teclado y navegacion (8)
 
 `SetKeyboardFocusHere`, `SetNavCursorVisible`, `SetItemDefaultFocus`, `SetNextItemShortcut`,
-`IsItemFocused`, `IsAnyItemFocused`, `IsItemToggledOpen`, `IsMouseReleasedWithDelay`, `SetTabItemClosed`.
+`IsItemFocused`, `IsAnyItemFocused`, `IsItemToggledOpen`, `SetTabItemClosed`.
 
 **Por que**: no hay navegacion por teclado. `IsItemFocused`/`IsAnyItemFocused` leen el `NavId` que esa navegacion mueve, y
 `SetKeyboardFocusHere`/`SetItemDefaultFocus` piden un movimiento que no existe.
