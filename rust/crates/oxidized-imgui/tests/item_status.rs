@@ -27,6 +27,7 @@ enum Target {
     Slider,
     Input,
     Selectable,
+    Tree,
 }
 
 /// `(target, button down, x offset from the item centre, text typed)`.
@@ -58,6 +59,12 @@ const STEPS: &[(Target, bool, f32, &str)] = &[
     (Target::None, false, 0.0, ""),       // 24: away, the delayed click ticks here
     (Target::None, false, 0.0, ""),       // 25
     (Target::None, false, 0.0, ""),       // 26
+    (Target::Tree, false, 0.0, ""),       // 27: over the tree node
+    (Target::Tree, true, 0.0, ""),        // 28: press it
+    (Target::Tree, false, 0.0, ""),       // 29: release: it opens, toggled
+    (Target::Tree, false, 0.0, ""),       // 30
+    (Target::Tree, true, 0.0, ""),        // 31: press again
+    (Target::Tree, false, 0.0, ""),       // 32: release: it closes, toggled
 ];
 
 /// The index into the rectangle table.
@@ -68,7 +75,8 @@ fn slot(target: Target) -> usize {
         Target::Slider => 2,
         Target::Input => 3,
         Target::Selectable => 4,
-        Target::None => 4,
+        Target::Tree => 5,
+        Target::None => 5,
     }
 }
 
@@ -90,6 +98,7 @@ fn dump(ctx: &Context, out: &mut String, name: &str, origin: Vec2) {
         ctx.is_item_active() as u8,
         ctx.is_item_hovered() as u8,
     ));
+    out.push_str(&format!("  toggled {}\n", ctx.is_item_toggled_open() as u8));
     // The delayed single click is about the mouse, not the item, so it gets its own line.
     out.push_str(&format!(
         "  delay {}\n",
@@ -110,8 +119,8 @@ fn run() -> String {
     let mut checked = false;
     let mut value = 5.0f32;
     let mut text = String::from("ab");
-    let mut rect_min = [Vec2::default(); 5];
-    let mut rect_max = [Vec2::default(); 5];
+    let mut rect_min = [Vec2::default(); 6];
+    let mut rect_max = [Vec2::default(); 6];
     let mut origin = Vec2::default();
     let mut out = String::new();
 
@@ -175,6 +184,15 @@ fn run() -> String {
         if frame == 0 {
             rect_min[slot(Target::Selectable)] = ctx.item_rect_min();
             rect_max[slot(Target::Selectable)] = ctx.item_rect_max();
+        }
+        if ctx.tree_node("N") {
+            ctx.text("child");
+            ctx.tree_pop();
+        }
+        dump(&ctx, &mut out, "N", origin);
+        if frame == 0 {
+            rect_min[slot(Target::Tree)] = ctx.item_rect_min();
+            rect_max[slot(Target::Tree)] = ctx.item_rect_max();
         }
         out.push_str(&format!(
             "state checked {} value {value:.2} text {text}\n",

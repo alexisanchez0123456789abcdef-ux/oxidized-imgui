@@ -1202,10 +1202,13 @@ impl Context {
         self.button(label)
     }
 
-    /// `ImGui::IsItemToggledOpen`: the crate does not keep the previous open state, so it cannot
-    /// say whether it changed on this frame.
+    /// `ImGui::IsItemToggledOpen`: the tree node submitted last opened or closed on this frame.
+    ///
+    /// What it does not cover: the reference also reports it from a click on the arrow with
+    /// `PressedOnClickRelease`, and from the keyboard navigation commands that open and close a node;
+    /// the crate has no navigation, so only the mouse path sets it.
     pub fn is_item_toggled_open(&self) -> bool {
-        false
+        self.last_item_toggled_open
     }
 
     /// `ImGui::SetColumnWidth`: the crate sizes columns when the table is set up, so the request is

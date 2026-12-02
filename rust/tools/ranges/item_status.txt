@@ -1,324 +1,660 @@
 frame 0
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 5.00 text ab
 frame 1
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 1
+  toggled 0
   delay 1
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 1
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 state checked 0 value 5.00 text ab
 frame 2
 A id B6447671 rect 0,0,15,19 ed 0 act 1 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 5.00 text ab
 frame 3
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 1 afteredit 0 active 0 hov 1
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 5.00 text ab
 frame 4
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 1
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 5.00 text ab
 frame 5
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 1 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 5.00 text ab
 frame 6
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 1 act 0 deact 1 afteredit 1 active 0 hov 1
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 1 value 5.00 text ab
 frame 7
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 1 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 1 value 5.00 text ab
 frame 8
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 1 act 0 deact 1 afteredit 1 active 0 hov 1
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 5.00 text ab
 frame 9
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 1
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 5.00 text ab
 frame 10
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 1 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 5.00 text ab
 frame 11
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 1 act 0 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 7.24 text ab
 frame 12
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 1 act 0 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text ab
 frame 13
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 1 afteredit 1 active 0 hov 1
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text ab
 frame 14
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 1
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text ab
 frame 15
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 1 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text ab
 frame 16
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text ab
 frame 17
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 1 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text ab
 frame 18
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 T id 93EBA502 rect 0,69,206,88 ed 1 act 0 deact 0 afteredit 0 active 1 hov 0
+  toggled 0
   delay 1
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 1
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 state checked 0 value 9.47 text abxyz
 frame 19
 A id B6447671 rect 0,0,15,19 ed 0 act 1 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 1 afteredit 1 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text abxyz
 frame 20
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 1 afteredit 0 active 0 hov 1
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text abxyz
 frame 21
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 1
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text abxyz
 frame 22
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 1 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text abxyz
 frame 23
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 1 act 0 deact 1 afteredit 1 active 0 hov 1
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text abxyz
 frame 24
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 state checked 0 value 9.47 text abxyz
 frame 25
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 1
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 1
 state checked 0 value 9.47 text abxyz
 frame 26
 A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
   delay 0
 Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+state checked 0 value 9.47 text abxyz
+frame 27
+A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 0 afteredit 0 active 0 hov 1
+  toggled 0
+  delay 0
+state checked 0 value 9.47 text abxyz
+frame 28
+A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 1 deact 0 afteredit 0 active 1 hov 1
+  toggled 0
+  delay 0
+state checked 0 value 9.47 text abxyz
+frame 29
+A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id 00000000 rect 21,126,56,139 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+state checked 0 value 9.47 text abxyz
+frame 30
+A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id 00000000 rect 21,126,56,139 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+state checked 0 value 9.47 text abxyz
+frame 31
+A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id 00000000 rect 21,126,56,139 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+state checked 0 value 9.47 text abxyz
+frame 32
+A id B6447671 rect 0,0,15,19 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+C id 577F0686 rect 0,23,30,42 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+S id 4721C1E9 rect 0,46,206,65 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+T id 93EBA502 rect 0,69,206,88 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+Sel id C45F911B rect -4,90,288,107 ed 0 act 0 deact 0 afteredit 0 active 0 hov 0
+  toggled 0
+  delay 0
+N id E8574A55 rect 0,109,44,122 ed 0 act 0 deact 1 afteredit 0 active 0 hov 1
+  toggled 1
   delay 0
 state checked 0 value 9.47 text abxyz
