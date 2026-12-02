@@ -52,7 +52,7 @@ comparar.
 - **192 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
-- **279 tests** en veintitres binarios.
+- **283 tests** en veinticuatro binarios.
 - **Cuatro crates**: el motor, el arnes de conformidad, el rasterizador `soft` y el backend de ventana
   `winit`. El backend es el unico que se ha ejecutado en una pantalla real (ver la ronda 242).
 - **Tres ejemplos ejecutables** que dibujan y escriben un PNG: `hello`, `table` y `gallery`; la galeria
@@ -292,6 +292,41 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 246): el dueno de las teclas y el acorde
+
+`SetItemKeyOwner` no hacia nada y `Shortcut`/`IsKeyChordPressed` contestaban "estan esas teclas
+pulsadas", que no es lo mismo: un acorde exige que los modificadores coincidan **exactamente** y que la
+tecla se haya pulsado **en esta trama**, y ademas pasa por el dueno de la tecla.
+
+Portado el mapa del reference, `src/key_owner.rs`:
+
+- `ImGuiKeyOwnerData` por tecla (`OwnerCurr`, `OwnerNext`, `LockThisFrame`, `LockUntilRelease`) y la
+  promocion que `UpdateKeyboardInputs` hace cada trama: el dueno de una tecla que ya no esta pulsada se
+  suelta **en la trama siguiente a la suelta**, para que un "clic abre ventana -> suelta" no le deje la
+  suelta a otro;
+- `SetKeyOwner` con los dos bloqueos, `TestKeyOwner` con `ImGuiKeyOwner_Any`/`NoOwner` y un id concreto,
+  y `GetKeyOwner`;
+- `SetItemKeyOwner`: el item enviado anoche reclama la tecla mientras este hovered o activo, y solo si el
+  dueno actual se lo permite (devuelve si lo consiguio, que es el atajo que documenta el reference);
+- `IsKeyChordPressed` con el encoding del reference (`FixupKeyChord`, modificadores exactos, la tecla
+  pulsada en esta trama) y `TestKeyOwner(Any)`, y `Shortcut` encima.
+
+Un detalle de C que costo la prueba unitaria: la promocion es
+`LockThisFrame = LockUntilRelease = (LockUntilRelease && Down)`, una **asignacion encadenada**: los dos
+flags toman el mismo valor a la vez. Escribirlos en dos lineas deja `LockThisFrame` encendido una trama
+de mas justo cuando la tecla se suelta, que es cuando importa.
+
+**Testigo**: `rust/tools/ranges/key_owner_probe.cpp` (con `build_key_owner.bat`) conduce al reference 14
+tramas con dos botones: A reclama la tecla bajo el raton, se pulsa Ctrl+S, B intenta quitarsela (y no
+puede), se suelta, B la reclama, se pulsa otra vez y por ultimo B la reclama **con bloqueo** para
+comprobar que `Any` queda fuera y el dueno no. Vuelca por trama dueno, acorde, pulsacion con tres duenos
+distintos y `TestKeyOwner` de los dos items. `tests/key_owner.rs` repite el guion y compara las **28
+lineas** byte a byte.
+
+Lo que **no** cubre: el enrutado (`ImGuiKeyRoutingTable`: la cola de prioridad por acorde que decide quien
+gana entre varios candidatos al mismo atajo y las politicas `ImGuiInputFlags_Route*`), la bandera
+`ActiveIdUsingAllKeyboardKeys` de la navegacion, y las variantes con `Repeat` de los dos predicados.
 
 ### CERRADA (ronda 244): el estado por item (`IsItemEdited` y sus tres hermanos)
 

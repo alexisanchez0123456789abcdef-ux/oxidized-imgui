@@ -608,6 +608,8 @@ pub struct Context {
     active_id_has_been_edited_before: bool,
     /// `g.DeactivatedItemData`.
     pub(crate) deactivated_item: DeactivatedItem,
+    /// `g.KeysOwnerData`: who owns each named key, one record per key.
+    pub(crate) key_owners: [crate::key_owner::KeyOwner; Key::COUNT],
 }
 
 /// `ImGuiDeactivatedItemData`: what the item that stopped being active leaves behind for the frame it
@@ -756,6 +758,7 @@ impl Default for Context {
             active_id_previous_frame: None,
             active_id_has_been_edited_before: false,
             deactivated_item: DeactivatedItem::default(),
+            key_owners: [crate::key_owner::KeyOwner::default(); Key::COUNT],
         }
     }
 }
@@ -798,6 +801,9 @@ impl Context {
         self.hovered_id = None;
         self.time += self.io.delta_time as f64;
         self.update_keyboard_inputs();
+        // `UpdateKeyboardInputs`: the ownership claimed last frame becomes the current one, and a key
+        // that came up loses its owner on the frame after the release.
+        crate::key_owner::promote(&mut self.key_owners, &self.io.keys);
         self.update_mouse_inputs();
         self.update_hovered_window();
         // `UpdateHoveredWindowAndCaptureFlags`: a held button belongs to ImGui when its click landed on
@@ -3774,6 +3780,16 @@ impl Context {
     /// `g.ActiveId`: the item that owns the mouse or the keyboard, if any.
     pub fn active_id(&self) -> Option<ImGuiID> {
         self.active_id
+    }
+
+    /// `g.LastItemData.ID`: the identifier the item submitted last declared.
+    pub fn last_item_id(&self) -> ImGuiID {
+        self.last_item_id
+    }
+
+    /// `g.HoveredId`: the identifier of the item under the mouse.
+    pub fn hovered_id(&self) -> Option<ImGuiID> {
+        self.hovered_id
     }
 
     /// `ImGui::SetNextItemWidth`: the width the next item asks for.

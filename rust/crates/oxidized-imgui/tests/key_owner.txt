@@ -1,0 +1,28 @@
+frame 0
+  after set_a 0 set_b 0 owner_s FFFFFFFF chord 0 press_any 0 press_a 0 press_b 0 test_a 1 test_b 1
+frame 1
+  after set_a 1 set_b 0 owner_s B6447671 chord 0 press_any 0 press_a 0 press_b 0 test_a 1 test_b 0
+frame 2
+  after set_a 1 set_b 0 owner_s B6447671 chord 1 press_any 1 press_a 1 press_b 0 test_a 1 test_b 0
+frame 3
+  after set_a 1 set_b 0 owner_s B6447671 chord 0 press_any 0 press_a 0 press_b 0 test_a 1 test_b 0
+frame 4
+  after set_a 0 set_b 0 owner_s B6447671 chord 0 press_any 0 press_a 0 press_b 0 test_a 1 test_b 0
+frame 5
+  after set_a 0 set_b 0 owner_s B6447671 chord 0 press_any 0 press_a 0 press_b 0 test_a 1 test_b 0
+frame 6
+  after set_a 0 set_b 1 owner_s A5148585 chord 0 press_any 0 press_a 0 press_b 0 test_a 0 test_b 1
+frame 7
+  after set_a 0 set_b 1 owner_s A5148585 chord 0 press_any 0 press_a 0 press_b 0 test_a 0 test_b 1
+frame 8
+  after set_a 0 set_b 1 owner_s A5148585 chord 1 press_any 1 press_a 0 press_b 1 test_a 0 test_b 1
+frame 9
+  after set_a 0 set_b 1 owner_s A5148585 chord 0 press_any 0 press_a 0 press_b 0 test_a 0 test_b 1
+frame 10
+  after set_a 0 set_b 1 owner_s A5148585 chord 0 press_any 0 press_a 0 press_b 0 test_a 0 test_b 1
+frame 11
+  after set_a 0 set_b 1 owner_s A5148585 chord 0 press_any 0 press_a 0 press_b 1 test_a 0 test_b 1
+frame 12
+  after set_a 0 set_b 1 owner_s A5148585 chord 0 press_any 0 press_a 0 press_b 0 test_a 0 test_b 1
+frame 13
+  after set_a 0 set_b 1 owner_s A5148585 chord 0 press_any 0 press_a 0 press_b 0 test_a 0 test_b 1

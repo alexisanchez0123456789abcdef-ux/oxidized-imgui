@@ -834,11 +834,6 @@ impl Context {
     /// request is recorded and there is no separate default focus to move.
     pub fn set_item_default_focus(&mut self) {}
 
-    /// `ImGui::SetItemKeyOwner`, which needs the key ownership map the crate does not have.
-    pub fn set_item_key_owner(&mut self, key: u32) {
-        let _ = key;
-    }
-
     /// `ImGui::SetKeyboardFocusHere`, which needs the navigation system the crate does not have.
     pub fn set_keyboard_focus_here(&mut self) {}
 
@@ -1096,21 +1091,73 @@ impl Context {
 
     // ---- keyboard shortcuts -------------------------------------------------------------------
 
-    /// `ImGui::Shortcut`: the crate reads the key state every frame and has no chord registry, so
-    /// this reports whether those keys are down now, which is the part it can answer.
-    pub fn shortcut(&self, key_chord: &[usize]) -> bool {
-        key_chord.iter().all(|key| {
-            self.io()
-                .keys
-                .get(*key)
-                .map(|data| data.down)
-                .unwrap_or(false)
-        })
+    /// `ImGui::Shortcut`: whether the chord was pressed on this frame.
+    ///
+    /// The chord is the reference's encoding — a key identifier or-ed with `ImGuiMod_*` flags, the
+    /// same one `get_key_chord_name` takes — and the answer is `is_key_chord_pressed`.
+    ///
+    /// What it does not cover: the reference's *routing* (`ImGuiKeyRoutingTable`), the per-chord
+    /// priority queue that decides which of several callers offering the same shortcut gets it, and
+    /// the `ImGuiInputFlags_Route*` policies. Here the chord is read directly, which is the right
+    /// answer when one caller offers it.
+    pub fn shortcut(&self, key_chord: u32) -> bool {
+        self.is_key_chord_pressed(key_chord)
     }
 
-    /// `ImGui::IsKeyChordPressed`, with the same meaning.
-    pub fn is_key_chord_pressed(&self, key_chord: &[usize]) -> bool {
-        self.shortcut(key_chord)
+    /// `ImGui::IsKeyChordPressed`: the modifiers of the chord are exactly the ones held, the key went
+    /// down this frame, and nobody else owns it.
+    ///
+    /// What it does not cover: the reference's `ImGuiInputFlags_Repeat` variant (a held key repeating),
+    /// which needs the repeat table this crate does not keep per chord, and an explicit owner
+    /// identifier, since the public signature takes none and the reference defaults to `Any`.
+    pub fn is_key_chord_pressed(&self, key_chord: u32) -> bool {
+        let chord = crate::key_names::fixup_key_chord(key_chord);
+        let mods = chord & crate::key_names::MOD_MASK;
+        // `g.IO.KeyMods != mods`: a chord requires the modifiers to match exactly, so Ctrl+S is not
+        // reported while Shift is also held.
+        if self.key_mods() != mods {
+            return false;
+        }
+        let mut key = chord & !crate::key_names::MOD_MASK;
+        if key == 0 {
+            // A chord that is only modifiers names the left key of that pair.
+            key = crate::key_names::convert_single_mod_flag_to_key(mods);
+        }
+        let index = key as usize;
+        let pressed = self
+            .io()
+            .keys
+            .get(index)
+            .map(|data| data.down && data.down_duration == 0.0)
+            .unwrap_or(false);
+        pressed && self.key_owner_passes(index)
+    }
+
+    /// `io.KeyMods`: the four modifier flags merged, which is what a chord compares against.
+    fn key_mods(&self) -> u32 {
+        let io = self.io();
+        let mut mods = 0;
+        if io.key_ctrl {
+            mods |= crate::key_names::MOD_CTRL;
+        }
+        if io.key_shift {
+            mods |= crate::key_names::MOD_SHIFT;
+        }
+        if io.key_alt {
+            mods |= crate::key_names::MOD_ALT;
+        }
+        if io.key_super {
+            mods |= crate::key_names::MOD_SUPER;
+        }
+        mods
+    }
+
+    /// `TestKeyOwner(key, ImGuiKeyOwner_Any)`: whether a caller with no explicit owner may read the key.
+    fn key_owner_passes(&self, index: usize) -> bool {
+        self.key_owners()
+            .get(index)
+            .map(|owner| owner.test(crate::key_owner::ANY_OWNER))
+            .unwrap_or(true)
     }
 
     /// `ImGui::GetKeyPressedAmount`: the crate has no repeat timing, so a held key counts as one.
