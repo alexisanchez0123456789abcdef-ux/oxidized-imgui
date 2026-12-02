@@ -312,10 +312,7 @@ impl App {
         let buttons = self.buttons;
         for (index, down) in buttons.iter().enumerate() {
             if *down {
-                self.ctx
-                    .io_mut()
-                    .input_events
-                    .push_mouse_button(index as u8, false);
+                self.ctx.io_mut().add_mouse_button(index, false);
                 self.buttons[index] = false;
             }
         }
@@ -370,14 +367,14 @@ impl ApplicationHandler for App {
                 // keeps a fast mouse from skipping the geometry the frame is about to draw.
                 self.ctx
                     .io_mut()
-                    .input_events
-                    .push_mouse_pos(position.x as f32, position.y as f32);
+                    .add_mouse_pos(position.x as f32, position.y as f32);
             }
             WindowEvent::CursorLeft { .. } => {
                 // The reference reports whether the mouse is valid at all; here `None` is that. Without
                 // it the last position stays current and the item under it keeps the hover after the
-                // pointer has left the window.
-                self.ctx.io_mut().mouse_pos = None;
+                // pointer has left the window. It goes through the queue like every other move, so the
+                // frame that reads it sees it in the order the window delivered it.
+                self.ctx.io_mut().add_mouse_pos_unknown();
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let index = match button {
@@ -390,10 +387,7 @@ impl ApplicationHandler for App {
                 };
                 let down = state == ElementState::Pressed;
                 self.buttons[index] = down;
-                self.ctx
-                    .io_mut()
-                    .input_events
-                    .push_mouse_button(index as u8, down);
+                self.ctx.io_mut().add_mouse_button(index, down);
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 // A line is a notch of the wheel; a pixel delta is what a precision touchpad sends, and
@@ -402,7 +396,7 @@ impl ApplicationHandler for App {
                     MouseScrollDelta::LineDelta(_, y) => y,
                     MouseScrollDelta::PixelDelta(position) => position.y as f32 / 40.0,
                 };
-                self.ctx.io_mut().input_events.push_mouse_wheel(0.0, lines);
+                self.ctx.io_mut().add_mouse_wheel(0.0, lines);
             }
             WindowEvent::ModifiersChanged(modifiers) => self.modifiers(modifiers.state()),
             WindowEvent::KeyboardInput { event, .. } => {

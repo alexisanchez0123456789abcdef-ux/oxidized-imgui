@@ -596,6 +596,31 @@ pub struct Context {
     child_frame_style: bool,
     last_item_hovered: bool,
     last_item_active: bool,
+    /// `g.LastItemData.ID`: the identifier of the item submitted last, which is what the item status
+    /// queries answer for.
+    pub(crate) last_item_id: crate::id::ImGuiID,
+    /// `ImGuiItemStatusFlags_Edited` for that item: its value changed in this frame.
+    pub(crate) last_item_edited: bool,
+    /// `g.ActiveIdPreviousFrame`: what `IsItemActivated` compares against.
+    pub(crate) active_id_previous_frame: Option<crate::id::ImGuiID>,
+    /// `g.ActiveIdHasBeenEditedBefore`: whether the item that holds the active identifier was edited
+    /// while it held it. It is what `IsItemDeactivatedAfterEdit` reports once it lets go.
+    active_id_has_been_edited_before: bool,
+    /// `g.DeactivatedItemData`.
+    pub(crate) deactivated_item: DeactivatedItem,
+}
+
+/// `ImGuiDeactivatedItemData`: what the item that stopped being active leaves behind for the frame it
+/// stopped in, so `IsItemDeactivated` can answer for an item whose release happened elsewhere.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct DeactivatedItem {
+    /// `ID`: the item that was active and no longer is.
+    pub(crate) id: crate::id::ImGuiID,
+    /// `ElapseFrame`: the frame its submission stops counting. `IsItemDeactivated` requires this to be
+    /// the current frame or later, which is what makes the answer last exactly one frame.
+    pub(crate) elapse_frame: u32,
+    /// `HasBeenEditedBefore`: whether the item's value changed while it held the identifier.
+    pub(crate) has_been_edited_before: bool,
 }
 
 /// What `BeginTable` has to put back when the table ends: the host window's line start, which the
@@ -726,6 +751,11 @@ impl Default for Context {
             child_frame_style: false,
             last_item_hovered: false,
             last_item_active: false,
+            last_item_id: 0,
+            last_item_edited: false,
+            active_id_previous_frame: None,
+            active_id_has_been_edited_before: false,
+            deactivated_item: DeactivatedItem::default(),
         }
     }
 }
@@ -752,6 +782,12 @@ impl Context {
         // `UpdateInputEvents` runs first: the platform events become the input state this frame sees.
         self.io.apply_input_events();
         self.frame_count += 1;
+        // `NewFrame`: the identifier that was active last frame is what `IsItemActivated` compares
+        // against, and a deactivation record stops answering once its frame has gone by.
+        self.active_id_previous_frame = self.active_id;
+        if self.deactivated_item.elapse_frame < self.frame_count as u32 {
+            self.deactivated_item.id = 0;
+        }
         // A window's draw list is not a bare list: the reference gives it `InitialDrawFlags`,
         // which turn on anti-aliased fills, lines and (textured) corners.
         self.draw_list = self.new_window_draw_list();
@@ -789,6 +825,60 @@ impl Context {
         // `UpdateMouseMovingWindowNewFrame`: the window being dragged follows the mouse, and the
         // drag ends the moment the button comes up.
         self.update_mouse_moving_window_new_frame();
+    }
+
+    /// `SetActiveID`: hand the active identifier to an item (or take it away with `None`).
+    ///
+    /// The reference stores, on the way out, what the item that is losing the identifier did: that is
+    /// the `ImGuiDeactivatedItemData` record `IsItemDeactivated` and `IsItemDeactivatedAfterEdit` read
+    /// on the frame the item is submitted again. `ElapseFrame` is the frame after this one when the
+    /// item being deactivated was *not* the one submitted last, which is what keeps the answer honest
+    /// for an item whose release happened somewhere else.
+    fn set_active_id(&mut self, id: Option<crate::id::ImGuiID>) {
+        let previous = self.active_id;
+        if let Some(previous) = previous {
+            self.deactivated_item = DeactivatedItem {
+                id: previous,
+                elapse_frame: if self.last_item_id == previous {
+                    self.frame_count as u32
+                } else {
+                    self.frame_count as u32 + 1
+                },
+                has_been_edited_before: self.active_id_has_been_edited_before,
+            };
+        }
+        if previous != id {
+            self.active_id_has_been_edited_before = false;
+        }
+        self.active_id = id;
+    }
+
+    /// `MarkItemEdited`: the item submitted last changed its value in this frame.
+    ///
+    /// Beyond the flag `IsItemEdited` reads, it feeds the two pieces of history the deactivation
+    /// queries need: whether the value was edited while the item held the identifier, and whether the
+    /// item that just lost it had been edited before.
+    fn mark_item_edited(&mut self) {
+        self.last_item_edited = true;
+        let id = self.last_item_id;
+        if self.active_id == Some(id) || self.active_id.is_none() {
+            self.active_id_has_been_edited_before = true;
+        }
+        if self.deactivated_item.id == id {
+            self.deactivated_item.has_been_edited_before = true;
+        }
+    }
+
+    /// `ItemAdd`, the part of it the item status queries read: the item submitted last, whether it is
+    /// hovered and active, and the deactivation record kept alive while it keeps being submitted.
+    fn record_item(&mut self, id: crate::id::ImGuiID, hovered: bool, active: bool) {
+        self.last_item_id = id;
+        self.last_item_hovered = hovered;
+        self.last_item_active = active;
+        self.last_item_edited = false;
+        if id != 0 && self.deactivated_item.id == id {
+            self.deactivated_item.elapse_frame = self.frame_count as u32;
+        }
     }
 
     /// `FindHoveredWindowEx` for top-level windows: walk the display order from the front and take
@@ -932,14 +1022,14 @@ impl Context {
             // `_NoMove` windows still take the move id, to stop the click hovering other windows;
             // it is released with the button.
             if self.active_id == Some(self.get_id("#MOVE")) && !self.io.mouse_down[0] {
-                self.active_id = None;
+                self.set_active_id(None);
             }
             return;
         };
         if !self.io.mouse_down[0] || self.io.mouse_pos.is_none() {
             // `StopMouseMovingWindow()` plus the reference's `ClearActiveID()`.
             self.moving_window = None;
-            self.active_id = None;
+            self.set_active_id(None);
             return;
         }
         let mouse = self.io.mouse_pos.unwrap_or_default();
@@ -2212,7 +2302,7 @@ impl Context {
             self.hovered_id = Some(id);
         }
         if hovered && self.io.mouse_clicked[0] && self.active_id != Some(id) {
-            self.active_id = Some(id);
+            self.set_active_id(Some(id));
         }
 
         let mut pressed = false;
@@ -2223,7 +2313,7 @@ impl Context {
             } else {
                 // Releasing inside presses; releasing anywhere clears the active id.
                 pressed = hovered;
-                self.active_id = None;
+                self.set_active_id(None);
             }
         }
         (pressed, hovered, held)
@@ -2238,7 +2328,7 @@ impl Context {
         // `window->MoveId`. The reference seeds it with the window id; here the identifier stack is
         // not window-scoped yet, so it is a plain hash. What matters for the port is that it is a
         // different id from the icons', which is what cancels their press.
-        self.active_id = Some(self.get_id("#MOVE"));
+        self.set_active_id(Some(self.get_id("#MOVE")));
         self.active_click_offset = Vec2 {
             x: self.io.mouse_clicked_pos[0].x - window_pos.x,
             y: self.io.mouse_clicked_pos[0].y - window_pos.y,
@@ -2811,7 +2901,7 @@ impl Context {
         // colour from the state before the size, which is what the hover golden measures.
         let id = self.get_id(label);
         let (hovered, _active, _pressed) = self.behaviour_at(id, min, max, false);
-        self.last_item_hovered = hovered;
+        self.record_item(id, hovered, false);
         let colour = self.style.color_u32(if hovered {
             crate::style::Col::TabHovered
         } else if first {
@@ -3112,13 +3202,13 @@ impl Context {
             self.hovered_id = Some(id);
         }
         if hovered && self.io.mouse_clicked[0] {
-            self.active_id = Some(id);
+            self.set_active_id(Some(id));
             self.active_id_just_activated = true;
         }
         let mut held = self.active_id == Some(id) && self.io.mouse_down[0];
         if self.active_id == Some(id) && !self.io.mouse_down[0] {
             // Release: the reference clears the active id and reports a press instead.
-            self.active_id = None;
+            self.set_active_id(None);
             held = false;
         }
 
@@ -3286,7 +3376,7 @@ impl Context {
         // tested, is what lets the frame that releases still hover the one under the mouse.
         if let Some(id) = self.active_id {
             if id >= base_id && id < base_id + 8 && !self.io.mouse_down[0] {
-                self.active_id = None;
+                self.set_active_id(None);
             }
         }
         let mut result = None;
@@ -3518,7 +3608,7 @@ impl Context {
             self.hovered_id = Some(id);
         }
         if hovered && self.io.mouse_clicked[0] {
-            self.active_id = Some(id);
+            self.set_active_id(Some(id));
         }
         let held = self.active_id == Some(id) && self.io.mouse_down[0];
         (hovered, held)
@@ -3527,7 +3617,7 @@ impl Context {
     /// Clears the active id once the button is up.
     fn active_id_expire(&mut self) {
         if self.active_id.is_some() && !self.io.mouse_down[0] {
-            self.active_id = None;
+            self.set_active_id(None);
         }
     }
 
@@ -4879,6 +4969,9 @@ impl Context {
         };
         let pos = self.window().cursor;
         let pressed = self.interact(id, size);
+        if pressed {
+            self.mark_item_edited();
+        }
         // The ring is centred on the item and rounded to whole pixels.
         let center = Vec2 {
             x: ((pos.x + square * 0.5) + 0.5) as i32 as f32,
@@ -6899,8 +6992,7 @@ impl Context {
         };
         let (hovered, active, pressed) = self.behaviour_at(id, min, max, false);
         self.dummy(size);
-        self.last_item_hovered = hovered;
-        self.last_item_active = active;
+        self.record_item(id, hovered, active);
         pressed
     }
 
@@ -6947,7 +7039,7 @@ impl Context {
             self.hovered_id = Some(id);
         }
         if hovered && self.io.mouse_clicked[0] {
-            self.active_id = Some(id);
+            self.set_active_id(Some(id));
         }
         // On release the reference clears the active id before returning, so
         // IsItemActive() queried afterwards is already false on that frame.
@@ -6962,7 +7054,7 @@ impl Context {
             // A press-to-activate item was already activated on the way down, so releasing it must
             // not press it a second time.
             pressed = pressed || (!press_on_click && hovered);
-            self.active_id = None;
+            self.set_active_id(None);
         }
         // held is the id being active *and* the button still down, which is what the colours key on.
         (
@@ -7249,7 +7341,7 @@ impl Context {
             self.hovered_id = Some(id);
         }
         if hovered && self.io.mouse_clicked[0] {
-            self.active_id = Some(id);
+            self.set_active_id(Some(id));
             self.slider_just_activated = true;
         }
 
@@ -7290,7 +7382,7 @@ impl Context {
         }
 
         if self.io.mouse_released[0] && was_active {
-            self.active_id = None;
+            self.set_active_id(None);
         }
         let active = self.active_id == Some(id);
 
@@ -7340,8 +7432,10 @@ impl Context {
             &value_text,
         );
         self.dummy(item_size);
-        self.last_item_hovered = hovered;
-        self.last_item_active = active;
+        self.record_item(id, hovered, active);
+        if changed {
+            self.mark_item_edited();
+        }
         changed
     }
     /// `ImGui::DragFloat`: the row is the slider one without the bar and the grab, and the value
@@ -7393,13 +7487,13 @@ impl Context {
             self.hovered_id = Some(id);
         }
         if hovered && self.io.mouse_clicked[0] {
-            self.active_id = Some(id);
+            self.set_active_id(Some(id));
         }
         // `frame_col` is read from `ActiveId` before the release clears it, so the frame that lets go
         // still paints the active frame even though it no longer moves the value.
         let held = self.active_id == Some(id);
         if self.io.mouse_released[0] && held {
-            self.active_id = None;
+            self.set_active_id(None);
         }
         let was_active = self.active_id == Some(id);
         let mut changed = false;
@@ -7444,8 +7538,10 @@ impl Context {
         self.draw_list
             .add_text(&self.font, self.font.size, label_pos, text_col, shown);
         self.dummy(item_size);
-        self.last_item_hovered = hovered;
-        self.last_item_active = active;
+        self.record_item(id, hovered, active);
+        if changed {
+            self.mark_item_edited();
+        }
         changed
     }
 
@@ -7497,11 +7593,11 @@ impl Context {
             self.hovered_id = Some(id);
         }
         if hovered && self.io.mouse_clicked[0] {
-            self.active_id = Some(id);
+            self.set_active_id(Some(id));
         }
         let held = self.active_id == Some(id);
         if self.io.mouse_released[0] && held {
-            self.active_id = None;
+            self.set_active_id(None);
         }
         let was_active = self.active_id == Some(id);
         let mut changed = false;
@@ -7545,8 +7641,10 @@ impl Context {
         self.draw_list
             .add_text(&self.font, self.font.size, label_pos, text_col, shown);
         self.dummy(item_size);
-        self.last_item_hovered = hovered;
-        self.last_item_active = active;
+        self.record_item(id, hovered, active);
+        if changed {
+            self.mark_item_edited();
+        }
         changed
     }
 
@@ -8148,8 +8246,7 @@ impl Context {
     ) -> bool {
         let (hovered, held, pressed) = self.behaviour_at(id, min, max, press_on_click);
         self.dummy(item);
-        self.last_item_hovered = hovered;
-        self.last_item_active = held;
+        self.record_item(id, hovered, held);
         pressed
     }
 
@@ -8613,8 +8710,7 @@ impl Context {
     ) -> bool {
         let (hovered, held, pressed) = self.behaviour_at(id, min, max, press_on_click);
         self.dummy(item);
-        self.last_item_hovered = hovered;
-        self.last_item_active = held;
+        self.record_item(id, hovered, held);
         pressed
     }
 
@@ -10037,7 +10133,7 @@ impl Context {
             // `stb_textedit_initialize_state`: a new keyboard session starts with empty undo stacks.
             state.clear_undo();
             self.input_text_state = Some(state);
-            self.active_id = Some(id);
+            self.set_active_id(Some(id));
             active = true;
             just_activated = true;
         }
@@ -10392,7 +10488,14 @@ impl Context {
         // still drawn because `render_cursor` was decided earlier. The state itself stays until
         // another field takes it.
         if active && (validated || release) && self.active_id == Some(id) {
-            self.active_id = None;
+            self.set_active_id(None);
+        }
+        // `IsItemActive` is live, so it is read after the release above, and the edit flag is set on
+        // the frame the text changed, which is when `value_changed` is true.
+        let still_active = self.active_id == Some(id);
+        self.record_item(id, hovered, still_active);
+        if value_changed {
+            self.mark_item_edited();
         }
         value_changed
     }
@@ -10433,6 +10536,9 @@ impl Context {
         let pressed = self.interact(id, size);
         if pressed {
             *value = !*value;
+            // `MarkItemEdited`: the box changed its value, which is what `IsItemEdited` reports and
+            // what turns the release into `IsItemDeactivatedAfterEdit`.
+            self.mark_item_edited();
         }
         // `RenderFrame` over the square: a checked box paints it with the selected colour, which the
         // reference derives as a lerp of the two frame colours.

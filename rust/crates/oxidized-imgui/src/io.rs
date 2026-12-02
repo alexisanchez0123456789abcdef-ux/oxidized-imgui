@@ -368,7 +368,10 @@ impl Io {
         if consumed == 0 {
             return;
         }
-        self.mouse_pos = state.mouse_pos;
+        // `f32::MAX` is the queue's "unknown position", which is `None` in this crate.
+        self.mouse_pos = state
+            .mouse_pos
+            .filter(|pos| pos.x != f32::MAX && pos.y != f32::MAX);
         self.mouse_down = state.mouse_down;
         self.mouse_wheel_h = state.mouse_wheel.x;
         self.mouse_wheel = state.mouse_wheel.y;
@@ -400,6 +403,62 @@ impl Io {
 
     pub fn key_data(&self, key: Key) -> &KeyData {
         &self.keys[key.index()]
+    }
+
+    /// `ImGuiIO::AddMousePosEvent`: queues a move, dropping one that repeats the position already
+    /// queued or already applied.
+    ///
+    /// The filter is not cosmetic: with trickling on, a repeated move would take the one mouse slot a
+    /// frame has and push everything behind it to the next frame, which delays the text and key events
+    /// a backend queues right after it.
+    pub fn add_mouse_pos(&mut self, x: f32, y: f32) {
+        let latest = self
+            .input_events
+            .latest_mouse_pos()
+            .or_else(|| self.mouse_pos.map(|pos| (pos.x, pos.y)));
+        if latest == Some((x, y)) {
+            return;
+        }
+        self.input_events.push_mouse_pos(x, y);
+    }
+
+    /// `ImGuiIO::AddMousePosEvent(-FLT_MAX, -FLT_MAX)`: the pointer is not over the window any more.
+    ///
+    /// The reference reports that with a position below its validity floor; the crate models an unknown
+    /// position as `None`, so the queue carries `f32::MAX` and the frame turns it back into `None`.
+    pub fn add_mouse_pos_unknown(&mut self) {
+        let latest = self
+            .input_events
+            .latest_mouse_pos()
+            .or_else(|| self.mouse_pos.map(|pos| (pos.x, pos.y)));
+        if latest.is_none() {
+            return;
+        }
+        self.input_events.push_mouse_pos(f32::MAX, f32::MAX);
+    }
+
+    /// `ImGuiIO::AddMouseButtonEvent`: queues a button change, dropping one that repeats the state
+    /// already queued or already applied.
+    pub fn add_mouse_button(&mut self, button: usize, down: bool) {
+        if button >= BUTTONS {
+            return;
+        }
+        let latest = self
+            .input_events
+            .latest_mouse_button(button as u8)
+            .unwrap_or(self.mouse_down[button]);
+        if latest == down {
+            return;
+        }
+        self.input_events.push_mouse_button(button as u8, down);
+    }
+
+    /// `ImGuiIO::AddMouseWheelEvent`: queues a wheel delta, dropping a zero one.
+    pub fn add_mouse_wheel(&mut self, wheel_x: f32, wheel_y: f32) {
+        if wheel_x == 0.0 && wheel_y == 0.0 {
+            return;
+        }
+        self.input_events.push_mouse_wheel(wheel_x, wheel_y);
     }
 
     /// `ImGuiIO::AddInputCharacter`: queues one character for the widgets of the next frame.

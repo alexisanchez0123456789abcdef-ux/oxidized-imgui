@@ -52,7 +52,7 @@ comparar.
 - **192 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
-- **277 tests** en veintidos binarios.
+- **279 tests** en veintitres binarios.
 - **Cuatro crates**: el motor, el arnes de conformidad, el rasterizador `soft` y el backend de ventana
   `winit`. El backend es el unico que se ha ejecutado en una pantalla real (ver la ronda 242).
 - **Tres ejemplos ejecutables** que dibujan y escriben un PNG: `hello`, `table` y `gallery`; la galeria
@@ -292,6 +292,47 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 244): el estado por item (`IsItemEdited` y sus tres hermanos)
+
+Las cuatro consultas `IsItemEdited`, `IsItemActivated`, `IsItemDeactivated` e
+`IsItemDeactivatedAfterEdit` devolvian `false` (y `IsItemActivated` devolvia otra cosa: cierto
+mientras el item tuviera el id activo, que es `IsItemActive`). Ahora leen el estado real, portado de
+la maquina del reference:
+
+- `g.LastItemData.ID` y el flag `Edited` por item (`mark_item_edited`);
+- `g.ActiveIdPreviousFrame` (lo que distingue "esta activo" de "se acaba de activar");
+- `g.DeactivatedItemData` {`ID`, `ElapseFrame`, `HasBeenEditedBefore`}, que `SetActiveID` rellena al
+  soltar el id y que `ItemAdd` mantiene vivo mientras el item se sigue enviando;
+- `g.ActiveIdHasBeenEditedBefore`, que se limpia al activarse y se enciende con cada edicion.
+
+Se enrutan las **20** asignaciones de `active_id` por un `set_active_id` y los nueve sitios que
+guardaban `last_item_hovered/active` por un `record_item`, para que el estado se guarde donde el
+reference lo guarda. Marcan edicion: casilla, radio, las familias slider y drag, y el campo de texto.
+
+**Testigo**: `rust/tools/ranges/item_status_probe.cpp` (con `build_item_status.bat`) conduce al
+reference 21 tramas por un guion de raton y teclado —boton pulsado y soltado, casilla dos veces,
+slider agarrado y arrastrado, campo de texto activado, escrito y abandonado— y vuelca por item
+`ed/act/deact/afteredit/active/hov` y el id. El test `tests/item_status.rs` replica el mismo guion y
+compara las **126 lineas** byte a byte. Las tramas se vuelcan **relativas** a la esquina del primer
+item: las dos implementaciones no colocan igual el marco de la ventana y lo que se compara es el item.
+
+Dos cosas mas, encontradas al hacerlo:
+
+1. **`GetItemID` devolvia `current_id()`** (el id del ambito: la ventana o el `PushID`), no el del item.
+   Es la misma familia de fallo que `IsItemActivated`: existia y contestaba mal. Ahora devuelve
+   `last_item_id` y su prueba lo comprueba con un `PushID` de por medio.
+2. **Al reves que el reference, `AddMousePosEvent`/`AddMouseButtonEvent` no filtraban duplicados.** El
+   reference descarta un evento que repite el estado ya encolado o ya aplicado, y ese filtro **no es
+   cosmetico**: con el trickling, una posicion repetida ocupa el unico hueco de raton de la trama y
+   empuja al frame siguiente lo que venga detras (era lo que hacia que el texto tecleado apareciera una
+   trama tarde en el test). Portados como `Io::add_mouse_pos`, `add_mouse_button`, `add_mouse_wheel` y
+   `add_mouse_pos_unknown` (el `(-FLT_MAX, -FLT_MAX)` del reference, que aqui es `None`), y el backend
+   de ventana ya los usa.
+
+Lo que **no** cubre: la activacion por teclado (necesita navegacion) y los widgets que cambian un valor
+y todavia no se marcan (editores de color, seleccion de combo y lista, multi-select). Esta escrito en
+la documentacion de cada consulta.
 
 ### CERRADA (ronda 242): el backend de ventana, ejecutado en una pantalla real
 

@@ -85,6 +85,8 @@ Cada funcion portada lleva en su documentacion **que parte del reference no cubr
 | `multi_select` | seleccion por clic | teclado, rango y caja |
 | `log_to_file` | acumula y devuelve el texto | abre el fichero y escribe |
 | `is_window_docked` | lee el nodo real de la ventana | idem, con arbol |
+| `is_item_edited` | lo marcan la casilla, el radio, los slider y drag, y el campo de texto | los editores de color, el combo y la lista tambien lo marcan |
+| `is_item_activated` | la activacion por raton | la activacion por teclado (navegacion) |
 
 **Eso no es relleno**: es la diferencia entre un port que se puede usar con confianza y uno que finge. Si una funcion no hace lo
 que dice, esta escrito donde se lee.
@@ -96,7 +98,7 @@ Faltan **116 funciones** de las 377 declaradas. Los bloques grandes que quedan:
 - **viewports y plataforma** (`GetMainViewport`, `GetPlatformIO`, `FindViewportByID`) — necesitan el backend;
 - **demo y debug** (`ShowDemoWindow`, `ShowMetricsWindow`, `DebugLog`) — ~16;
 - **asignador** (`MemAlloc`, `GetAllocatorFunctions`) — no aplica sin asignador propio;
-- **varios** getters de estado que el port no modela (foco de teclado, `IsItemEdited`, etc.).
+- **varios** getters de estado que el port no modela (foco de teclado, el parpadeo de `DebugFlashStyleColor`, etc.).
 
 Para reescribir codigo cerrado, la pregunta util no es "cuantas faltan" sino **"esta la que usa mi programa"**. Eso se responde
 buscando en `docs/API.md`, que lista las 377 una por una con su estado.
@@ -136,14 +138,17 @@ ventana principal, **eso no va a funcionar**.
 **Por que**: el crate **no tiene contexto global implicito**; se crea uno y se pasa por referencia. Codigo que dependa de `GImGui`
 necesita reescribirse, no portarse.
 
-### Teclado y navegacion (13)
+### Teclado y navegacion (10)
 
 `SetKeyboardFocusHere`, `SetNavCursorVisible`, `SetItemKeyOwner`, `SetItemDefaultFocus`, `SetNextItemShortcut`,
-`IsItemFocused`, `IsAnyItemFocused`, `IsItemDeactivated`, `IsItemDeactivatedAfterEdit`, `IsItemEdited`, `IsItemToggledOpen`,
-`IsMouseReleasedWithDelay`, `SetTabItemClosed`.
+`IsItemFocused`, `IsAnyItemFocused`, `IsItemToggledOpen`, `IsMouseReleasedWithDelay`, `SetTabItemClosed`.
 
 **Por que**: no hay navegacion por teclado ni mapa de dueno de teclas. `Shortcut` e `IsKeyChordPressed` **si** funcionan: leen el
-estado de las teclas del input.
+estado de las teclas del input, y `IsItemFocused`/`IsAnyItemFocused` dependen de la navegacion (`NavId`), que es justo lo que
+falta.
+
+**El estado por item si funciona**: `IsItemEdited`, `IsItemActivated`, `IsItemDeactivated` y `IsItemDeactivatedAfterEdit`
+leen el estado real del item que se acaba de enviar, verificado frame a frame contra el reference (ronda 244).
 
 ### Tablas y debug (4)
 

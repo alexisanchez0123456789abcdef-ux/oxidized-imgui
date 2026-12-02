@@ -18,9 +18,12 @@ Measured against `imgui.h` at the pinned reference, which is now the upstream `d
 | **coverage** | **100 %** |
 | missing | 0 |
 
-Note that this counts **names**, not quality: the 129 that are present are the ones with goldens and
-tests behind them, and they are verified byte for byte. A name being absent is the honest state — an
-alias that silently did nothing would be worse.
+Note that this counts **names**, not quality. Most of them are verified byte for byte against the
+reference; the ones that exist only so ported code compiles (viewports, the allocator, the demo
+windows, the global context and the keyboard navigation getters) are listed by name in `docs/USO.md`,
+which is the file to read before trusting a rewrite. Keeping the name is deliberate: a missing
+declaration would fail the port at compile time, while a stub that says what it does not do fails it
+at run time with a reason.
 
 ## What is missing, by area
 
@@ -120,7 +123,7 @@ Mapa completo, generado comparando las 377 declaraciones de `imgui.h` con los `p
 | --- | --- | --- | --- |
 | **Viewport y plataforma** | 15 | `GetMainViewport`, `GetPlatformIO`, `FindViewportByID`, `MemAlloc`, `CreateContext` | no sin backend de ventana |
 | **Demo y debug** | 14 | `ShowDemoWindow`, `ShowMetricsWindow`, `ShowStyleEditor`, `DebugLog` | si, pero son ~2500 lineas de C++ |
-| **Foco e item** | 17 | `IsItemEdited`, `IsItemVisible`, `SetKeyboardFocusHere`, `IsKeyChordPressed` | requiere navegacion por teclado |
+| **Foco e item** | 17 | `SetKeyboardFocusHere`, `IsItemFocused`, `IsItemToggledOpen`, `IsItemKeyOwner` | requiere navegacion por teclado |
 | **Popups y menus** | 7 | `BeginMainMenuBar`, `BeginPopupModal`, `Combo`, `ListBox` | si, con menus y combo propios |
 | **Arboles** | 5 | `TreeNodeEx`, `TreePush`, `TreeNodeGetOpen` | si, sobre el `tree_node` que ya existe |
 | **Scroll** | 8 | `SetScrollX/Y`, `SetScrollHereX/Y`, `SetScrollFromPosX/Y` | si, con el scroll que ya existe |
