@@ -87,6 +87,7 @@ Cada funcion portada lleva en su documentacion **que parte del reference no cubr
 | `is_window_docked` | lee el nodo real de la ventana | idem, con arbol |
 | `is_item_edited` | lo marcan la casilla, el radio, los slider y drag, y el campo de texto | los editores de color, el combo y la lista tambien lo marcan |
 | `is_item_activated` | la activacion por raton | la activacion por teclado (navegacion) |
+| `shortcut` | el acorde pulsado en esta trama, con su dueno | el enrutado entre varios candidatos al mismo atajo |
 
 **Eso no es relleno**: es la diferencia entre un port que se puede usar con confianza y uno que finge. Si una funcion no hace lo
 que dice, esta escrito donde se lee.
@@ -138,14 +139,18 @@ ventana principal, **eso no va a funcionar**.
 **Por que**: el crate **no tiene contexto global implicito**; se crea uno y se pasa por referencia. Codigo que dependa de `GImGui`
 necesita reescribirse, no portarse.
 
-### Teclado y navegacion (10)
+### Teclado y navegacion (9)
 
-`SetKeyboardFocusHere`, `SetNavCursorVisible`, `SetItemKeyOwner`, `SetItemDefaultFocus`, `SetNextItemShortcut`,
+`SetKeyboardFocusHere`, `SetNavCursorVisible`, `SetItemDefaultFocus`, `SetNextItemShortcut`,
 `IsItemFocused`, `IsAnyItemFocused`, `IsItemToggledOpen`, `IsMouseReleasedWithDelay`, `SetTabItemClosed`.
 
-**Por que**: no hay navegacion por teclado ni mapa de dueno de teclas. `Shortcut` e `IsKeyChordPressed` **si** funcionan: leen el
-estado de las teclas del input, y `IsItemFocused`/`IsAnyItemFocused` dependen de la navegacion (`NavId`), que es justo lo que
-falta.
+**Por que**: no hay navegacion por teclado. `IsItemFocused`/`IsAnyItemFocused` leen el `NavId` que esa navegacion mueve, y
+`SetKeyboardFocusHere`/`SetItemDefaultFocus` piden un movimiento que no existe.
+
+**El dueno de las teclas si existe** (ronda 246): `SetItemKeyOwner`, `GetKeyOwner`, `SetKeyOwner` y `TestKeyOwner` funcionan
+sobre un mapa por tecla, con los bloqueos `LockThisFrame` y `LockUntilRelease`; `Shortcut` e `IsKeyChordPressed` comparan los
+modificadores y **comprueban el dueno**. Lo que falta ahi es el *enrutado* (`ImGuiKeyRoutingTable`), la cola de prioridad por
+acorde que decide quien gana cuando varios ofrecen el mismo atajo.
 
 **El estado por item si funciona**: `IsItemEdited`, `IsItemActivated`, `IsItemDeactivated` y `IsItemDeactivatedAfterEdit`
 leen el estado real del item que se acaba de enviar, verificado frame a frame contra el reference (ronda 244).

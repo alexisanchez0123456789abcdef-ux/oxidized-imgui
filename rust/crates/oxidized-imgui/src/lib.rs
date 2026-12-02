@@ -39,6 +39,7 @@ pub mod input_text;
 pub mod io;
 pub mod io_events;
 pub mod key_names;
+pub mod key_owner;
 pub mod list_clipper;
 pub mod menu_columns;
 pub mod mouse_cursors;

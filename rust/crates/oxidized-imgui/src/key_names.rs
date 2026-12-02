@@ -176,7 +176,7 @@ pub const MOD_ALT: u32 = 1 << 14;
 pub const MOD_SUPER: u32 = 1 << 15;
 
 /// `ConvertSingleModFlagToKey`: a lone modifier flag shows the left key of that pair.
-fn convert_single_mod_flag_to_key(key: u32) -> u32 {
+pub(crate) fn convert_single_mod_flag_to_key(key: u32) -> u32 {
     match key {
         MOD_CTRL => 527,
         MOD_SHIFT => 528,
@@ -184,6 +184,20 @@ fn convert_single_mod_flag_to_key(key: u32) -> u32 {
         MOD_SUPER => 530,
         other => other,
     }
+}
+
+/// `FixupKeyChord`: a chord whose key is a left or right modifier also carries that modifier's flag,
+/// so `LeftCtrl` and `Ctrl` name the same chord.
+pub(crate) fn fixup_key_chord(key_chord: u32) -> u32 {
+    let key = key_chord & !MOD_MASK;
+    let flag = match key {
+        527 | 531 => MOD_CTRL,
+        528 | 532 => MOD_SHIFT,
+        529 | 533 => MOD_ALT,
+        530 | 534 => MOD_SUPER,
+        _ => 0,
+    };
+    key_chord | flag
 }
 
 /// `GetKeyName`: the untranslated name of a key.
