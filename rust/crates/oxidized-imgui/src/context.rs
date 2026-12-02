@@ -601,6 +601,8 @@ pub struct Context {
     pub(crate) last_item_id: crate::id::ImGuiID,
     /// `ImGuiItemStatusFlags_Edited` for that item: its value changed in this frame.
     pub(crate) last_item_edited: bool,
+    /// `ImGuiItemStatusFlags_ToggledOpen` for that item: a tree node opened or closed it this frame.
+    pub(crate) last_item_toggled_open: bool,
     /// `g.ActiveIdPreviousFrame`: what `IsItemActivated` compares against.
     pub(crate) active_id_previous_frame: Option<crate::id::ImGuiID>,
     /// `g.ActiveIdHasBeenEditedBefore`: whether the item that holds the active identifier was edited
@@ -755,6 +757,7 @@ impl Default for Context {
             last_item_active: false,
             last_item_id: 0,
             last_item_edited: false,
+            last_item_toggled_open: false,
             active_id_previous_frame: None,
             active_id_has_been_edited_before: false,
             deactivated_item: DeactivatedItem::default(),
@@ -882,6 +885,7 @@ impl Context {
         self.last_item_hovered = hovered;
         self.last_item_active = active;
         self.last_item_edited = false;
+        self.last_item_toggled_open = false;
         if id != 0 && self.deactivated_item.id == id {
             self.deactivated_item.elapse_frame = self.frame_count as u32;
         }
@@ -8208,6 +8212,10 @@ impl Context {
         if pressed {
             open = !open;
             self.set_item_open(id, open);
+            // `g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_ToggledOpen`: `IsItemToggledOpen`
+            // answers for the frame the node opened or closed, which is what a caller uses to react
+            // to the change without comparing the state it had.
+            self.last_item_toggled_open = true;
         }
 
         // `RenderFrame` with the header colours, then the arrow, then the label.
@@ -8341,6 +8349,15 @@ impl Context {
             item,
             over_arrow,
         );
+        // The reference reports the row it tests the click against, which covers the spacing around
+        // the arrow and the label, not the label width the layout advances by.
+        self.set_item_rect(
+            frame_min,
+            Vec2 {
+                x: interact_max_x,
+                y: frame_max.y,
+            },
+        );
         let mut open = self.item_open(id);
         // `SetNextItemOpen`: the reference applies the override before the press, so a press in the
         // same frame still toggles it afterwards.
@@ -8351,6 +8368,9 @@ impl Context {
         if pressed {
             open = !open;
             self.set_item_open(id, open);
+            // `g.LastItemData.StatusFlags |= ImGuiItemStatusFlags_ToggledOpen`, the same flag the
+            // collapsing header sets: both are `TreeNodeBehavior` in the reference.
+            self.last_item_toggled_open = true;
         }
 
         let text_col = self.style.color_u32(crate::style::Col::Text);
@@ -8987,6 +9007,10 @@ impl Context {
                 y += font.size;
             }
             self.dummy(size);
+            // `ItemAdd(bb, 0)`: text is an item without an identifier, and the reference records that
+            // the last item has none, which is what makes the item queries answer for the text and not
+            // for whatever was submitted before it.
+            self.record_item(0, false, false);
             return;
         }
         let font = self.font.clone();
@@ -9002,6 +9026,8 @@ impl Context {
         self.draw_list
             .add_text_in(&font, font.size, text_pos, colour, text, clip, None);
         self.dummy(size);
+        // `ItemAdd(bb, 0)`, the same as the wrapped path above.
+        self.record_item(0, false, false);
     }
 
     /// `CalcWrapWidthForPos`: the width a wrap position leaves from `pos`. A position of zero means

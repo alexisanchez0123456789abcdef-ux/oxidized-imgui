@@ -293,6 +293,32 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 250): `IsItemToggledOpen` y dos rectangulos que mentian
+
+`IsItemToggledOpen` devolvia `false`. Portado el flag de estado del item
+(`ImGuiItemStatusFlags_ToggledOpen`) que pone `TreeNodeBehavior` cuando abre o cierra, y que comparten el
+nodo de arbol y la cabecera plegable, que en el reference son la misma funcion.
+
+El testigo encontro **dos defectos mas**, los dos de la misma familia que el `selectable` de la ronda
+anterior: el rectangulo del item que se reporta no era el que se pulsa.
+
+1. **El nodo de arbol reportaba el ancho de la etiqueta** (28 px) donde el reference reporta la fila que
+   prueba el clic, con el espaciado alrededor (44 px). Ahora `ItemAdd` reporta la caja de interaccion
+   (`set_item_rect`) y el layout sigue avanzando por la etiqueta.
+2. **Un `Text` no reiniciaba el ultimo item.** En el reference `Text` es un item **sin identificador**
+   (`ItemAdd(bb, 0)`): despues de un texto, `GetItemID` es 0 y `IsItemHovered`/`IsItemDeactivated`
+   contestan por el texto (es decir, que no), no por el widget anterior. El port se quedaba con el
+   ultimo id real, asi que justo despues de abrir un nodo de arbol las consultas seguian hablando del
+   nodo. Ahora `text` y su variante con wrap registran el item sin identificador.
+
+**Testigo**: `item_status_probe.cpp` gano un `TreeNode` (que abre y cierra en dos ciclos) y una columna
+`toggled` por item. El golden paso de 324 a **660 lineas** (33 tramas, seis widgets) y
+`tests/item_status.rs` las compara byte a byte, incluido que el nodo abra con `toggled 1`, que la trama
+siguiente lo de 0 y que el hijo `Text` deje el ultimo id en 0.
+
+Lo que **no** cubre: abrir o cerrar con el teclado (necesita navegacion); el resto de items sin
+identificador (`Separator`, `Spacing`, `Bullet`) todavia no reinician el ultimo item, solo el texto.
+
 ### CERRADA (ronda 248): el clic diferido, el `selectable` y los que faltaban por marcar
 
 Tres huecos pequenos del mismo tipo: una consulta que devolvia `false`, un widget que cambiaba de valor

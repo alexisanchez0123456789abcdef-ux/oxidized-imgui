@@ -88,6 +88,7 @@ Cada funcion portada lleva en su documentacion **que parte del reference no cubr
 | `is_item_edited` | lo marcan la casilla, el radio, los slider y drag, el campo de texto, el `selectable` (que es la base de la lista y del combo) y los editores de color | las filas de multi-select y los widgets de arbol/ventana |
 | `is_item_activated` | la activacion por raton | la activacion por teclado (navegacion) |
 | `shortcut` | el acorde pulsado en esta trama, con su dueno | el enrutado entre varios candidatos al mismo atajo |
+| `is_item_toggled_open` | el nodo de arbol abierto o cerrado con el raton | abrirlo o cerrarlo con teclado (navegacion) |
 
 **Eso no es relleno**: es la diferencia entre un port que se puede usar con confianza y uno que finge. Si una funcion no hace lo
 que dice, esta escrito donde se lee.
@@ -139,10 +140,10 @@ ventana principal, **eso no va a funcionar**.
 **Por que**: el crate **no tiene contexto global implicito**; se crea uno y se pasa por referencia. Codigo que dependa de `GImGui`
 necesita reescribirse, no portarse.
 
-### Teclado y navegacion (8)
+### Teclado y navegacion (7)
 
 `SetKeyboardFocusHere`, `SetNavCursorVisible`, `SetItemDefaultFocus`, `SetNextItemShortcut`,
-`IsItemFocused`, `IsAnyItemFocused`, `IsItemToggledOpen`, `SetTabItemClosed`.
+`IsItemFocused`, `IsAnyItemFocused`, `SetTabItemClosed`.
 
 **Por que**: no hay navegacion por teclado. `IsItemFocused`/`IsAnyItemFocused` leen el `NavId` que esa navegacion mueve, y
 `SetKeyboardFocusHere`/`SetItemDefaultFocus` piden un movimiento que no existe.
@@ -152,8 +153,9 @@ sobre un mapa por tecla, con los bloqueos `LockThisFrame` y `LockUntilRelease`; 
 modificadores y **comprueban el dueno**. Lo que falta ahi es el *enrutado* (`ImGuiKeyRoutingTable`), la cola de prioridad por
 acorde que decide quien gana cuando varios ofrecen el mismo atajo.
 
-**El estado por item si funciona**: `IsItemEdited`, `IsItemActivated`, `IsItemDeactivated` y `IsItemDeactivatedAfterEdit`
-leen el estado real del item que se acaba de enviar, verificado frame a frame contra el reference (ronda 244).
+**El estado por item si funciona**: `IsItemEdited`, `IsItemActivated`, `IsItemDeactivated`, `IsItemDeactivatedAfterEdit` y
+`IsItemToggledOpen` leen el estado real del item que se acaba de enviar, verificado frame a frame contra el reference (rondas
+244 a 249).
 
 ### Tablas y debug (4)
 

@@ -12,8 +12,8 @@
 #include "imgui_internal.h"
 #include <stdio.h>
 
-static ImVec2 g_rect_min[5];
-static ImVec2 g_rect_max[5];
+static ImVec2 g_rect_min[6];
+static ImVec2 g_rect_max[6];
 
 enum Item
 {
@@ -21,7 +21,8 @@ enum Item
     Item_Checkbox = 1,
     Item_Slider = 2,
     Item_Input = 3,
-    Item_Selectable = 4
+    Item_Selectable = 4,
+    Item_Tree = 5
 };
 
 static ImVec2 centre(Item item)
@@ -49,6 +50,7 @@ static void dump(const char* name, Item item)
         ImGui::IsItemDeactivatedAfterEdit() ? 1 : 0,
         ImGui::IsItemActive() ? 1 : 0,
         ImGui::IsItemHovered() ? 1 : 0);
+    printf("  toggled %d\n", ImGui::IsItemToggledOpen() ? 1 : 0);
     // The delayed single click, in its own line because it is about the mouse and not the item.
     printf("  delay %d\n", ImGui::IsMouseReleasedWithDelay(0, 0.02f) ? 1 : 0);
 }
@@ -105,7 +107,13 @@ int main()
         { Item_Selectable, 0, 0.0f, NULL, 0 },       // 23: release: selected and edited
         { -1, 0, 0.0f, NULL, 0 },                    // 24: away, the delayed click ticks here
         { -1, 0, 0.0f, NULL, 0 },                    // 25
-        { -1, 0, 0.0f, NULL, 0 }                     // 26
+        { -1, 0, 0.0f, NULL, 0 },                    // 26
+        { Item_Tree, 0, 0.0f, NULL, 0 },             // 27: over the tree node
+        { Item_Tree, 1, 0.0f, NULL, 0 },             // 28: press it
+        { Item_Tree, 0, 0.0f, NULL, 0 },             // 29: release: it opens, toggled
+        { Item_Tree, 0, 0.0f, NULL, 0 },             // 30
+        { Item_Tree, 1, 0.0f, NULL, 0 },             // 31: press again
+        { Item_Tree, 0, 0.0f, NULL, 0 }              // 32: release: it closes, toggled
     };
     const int step_count = (int)(sizeof(steps) / sizeof(steps[0]));
 
@@ -166,6 +174,17 @@ int main()
         {
             g_rect_min[Item_Selectable] = ImGui::GetItemRectMin();
             g_rect_max[Item_Selectable] = ImGui::GetItemRectMax();
+        }
+        if (ImGui::TreeNode("N"))
+        {
+            ImGui::Text("child");
+            ImGui::TreePop();
+        }
+        dump("N", Item_Tree);
+        if (frame == 0)
+        {
+            g_rect_min[Item_Tree] = ImGui::GetItemRectMin();
+            g_rect_max[Item_Tree] = ImGui::GetItemRectMax();
         }
         printf("state checked %d value %.2f text %s\n", checked ? 1 : 0, value, text);
         ImGui::End();
