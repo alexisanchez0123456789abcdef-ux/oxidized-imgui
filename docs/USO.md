@@ -89,6 +89,7 @@ Cada funcion portada lleva en su documentacion **que parte del reference no cubr
 | `is_item_activated` | la activacion por raton | la activacion por teclado (navegacion) |
 | `shortcut` | el acorde pulsado en esta trama, con su dueno | el enrutado entre varios candidatos al mismo atajo |
 | `is_item_toggled_open` | el nodo de arbol abierto o cerrado con el raton | abrirlo o cerrarlo con teclado (navegacion) |
+| `get_item_id` tras un item sin id | 0, como el reference, en `text`, `separator`, `bullet` y `bullet_text` | `dummy`, que sigue sin reiniciar el ultimo item |
 
 **Eso no es relleno**: es la diferencia entre un port que se puede usar con confianza y uno que finge. Si una funcion no hace lo
 que dice, esta escrito donde se lee.

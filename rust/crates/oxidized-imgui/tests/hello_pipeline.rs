@@ -100,8 +100,10 @@ fn a_frame_rasterizes_to_an_image_with_content() {
 fn the_image_is_written_as_a_png() {
     let (ctx, mut image) = build_frame();
     let _ = render_list(ctx.draw_list(), &mut image, None::<&Texture<'_>>);
-    let dir = std::env::temp_dir().join("oxidized-imgui-hello-pipeline");
-    std::fs::create_dir_all(&dir).expect("temp dir");
+    // The build directory rather than the machine's temporary one: a test that writes outside the
+    // tree fails under a sandbox or a restricted account for reasons unrelated to the code.
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/test-output");
+    std::fs::create_dir_all(&dir).expect("output dir");
     let path = dir.join("hello.png");
     write_png(&path, &image).expect("write_png");
     let bytes = std::fs::read(&path).expect("read back");

@@ -28,6 +28,8 @@ enum Target {
     Input,
     Selectable,
     Tree,
+    Separator,
+    Bullet,
 }
 
 /// `(target, button down, x offset from the item centre, text typed)`.
@@ -65,6 +67,9 @@ const STEPS: &[(Target, bool, f32, &str)] = &[
     (Target::Tree, false, 0.0, ""),       // 30
     (Target::Tree, true, 0.0, ""),        // 31: press again
     (Target::Tree, false, 0.0, ""),       // 32: release: it closes, toggled
+    (Target::None, false, 0.0, ""),       // 33: the separator and the bullet are
+    (Target::None, false, 0.0, ""),       // 34  identifier-less items
+    (Target::None, false, 0.0, ""),       // 35
 ];
 
 /// The index into the rectangle table.
@@ -76,7 +81,9 @@ fn slot(target: Target) -> usize {
         Target::Input => 3,
         Target::Selectable => 4,
         Target::Tree => 5,
-        Target::None => 5,
+        Target::Separator => 6,
+        Target::Bullet => 7,
+        Target::None => 7,
     }
 }
 
@@ -119,8 +126,8 @@ fn run() -> String {
     let mut checked = false;
     let mut value = 5.0f32;
     let mut text = String::from("ab");
-    let mut rect_min = [Vec2::default(); 6];
-    let mut rect_max = [Vec2::default(); 6];
+    let mut rect_min = [Vec2::default(); 8];
+    let mut rect_max = [Vec2::default(); 8];
     let mut origin = Vec2::default();
     let mut out = String::new();
 
@@ -193,6 +200,18 @@ fn run() -> String {
         if frame == 0 {
             rect_min[slot(Target::Tree)] = ctx.item_rect_min();
             rect_max[slot(Target::Tree)] = ctx.item_rect_max();
+        }
+        ctx.separator();
+        dump(&ctx, &mut out, "Sep", origin);
+        if frame == 0 {
+            rect_min[slot(Target::Separator)] = ctx.item_rect_min();
+            rect_max[slot(Target::Separator)] = ctx.item_rect_max();
+        }
+        ctx.bullet_text("b");
+        dump(&ctx, &mut out, "Bul", origin);
+        if frame == 0 {
+            rect_min[slot(Target::Bullet)] = ctx.item_rect_min();
+            rect_max[slot(Target::Bullet)] = ctx.item_rect_max();
         }
         out.push_str(&format!(
             "state checked {} value {value:.2} text {text}\n",

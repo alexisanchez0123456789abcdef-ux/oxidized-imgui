@@ -190,7 +190,11 @@ mod tests {
         }];
         let mut image = Image::new(8, 8);
         render_list(&list, &mut image, None);
-        let path = std::env::temp_dir().join("oxidized_imgui_render_test.png");
+        // The build directory, not the machine's temporary one: a test that writes outside the tree
+        // fails under a sandbox or a restricted account for a reason that has nothing to do with the
+        // code under test, and the build directory is always writable when the test is running.
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
+        let path = dir.join("oxidized_imgui_render_test.png");
         write_png(&path, &image).expect("write");
         let written = std::fs::read(&path).expect("read back");
         assert_eq!(&written[0..8], &SIGNATURE);

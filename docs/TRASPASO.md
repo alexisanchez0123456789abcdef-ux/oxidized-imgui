@@ -293,6 +293,29 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 252): los items sin identificador, y dos tests que escribian fuera
+
+Redondeo de la familia de la ronda anterior: el reference tiene varios widgets que son **items sin
+identificador** (`ItemAdd(bb, 0)`), y despues de ellos `GetItemID` es 0 y las consultas de item
+contestan por ellos, no por el widget anterior. Ya estaba el texto; ahora tambien `Separator` (las dos
+ramas, la horizontal y la vertical de `SeparatorEx`), `Bullet` y `BulletText`.
+
+`Spacing` **no** se toca a proposito: en el reference solo hace `ItemSize`, sin `ItemAdd`, asi que no
+reinicia nada. Es el caso contrario y conviene tenerlo escrito.
+
+**Testigo**: el sondeo gano un `Separator` y un `BulletText` y tres tramas; el golden paso de 660 a
+**936 lineas** (36 tramas, ocho widgets) y el test compara byte a byte que los dos reporten
+`id 00000000` y su rectangulo (`Sep` 284x1, `Bul` 28x13).
+
+De paso, dos tests escribian en el directorio temporal de la maquina (`std::env::temp_dir()`:
+`render_png` y `hello_pipeline`). Con el sandbox del arnes ese camino no es escribible, y el test
+fallaba por un motivo que no tiene nada que ver con el codigo. Ahora escriben dentro de `target/`, que
+siempre es escribible cuando el test corre (y esta ignorado por git).
+
+Lo que **no** cubre: `Dummy` es un item sin identificador en el reference, pero en el port la misma
+funcion es el ayudante interno que usan casi todos los widgets, asi que reiniciar el ultimo item ahi
+romperia a los que registran su id despues; queda pendiente separar `ItemSize` de `Dummy`.
+
 ### CERRADA (ronda 250): `IsItemToggledOpen` y dos rectangulos que mentian
 
 `IsItemToggledOpen` devolvia `false`. Portado el flag de estado del item

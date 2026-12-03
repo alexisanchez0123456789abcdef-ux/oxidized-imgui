@@ -12,8 +12,8 @@
 #include "imgui_internal.h"
 #include <stdio.h>
 
-static ImVec2 g_rect_min[6];
-static ImVec2 g_rect_max[6];
+static ImVec2 g_rect_min[8];
+static ImVec2 g_rect_max[8];
 
 enum Item
 {
@@ -22,7 +22,9 @@ enum Item
     Item_Slider = 2,
     Item_Input = 3,
     Item_Selectable = 4,
-    Item_Tree = 5
+    Item_Tree = 5,
+    Item_Separator = 6,
+    Item_Bullet = 7
 };
 
 static ImVec2 centre(Item item)
@@ -113,7 +115,10 @@ int main()
         { Item_Tree, 0, 0.0f, NULL, 0 },             // 29: release: it opens, toggled
         { Item_Tree, 0, 0.0f, NULL, 0 },             // 30
         { Item_Tree, 1, 0.0f, NULL, 0 },             // 31: press again
-        { Item_Tree, 0, 0.0f, NULL, 0 }              // 32: release: it closes, toggled
+        { Item_Tree, 0, 0.0f, NULL, 0 },             // 32: release: it closes, toggled
+        { -1, 0, 0.0f, NULL, 0 },                    // 33: the separator and the bullet are
+        { -1, 0, 0.0f, NULL, 0 },                    // 34  identifier-less items
+        { -1, 0, 0.0f, NULL, 0 }                     // 35
     };
     const int step_count = (int)(sizeof(steps) / sizeof(steps[0]));
 
@@ -185,6 +190,20 @@ int main()
         {
             g_rect_min[Item_Tree] = ImGui::GetItemRectMin();
             g_rect_max[Item_Tree] = ImGui::GetItemRectMax();
+        }
+        ImGui::Separator();
+        dump("Sep", Item_Separator);
+        if (frame == 0)
+        {
+            g_rect_min[Item_Separator] = ImGui::GetItemRectMin();
+            g_rect_max[Item_Separator] = ImGui::GetItemRectMax();
+        }
+        ImGui::BulletText("b");
+        dump("Bul", Item_Bullet);
+        if (frame == 0)
+        {
+            g_rect_min[Item_Bullet] = ImGui::GetItemRectMin();
+            g_rect_max[Item_Bullet] = ImGui::GetItemRectMax();
         }
         printf("state checked %d value %.2f text %s\n", checked ? 1 : 0, value, text);
         ImGui::End();
