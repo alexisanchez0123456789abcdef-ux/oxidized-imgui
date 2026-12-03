@@ -5225,6 +5225,8 @@ impl Context {
             };
             window.has_item = true;
         }
+        // `if (!ItemAdd(bb, 0)) return`: a bullet is an item without an identifier.
+        self.record_item(0, false, false);
         let colour = self.style.color_u32(crate::style::Col::Text);
         // `RenderBullet` at `bb.Min + (FramePadding.x + FontSize * 0.5, FontSize * 0.5)`.
         self.draw_list.add_circle_filled(
@@ -5317,6 +5319,8 @@ impl Context {
             window.last_max = bb.1;
             window.has_item = true;
         }
+        // `ItemAdd(bb, 0)`: a bullet is an item without an identifier, like `BulletText`.
+        self.record_item(0, false, false);
         // `SameLine(0, FramePadding.x * 2)`: the next item shares the bullet's line.
         let spacing = Vec2 {
             x: frame_padding.x * 2.0,
@@ -9355,6 +9359,10 @@ impl Context {
                 window.last_max = bb.1;
                 window.has_item = true;
             }
+            // `ItemAdd(bb, 0)`: a separator is an item without an identifier, so the item queries
+            // answer for it (that is, that nothing is hovered or focused) and not for the widget
+            // before it.
+            self.record_item(0, false, false);
             return;
         }
         let bb = (
@@ -9377,6 +9385,8 @@ impl Context {
             window.last_max = bb.1;
             window.has_item = true;
         }
+        // `ItemAdd(bb, 0)`, as in the vertical branch above.
+        self.record_item(0, false, false);
     }
 
     /// `ImGui::SeparatorText`: the label between two lines, as wide as the window's work width and as
