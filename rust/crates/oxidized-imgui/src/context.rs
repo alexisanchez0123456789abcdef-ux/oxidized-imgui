@@ -2002,8 +2002,6 @@ impl Context {
         // `window->ScrollbarY`: the content of the previous frame did not fit.
         let wants_scrollbar = !flags.contains(WindowFlags::NO_SCROLLBAR);
         let wants_horizontal = wants_scrollbar && flags.contains(WindowFlags::HORIZONTAL_SCROLLBAR);
-        // vail_size_from_last_frame: a window that just changed size decides with the size it had
-        // before, which is why a tiny window can skip a scrollbar its content would need.
         let avail_before = if inner_before.x > 0.0 || inner_before.y > 0.0 {
             inner_before
         } else {
@@ -3238,10 +3236,7 @@ impl Context {
 
     pub fn end_window(&mut self) {
         self.draw_list.finish_clip_scope();
-        if let Some(window) = self.windows.pop() {
-            // The window that closed most recently stays readable, because a helper that ends its own
-            // window (`ShowAboutWindow`) leaves nothing else to look at.
-            self.last_window = Some(window.clone());
+        if let Some(mut window) = self.windows.pop() {
             // `CalcWindowContentSizes`: the extent the layout reached, measured from the scrolled
             // start so scrolling does not change it.
             let content_size = Vec2 {
@@ -3276,6 +3271,11 @@ impl Context {
             self.list_parents.push(None);
             self.last_list = list;
             self.id_stack.pop();
+            // The window that closed most recently stays readable, because a helper that ends its own
+            // window (`ShowAboutWindow`) leaves nothing else to look at. It is recorded here, after the
+            // bookkeeping above, so its content extent is the one the layout reached.
+            window.content_extent = content_size;
+            self.last_window = Some(window);
         }
     }
 

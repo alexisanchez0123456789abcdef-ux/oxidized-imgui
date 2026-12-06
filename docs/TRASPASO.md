@@ -293,6 +293,31 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CORREGIDO Y ACOTADO (ronda 275): el registro de la ventana cerrada, y por que el About sigue sin golden
+
+**Corregido**: `last_window` se guardaba al principio de `end_window`, asi que la ventana que un helper cierra
+(`ShowAboutWindow`) quedaba registrada con `content_extent` en cero. Ahora se guarda al final, con el alcance que el
+layout alcanzo: el About mide **553 x 126** de contenido y **569 x 161** de ventana, y esas cifras ya se pueden leer.
+
+**Y el About sigue sin golden por esto**: el reference, en la trama 1, no dibuja barra de scroll; el port si, y eso mete
+165 elementos mas en el primer comando. La causa esta localizada en el bloque de decision de barras de `Begin` del
+reference (lineas 8610-8640 de `imgui.cpp`), que es mas fino que el del port:
+
+- compara `needed_size_from_last_frame = ContentSize + WindowPadding * 2` contra **el tamano completo** de la ventana (no
+  contra su interior), y elige entre el tamano actual y el interior de la trama anterior segun
+  `use_current_size_for_scrollbar_x/y` (cierto cuando la ventana acaba de aparecer o de cambiar de tamano);
+- suma a `avail_size_from_last_frame` los tamanos de barra de la trama anterior, para no realimentarse;
+- exige el flag `HorizontalScrollbar` para la barra horizontal.
+
+Se porto ese bloque entero y **se revirtio**: arreglaba el About pero rompia `window_min_size` (una ventana
+`AlwaysAutoResize` pedida a 16x16 acababa dibujando barra donde el reference no la tiene, porque su contenido se mide con
+`SkipItems` activo y el port no lo replica ahi). Sin ese ultimo detalle, el cambio no es seguro.
+
+**Medido con `autosize_probe.cpp`** (nuevo, con `build_autosize.bat`): en el reference una ventana autoajustada con
+`WindowPadding` 8 mide `Size = contenido + 8` (un solo relleno, el de la derecha/abajo), no `+16`: el contenido que se mide
+desde `Pos` ya lleva el relleno de la izquierda. El port suma `2*pad`, y por eso sus dos numeros parecen cuadrar por
+casualidad.
+
 ### PARCIAL (ronda 274): `ShowAboutWindow`, portado pero sin testigo todavia
 
 La ventana esta portada con el cuerpo del reference: la version (`IMGUI_VERSION (NUM)`), los seis `TextLinkOpenURL`,
