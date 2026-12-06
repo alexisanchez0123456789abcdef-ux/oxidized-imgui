@@ -1,0 +1,10 @@
+frame 0
+main id 11111111 pos 0.00 0.00 size 400.00 300.00 work_pos 0.00 0.00 work_size 400.00 300.00 flags 00000805 dpi 1.00
+window id 11111111 pos 0.00 0.00 size 400.00 300.00 work_pos 0.00 0.00 work_size 400.00 300.00 flags 00000805 dpi 1.00
+by_id id 11111111 pos 0.00 0.00 size 400.00 300.00 work_pos 0.00 0.00 work_size 400.00 300.00 flags 00000805 dpi 1.00
+  frame_begin 0.00 0.00 frame_end 400.00 300.00
+frame 1
+main id 11111111 pos 0.00 0.00 size 640.00 480.00 work_pos 0.00 0.00 work_size 640.00 480.00 flags 00000805 dpi 1.00
+window id 11111111 pos 0.00 0.00 size 640.00 480.00 work_pos 0.00 0.00 work_size 640.00 480.00 flags 00000805 dpi 1.00
+by_id id 11111111 pos 0.00 0.00 size 640.00 480.00 work_pos 0.00 0.00 work_size 640.00 480.00 flags 00000805 dpi 1.00
+  frame_begin 0.00 0.00 frame_end 640.00 480.00
