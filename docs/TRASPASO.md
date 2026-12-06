@@ -293,6 +293,24 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 270): `DebugFlashStyleColor`, y el temporizador que faltaba
+
+`DebugFlashStyleColor` no hacia nada. Ahora es lo del reference: guarda el color pedido y su valor original, y en cada
+`NewFrame` (donde el reference llama a `UpdateDebugToolFlashStyleColor`) recolorea ese slot recorriendo la rueda de tono
+(`cos(t*6)*0.5+0.5` como tono, `0.5` de saturacion y valor), descuenta el `DeltaTime` y, en la trama en que el contador
+llega a cero, devuelve el color prestado. Llamarla otra vez mientras corre reinicia el parpadeo en el color nuevo.
+
+El crate guarda los colores del estilo empaquetados, asi que cada trama empaqueta el valor animado; el reference anima un
+`ImVec4` en el sitio. Esta dicho en la doc: es el mismo color que ve un renderer, y el testigo compara justo eso.
+
+El metodo del `Context` se llama `flash_style_color` (sin el `debug_` del reference) porque el trait de compatibilidad expone
+ese nombre y un metodo inherente con el mismo nombre lo tapaba.
+
+**Testigo**: `rust/tools/ranges/flash_probe.cpp` (con `build_flash.bat`) lanza el parpadeo sobre `TitleBg` en la trama 0 y
+durante ocho tramas imprime el temporizador y el color empaquetado; `tests/flash.rs` repite el guion y compara las **8
+lineas** byte a byte: el temporizador coincide bit a bit (`3ecccccd` = 0.4, ..., `bdcccccb` = -0.1) y los colores tambien
+(`FF404280`, `FF407280`, ..., `FF0A0A0A` ya restaurado).
+
 ### CERRADA (ronda 268): `TableSetColumnWidth`, con las reglas del reference
 
 `SetColumnWidth` solo escribia el ancho de una columna fija, sin topes ni reparto. Ahora hay un port de `TableSetColumnWidth`

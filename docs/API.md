@@ -130,7 +130,7 @@ Mapa completo, generado comparando las 377 declaraciones de `imgui.h` con los `p
 | **Texto** | 6 | `TextColoredV`, `TextWrappedV`, `TextLink`, `Value` | si, sobre `text_v` |
 | **Estilo** | 6 | `StyleColorsDark/Light/Classic`, `ShowStyleEditor` | si, son tablas de colores |
 | **Slider vertical** | 3 | `VSliderFloat/Int/Scalar` | **hechos como horizontales**, con la diferencia escrita |
-| **Tablas** | 3 | `SetColumnWidth`, `TableSetBgColor`, `TableAngledHeadersRow` | si |
+| **Tablas** | 2 | `TableSetBgColor`, `TableAngledHeadersRow` | si |
 | **SetNext*** | 6 | `SetNextItemShortcut`, `SetNextItemStorageID`, `SetNextWindowClass` | depende de la maquinaria que falte |
 | **Drag and drop** | 1 | `SetDragDropPayload` | si, ampliando el payload |
 | **Fuentes** | 2 | `GetFontBaked`, `ShowFontSelector` | si |

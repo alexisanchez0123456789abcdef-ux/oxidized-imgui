@@ -618,6 +618,13 @@ pub struct Context {
     /// `ShowStyleSelector`'s `static int style_idx = -1`: which of the three colour sets was picked
     /// last, kept per context because the crate has no function statics.
     pub(crate) style_selector_index: i32,
+    /// `g.DebugFlashStyleColorTime`: how much of a `DebugFlashStyleColor` is left, zero when none runs.
+    pub(crate) debug_flash_style_time: f32,
+    /// `g.DebugFlashStyleColorIdx`: the colour being flashed, `None` for the reference's
+    /// `ImGuiCol_COUNT` sentinel.
+    pub(crate) debug_flash_style_idx: Option<crate::style::Col>,
+    /// `g.DebugFlashStyleColorBackup`: the colour to put back when the flash ends.
+    pub(crate) debug_flash_style_backup: u32,
     /// `g.NavId`: the item keyboard focus sits on, or zero for none.
     pub(crate) nav_id: ImGuiID,
     /// `g.NavCursorVisible`: whether focused items draw the navigation highlight.
@@ -880,6 +887,9 @@ impl Default for Context {
             deactivated_item: DeactivatedItem::default(),
             key_owners: [crate::key_owner::KeyOwner::default(); Key::COUNT],
             style_selector_index: -1,
+            debug_flash_style_time: 0.0,
+            debug_flash_style_idx: None,
+            debug_flash_style_backup: 0,
             nav_id: 0,
             nav_cursor_visible: true,
             nav_focus_request: None,
@@ -932,6 +942,8 @@ impl Context {
         self.hovered_id = None;
         self.windows_appearing.clear();
         self.time += self.io.delta_time as f64;
+        // `UpdateDebugToolFlashStyleColor()` runs here in `NewFrame`, before anything reads the style.
+        self.update_debug_tool_flash_style_color();
         self.update_keyboard_inputs();
         // `UpdateKeyboardInputs`: the ownership claimed last frame becomes the current one, and a key
         // that came up loses its owner on the frame after the release.
@@ -8684,6 +8696,50 @@ impl Context {
     /// The one place a style colour is written, so the tables above stay readable.
     pub fn set_style_color(&mut self, col: crate::style::Col, colour: [f32; 4]) {
         self.style.colors[col.index()] = self.style.color_u32_from(colour);
+    }
+    /// `DebugFlashStyleColorStop`: puts the colour back that the flash borrowed.
+    fn debug_flash_style_color_stop(&mut self) {
+        if let Some(idx) = self.debug_flash_style_idx.take() {
+            self.style.colors[idx.index()] = self.debug_flash_style_backup;
+        }
+    }
+
+    /// `ImGui::DebugFlashStyleColor`: flash one style colour for half a second so a caller can see
+    /// which slot a widget uses. Calling it again while one runs restarts the flash on the new colour,
+    /// as the reference does.
+    ///
+    /// The name drops the `debug_` prefix the reference gives it because the compatibility trait
+    /// exposes that spelling, and an inherent method of the same name would shadow it.
+    pub fn flash_style_color(&mut self, idx: crate::style::Col) {
+        self.debug_flash_style_color_stop();
+        self.debug_flash_style_time = 0.5;
+        self.debug_flash_style_idx = Some(idx);
+        self.debug_flash_style_backup = self.style.colors[idx.index()];
+    }
+
+    /// `g.DebugFlashStyleColorTime`: how much of the flash is left, `0` when none runs. Exposed because
+    /// the animation is what `DebugFlashStyleColor` is, and a test compares it frame by frame.
+    pub fn debug_flash_style_time(&self) -> f32 {
+        self.debug_flash_style_time
+    }
+
+    /// `UpdateDebugToolFlashStyleColor`, called from `NewFrame` before anything reads the style: the
+    /// colour cycles through the hue wheel, the timer runs down, and on the frame it reaches zero the
+    /// borrowed colour goes back.
+    fn update_debug_tool_flash_style_color(&mut self) {
+        if self.debug_flash_style_time <= 0.0 {
+            return;
+        }
+        let Some(idx) = self.debug_flash_style_idx else {
+            return;
+        };
+        let hue = (self.debug_flash_style_time * 6.0).cos() * 0.5 + 0.5;
+        let (r, g, b) = Self::color_convert_hsv_to_rgb(hue, 0.5, 0.5);
+        self.set_style_color(idx, [r, g, b, 1.0]);
+        self.debug_flash_style_time -= self.io.delta_time;
+        if self.debug_flash_style_time <= 0.0 {
+            self.debug_flash_style_color_stop();
+        }
     }
     /// `ImGui::StyleColorsDark`: the reference colours, slot by slot.
     pub fn style_colors_dark(&mut self) {
