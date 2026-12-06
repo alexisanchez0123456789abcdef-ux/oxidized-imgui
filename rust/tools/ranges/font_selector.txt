@@ -1,0 +1,22 @@
+frame 0
+  preview "ProggyClean.ttf" default 0 cursor 41000000 41f80000
+frame 1
+  preview "ProggyClean.ttf" default 0 cursor 41000000 41f80000
+frame 2
+  preview "ProggyClean.ttf" default 0 cursor 41000000 41f80000
+frame 3
+  preview "ProggyClean.ttf" default 0 cursor 41000000 41f80000
+frame 4
+  preview "ProggyClean.ttf" default 0 cursor 41000000 41f80000
+frame 5
+  preview "ProggyClean.ttf" default 0 cursor 41000000 41f80000
+frame 6
+  preview "ProggyClean.ttf" default 1 cursor 41000000 41f80000
+frame 7
+  preview "ProggyClean.ttf" default 1 cursor 41000000 41f80000
+frame 8
+  preview "ProggyClean.ttf" default 1 cursor 41000000 41f80000
+frame 9
+  preview "ProggyClean.ttf" default 1 cursor 41000000 41f80000
+frame 10
+  preview "ProggyClean.ttf" default 1 cursor 41000000 41f80000

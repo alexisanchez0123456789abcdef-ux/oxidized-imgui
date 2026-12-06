@@ -16,6 +16,9 @@ pub struct Glyph {
     pub offset: [f32; 4],
 }
 
+/// `ImFontConfig::Name` of the font `AddFontDefault` builds, which is what `GetDebugName` reports.
+pub const DEFAULT_FONT_NAME: &str = "ProggyClean.ttf";
+
 /// A font's metrics at its reference size, plus the glyphs that were pinned.
 #[derive(Clone, Debug)]
 pub struct Font {
@@ -27,6 +30,9 @@ pub struct Font {
     pub descent: f32,
     glyphs: Vec<(char, Glyph)>,
     fallback_advance: f32,
+    /// `ImFontConfig::Name`, which `ImFont::GetDebugName` hands out. The reference's `AddFontDefault`
+    /// names its font after the file it embeds, and every font the crate builds models that one.
+    name: String,
 }
 
 fn bits(value: u32) -> f32 {
@@ -47,6 +53,12 @@ fn glyph(advance: u32, uv: [u32; 4], offset: [u32; 4]) -> Glyph {
 }
 
 impl Font {
+    /// `ImFont::GetDebugName`: the name its source configuration carries, empty for the built-in font
+    /// the way the reference's default font is empty.
+    pub fn debug_name(&self) -> &str {
+        &self.name
+    }
+
     /// The reference's default font at size 13: scale 1, every advance 7 px, metrics and UVs taken
     /// from `tools/conformance`. The `u32` arguments are the raw floats the reference printed.
     pub fn reference_default() -> Self {
@@ -98,6 +110,7 @@ impl Font {
                 ),
             ],
             fallback_advance: 7.0,
+            name: DEFAULT_FONT_NAME.to_string(),
         }
     }
 
@@ -156,6 +169,7 @@ impl Font {
             descent: descent?,
             glyphs,
             fallback_advance,
+            name: DEFAULT_FONT_NAME.to_string(),
         })
     }
 
@@ -210,6 +224,7 @@ impl Font {
                 .first()
                 .map(|glyph| glyph.advance_x)
                 .unwrap_or(0.0),
+            name: DEFAULT_FONT_NAME.to_string(),
         }
     }
 
