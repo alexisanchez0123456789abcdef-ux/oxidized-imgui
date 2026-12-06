@@ -135,6 +135,12 @@ real —identificador `0x11111111`, banderas `IsPlatformWindow | OwnedByApp | Ca
 
 `ShowDemoWindow`, `ShowMetricsWindow`, `ShowDebugLogWindow`, `ShowIDStackToolWindow`, `ShowStyleEditor`.
 
+**`DebugStartItemPicker` funciona**: el selector de items sigue al item que estaba bajo el raton cuando acabo la trama
+anterior, dibuja su tooltip con el id, se cancela con Escape, reasigna su boton con Ctrl+Shift y, al pulsar, **apunta el
+id** del item en `debug_item_picker_break_id()` y se apaga. El reference ahi rompe en el depurador; un crate no tiene un
+punto de ruptura portable, asi que deja el id al host (documentado). Su tooltip aun no tiene golden: el reference aborta a
+mitad de la trama del clic y el tooltip del crate se mide en su primera trama.
+
 **`ShowAboutWindow` funciona y esta verificado**: dibuja la version, los seis enlaces con su linea, el separador, los
 creditos y la casilla de informacion de compilacion, y su volcado coincide con el del reference byte a byte (escenario
 `about_window`).

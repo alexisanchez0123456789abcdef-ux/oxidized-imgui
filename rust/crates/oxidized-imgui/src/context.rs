@@ -484,6 +484,15 @@ pub struct Context {
     focused_window: Option<String>,
     /// `g.HoveredId`: the widget under the mouse, which blocks the click-to-raise.
     hovered_id: Option<ImGuiID>,
+    /// `g.HoveredIdPreviousFrame`: who was hovered when the last frame ended, which is what the item
+    /// picker reads, because it runs before the current frame has hovered anything.
+    hovered_id_last_frame: Option<ImGuiID>,
+    /// `g.DebugItemPickerActive`: whether the item picker is following the mouse.
+    debug_item_picker_active: bool,
+    /// `g.DebugItemPickerMouseButton`: index into the three mouse buttons.
+    debug_item_picker_mouse_button: usize,
+    /// `g.DebugItemPickerBreakId`: the item the picker clicked on.
+    debug_item_picker_break_id: ImGuiID,
     active_id: Option<ImGuiID>,
     /// `ActiveIdClickOffset`: where inside the window (or the grip) the drag started.
     active_click_offset: Vec2,
@@ -829,6 +838,10 @@ impl Default for Context {
             focused_window: None,
 
             hovered_id: None,
+            hovered_id_last_frame: None,
+            debug_item_picker_active: false,
+            debug_item_picker_mouse_button: 0,
+            debug_item_picker_break_id: 0,
             active_id: None,
             active_click_offset: Vec2::default(),
             item_states: Vec::new(),
@@ -1005,6 +1018,9 @@ impl Context {
         // `UpdateMouseMovingWindowNewFrame`: the window being dragged follows the mouse, and the
         // drag ends the moment the button comes up.
         self.update_mouse_moving_window_new_frame();
+        // `UpdateDebugToolItemPicker`: the picker follows the item the mouse was over when the last
+        // frame ended, which is the only id settled by now.
+        self.update_debug_tool_item_picker();
     }
 
     /// `SetActiveID`: hand the active identifier to an item (or take it away with `None`).
@@ -3311,6 +3327,8 @@ impl Context {
         // `g.HoveredIdPreviousFrame = g.HoveredId`: the header the mouse is over now is the one the
         // next frame can report as hovered.
         self.header_hovered_last = self.header_hovered_next.take();
+        // `g.HoveredIdPreviousFrame = g.HoveredId`: the item picker of the next frame reads it.
+        self.hovered_id_last_frame = self.hovered_id;
         // `WasActive` for the next frame's hover search.
         self.last_frame_windows = self
             .frame_lists
@@ -8425,6 +8443,76 @@ impl Context {
         let centre = centre_y_ratio.clamp(0.0, 1.0);
         let scroll = target - self.style.window_padding.y * 2.0 * centre;
         self.set_scroll_y(scroll.max(0.0));
+    }
+
+    /// `ImGui::DebugStartItemPicker`: turns on the item picker, which the next frames update by
+    /// themselves. It is the debugger's tool for finding an item's id by clicking it.
+    ///
+    /// The name drops the `Debug` prefix the reference gives it, because the compatibility trait
+    /// exposes that spelling and an inherent method of the same name would shadow it.
+    pub fn start_item_picker(&mut self) {
+        self.debug_item_picker_active = true;
+    }
+
+    /// `UpdateDebugToolItemPicker`, run at the start of every frame: the picker follows the item under
+    /// the mouse, lets Escape abort it, remaps its button with Ctrl+Shift, and on a click records the
+    /// hovered id and stops. The reference breaks into the debugger there; a crate has no portable
+    /// breakpoint, so the id is kept in [`Context::debug_item_picker_break_id`] for the host to act on.
+    pub fn update_debug_tool_item_picker(&mut self) {
+        self.debug_item_picker_break_id = 0;
+        if !self.debug_item_picker_active {
+            return;
+        }
+        let hovered_id = self.hovered_id_last_frame.unwrap_or(0);
+        self.set_mouse_cursor(crate::io::MouseCursor::Hand);
+        if self.io.is_key_pressed(crate::io::Key::Escape) {
+            self.debug_item_picker_active = false;
+        }
+        let change_mapping = self.io.key_ctrl && self.io.key_shift;
+        let button = self.debug_item_picker_mouse_button;
+        if !change_mapping && self.is_mouse_clicked(button) && hovered_id != 0 {
+            self.debug_item_picker_break_id = hovered_id;
+            self.debug_item_picker_active = false;
+        }
+        if change_mapping {
+            for candidate in 0..3 {
+                if self.is_mouse_clicked(candidate) {
+                    self.debug_item_picker_mouse_button = candidate;
+                }
+            }
+        }
+        self.set_next_window_bg_alpha(0.70);
+        self.begin_tooltip();
+        self.text(&format!("HoveredId: 0x{hovered_id:08X}"));
+        self.text("Press ESC to abort picking.");
+        let button_names = ["Left", "Right", "Middle"];
+        if change_mapping {
+            self.text("Remap w/ Ctrl+Shift: click anywhere to select new mouse button.");
+        } else {
+            let colour = self.get_style_color_vec4(if hovered_id != 0 {
+                crate::style::Col::Text
+            } else {
+                crate::style::Col::TextDisabled
+            });
+            self.text_colored_v(
+                &format!(
+                    "Click {} Button to break in debugger! (remap w/ Ctrl+Shift)",
+                    button_names[button.min(2)]
+                ),
+                colour,
+            );
+        }
+        self.end_tooltip();
+    }
+
+    /// `g.DebugItemPickerBreakId`: the item the picker clicked on, zero until one is picked.
+    pub fn debug_item_picker_break_id(&self) -> ImGuiID {
+        self.debug_item_picker_break_id
+    }
+
+    /// Whether the item picker is still following the mouse.
+    pub fn debug_item_picker_active(&self) -> bool {
+        self.debug_item_picker_active
     }
 
     /// `ImGui::TextLink`: a bare link, drawn as text with a line under it in the link colour, with no

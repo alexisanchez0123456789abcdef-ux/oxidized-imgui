@@ -2979,6 +2979,58 @@ static void DumpAboutWindow()
     }
 }
 
+// item_picker: `DebugStartItemPicker` and the tooltip it draws while it follows the mouse. The picker
+// runs at the start of the frame and reads the item the mouse was over when the last one ended.
+static void DumpItemPicker()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario item_picker\n");
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    static char bake_order[95];
+    for (int i = 0; i < 95; i++)
+        bake_order[i] = (char)(32 + i);
+    for (int i = 0; i < 95; i++)
+        baked->FindGlyph((ImWchar)(unsigned char)bake_order[i]);
+    ImGui::NewFrame();
+    ImGui::EndFrame();
+    WriteWindowIconsFixture(font, bake_order, 95);
+
+    // The picker is started before the frames, and each frame puts the mouse on a button.
+    ImGui::DebugStartItemPicker();
+    // Two frames, the rest and the hover: the click that records the id aborts the reference here (a
+    // debugger hook it expects), so that half is pinned by the crate's own test instead.
+    const bool down[2] = { false, false };
+    for (int frame = 0; frame < 2; frame++)
+    {
+        io.DeltaTime = 0.1f;
+        io.MousePos = ImVec2(75.0f, 75.0f);
+        io.MouseDown[0] = down[frame];
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+            ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse);
+        ImGui::Button("Pick me");
+        ImGuiContext& g = *ImGui::GetCurrentContext();
+        printf("frame %d active %d break %08x hovered %08x tooltip %d\n", frame,
+            (int)g.DebugItemPickerActive, g.DebugItemPickerBreakId, g.HoveredId,
+            (int)(g.TooltipOverrideCount > 0 || ImGui::FindWindowByName("##Tooltip_00") != NULL));
+        // The tooltip is its own window, drawn and closed inside NewFrame.
+        ImGuiWindow* tooltip = ImGui::FindWindowByName("##Tooltip_00");
+        if (tooltip != NULL)
+            DumpDrawListBody(*tooltip->DrawList);
+        ImGui::End();
+        ImGui::Render();
+    }
+}
+
 // text_link: `TextLink` at rest, hovered and held. It draws no frame: the text in the link colour with a
 // line under it, brightened while the mouse is on it and more while it is held.
 static void FrameTextLink(float mx, float my, bool down, bool dump)
@@ -11383,6 +11435,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "about_window") == 0)
     {
         DumpAboutWindow();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "item_picker") == 0)
+    {
+        DumpItemPicker();
         ImGui::DestroyContext();
         return 0;
     }

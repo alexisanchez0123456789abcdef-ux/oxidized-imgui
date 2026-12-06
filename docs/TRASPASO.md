@@ -293,6 +293,26 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### PARCIAL (ronda 278): `DebugStartItemPicker`, el selector de items
+
+Portado el par del reference: `DebugStartItemPicker` (metodo `start_item_picker`, porque el trait expone el nombre del
+reference y un inherente igual lo tapaba) y `UpdateDebugToolItemPicker`, que corre al principio de cada trama. El selector
+lee `g.HoveredIdPreviousFrame`, que el crate guarda ahora al cerrar la trama; pone el cursor de mano; se cancela con
+Escape; reasigna su boton con Ctrl+Shift; y al pulsar apunta el id en `debug_item_picker_break_id()` y se apaga. Donde el
+reference rompe en el depurador, el crate deja el id al host: Rust estable no tiene un punto de ruptura portable, y esta
+dicho en la doc del metodo.
+
+**Testigo**: `tests/item_picker.rs`, dos pruebas —el clic apunta el id del item bajo el raton y apaga el selector, y
+Escape lo cancela sin apuntar nada—. Las dos pasan.
+
+**Lo que falta para el golden**: el escenario `item_picker` del driver y `item_picker_dump()` estan escritos pero **sin
+registrar**. Dos motivos, los dos medidos:
+
+- El reference **aborta (codigo 3)** en la trama del clic: espera un hook de depurador que el driver no tiene. Por eso el
+  volcado del reference solo cubre las dos primeras tramas (reposo y hover), y el clic queda probado en Rust.
+- El tooltip del crate se mide en su primera trama (como los popups) y el del reference ya dibuja, asi que los volcados no
+  cuadran (`cmd_count 2` contra `3`).
+
 ### CERRADA (ronda 277): `ShowAboutWindow` con testigo, y las dos reglas que le faltaban al crate
 
 Con los numeros del reference a la vista (sonda `scrollbar_probe.cpp`, nueva) salieron **dos reglas** que el crate no
