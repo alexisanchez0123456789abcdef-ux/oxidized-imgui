@@ -2932,6 +2932,53 @@ static void DumpTablesColumnBounds()
     ImGui::End();
     ImGui::EndFrame();
 }
+// about_window: `ShowAboutWindow` with the window placed and its build information folded, which is the
+// state it opens in. The links are `TextLinkOpenURL`, so the dump carries their lines too.
+static void DumpAboutWindow()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario about_window\n");
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    // Every printable ASCII character, since the About box's text is all ASCII.
+    static char bake_order[95];
+    for (int i = 0; i < 95; i++)
+        bake_order[i] = (char)(32 + i);
+    for (int i = 0; i < 95; i++)
+        baked->FindGlyph((ImWchar)(unsigned char)bake_order[i]);
+    // The window's border, the separator and the checkbox tick are anti-aliased strokes, so the fixture
+    // carries the atlas line table too, which only exists once a frame has prepared the draw-list data.
+    ImGui::NewFrame();
+    ImGui::EndFrame();
+    WriteWindowIconsFixture(font, bake_order, 95);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::ShowAboutWindow(NULL);
+        ImGuiContext& g = *ImGui::GetCurrentContext();
+        ImGuiWindow* window = g.Windows[g.Windows.Size - 1];
+        printf("frame %d size %08x %08x\n", frame, Bits(window->Size.x), Bits(window->Size.y));
+        printf("frame %d content %08x %08x\n", frame,
+            Bits(window->DC.CursorMaxPos.x - window->Pos.x),
+            Bits(window->DC.CursorMaxPos.y - window->Pos.y));
+        ImDrawList* dl = window->DrawList;
+        if (frame == 1)
+            DumpDrawListBody(*dl);
+        ImGui::Render();
+    }
+}
+
 // text_link: `TextLink` at rest, hovered and held. It draws no frame: the text in the link colour with a
 // line under it, brightened while the mouse is on it and more while it is held.
 static void FrameTextLink(float mx, float my, bool down, bool dump)
@@ -11307,6 +11354,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "tables_cell_bg_twice") == 0)
     {
         DumpTablesCellBgTwice();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "about_window") == 0)
+    {
+        DumpAboutWindow();
         ImGui::DestroyContext();
         return 0;
     }

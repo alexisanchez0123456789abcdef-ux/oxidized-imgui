@@ -131,9 +131,14 @@ real —identificador `0x11111111`, banderas `IsPlatformWindow | OwnedByApp | Ca
 
 **Por que**: el crate asigna con Rust y no expone un asignador intercambiable.
 
-### Ventanas de demo y debug (6)
+### Ventanas de demo y debug (5)
 
-`ShowDemoWindow`, `ShowMetricsWindow`, `ShowDebugLogWindow`, `ShowIDStackToolWindow`, `ShowAboutWindow`, `ShowStyleEditor`.
+`ShowDemoWindow`, `ShowMetricsWindow`, `ShowDebugLogWindow`, `ShowIDStackToolWindow`, `ShowStyleEditor`.
+
+**`ShowAboutWindow` funciona** (version, los seis enlaces, el separador, los creditos y la casilla de informacion de
+compilacion), aunque **su testigo contra el reference esta pendiente**: la caja se autoajusta unos ocho pixeles mas
+estrecha que la del reference y acaba mostrando una barra de scroll que el reference no tiene. Esta diagnosticado en el
+traspaso y es lo siguiente.
 
 **Por que**: son ~2500 lineas de C++ que no se portaron. **Si tu programa llama a `ShowDemoWindow`, no veras nada.**
 

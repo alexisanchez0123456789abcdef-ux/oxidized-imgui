@@ -1320,8 +1320,10 @@ impl Context {
     pub fn show_debug_log_window(&mut self, _open: Option<&mut bool>) {}
     /// `ImGui::ShowIDStackToolWindow`, not available.
     pub fn show_id_stack_tool_window(&mut self, _open: Option<&mut bool>) {}
-    /// `ImGui::ShowAboutWindow`, not available.
-    pub fn show_about_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowAboutWindow`: the About box, with the reference's body.
+    pub fn show_about_window(&mut self, open: Option<&mut bool>) {
+        self.about_window(open);
+    }
     /// `ImGui::ShowStyleEditor`, not available.
     pub fn show_style_editor(&mut self, _style: *mut core::ffi::c_void) {}
     /// `ImGui::ShowStyleSelector`: a combo that switches between the three built-in colour sets and
