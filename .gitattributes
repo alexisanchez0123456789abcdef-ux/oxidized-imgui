@@ -28,3 +28,30 @@ Makefile text eol=lf
 *.png binary
 *.ttf binary
 *.lib binary
+
+# The Dear ImGui tree this crate ports.
+#
+# `imgui.cpp`, `imgui_draw.cpp`, `imgui_tables.cpp`, `imgui_widgets.cpp`, `imgui_demo.cpp`, the
+# headers that go with them, `backends/`, `examples/` and `misc/` are upstream Dear ImGui, checked in
+# at the pinned version because the conformance driver compiles them: its dumps are the 193 goldens the
+# Rust port is compared against, byte for byte. They are the reference and the oracle, not this
+# project's source, so they are marked vendored and stay out of the language statistics. The project's
+# own code is `rust/`.
+#
+# Keep this list in step with the reference files: anything upstream belongs here.
+/imgui.cpp linguist-vendored
+/imgui_draw.cpp linguist-vendored
+/imgui_tables.cpp linguist-vendored
+/imgui_widgets.cpp linguist-vendored
+/imgui_demo.cpp linguist-vendored
+/imgui.h linguist-vendored
+/imgui_internal.h linguist-vendored
+/imgui_tables.h linguist-vendored
+/imgui_widgets.h linguist-vendored
+/imconfig.h linguist-vendored
+/imstb_rectpack.h linguist-vendored
+/imstb_textedit.h linguist-vendored
+/imstb_truetype.h linguist-vendored
+/backends/** linguist-vendored
+/examples/** linguist-vendored
+/misc/** linguist-vendored
