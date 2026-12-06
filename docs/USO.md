@@ -173,11 +173,16 @@ acorde que decide quien gana cuando varios ofrecen el mismo atajo.
 `IsItemToggledOpen` leen el estado real del item que se acaba de enviar, verificado frame a frame contra el reference (rondas
 244 a 249).
 
-### Tablas y debug (3)
+### Tablas y debug (2)
 
-`TableAngledHeadersRow`, `DebugStartItemPicker`, `DebugFlashStyleColor`.
+`TableAngledHeadersRow`, `DebugStartItemPicker`.
 
-**Por que**: no hay cabeceras inclinadas, ni herramientas de debug, ni temporizador para el parpadeo.
+**Por que**: no hay cabeceras inclinadas ni la herramienta de seleccion de items (que imprime la ficha del item por
+consola).
+
+**`DebugFlashStyleColor` si funciona**: parpadea un color del estilo durante medio segundo recorriendo la rueda de tono, y
+devuelve el color prestado al terminar; verificado trama a trama contra el reference (los colores empaquetados y el
+temporizador coinciden bit a bit).
 
 **`SetColumnWidth` si funciona**: fija el ancho de una columna con las reglas del reference (una columna fija que no
 sigue a una elastica se lleva el cambio; las demas lo comparten con su vecina para que la suma no cambie), incluido el

@@ -1,0 +1,8 @@
+frame 0 time 3ecccccd packed FF404280
+frame 1 time 3e99999a packed FF407280
+frame 2 time 3e4cccce packed FF548040
+frame 3 time 3dcccccf packed FF804045
+frame 4 time 32800000 packed FF614080
+frame 5 time bdcccccb packed FF0A0A0A
+frame 6 time bdcccccb packed FF0A0A0A
+frame 7 time bdcccccb packed FF0A0A0A

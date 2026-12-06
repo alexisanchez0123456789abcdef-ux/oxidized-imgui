@@ -1117,9 +1117,15 @@ impl Context {
     /// does not have.
     pub fn debug_start_item_picker(&mut self) {}
 
-    /// `ImGui::DebugFlashStyleColor`: flashing needs the animation the crate has no timer for.
+    /// `ImGui::DebugFlashStyleColor`: cycles one style colour through the hue wheel for half a second so
+    /// a caller can see which slot a widget uses. The animation runs in `NewFrame` as the reference's
+    /// `UpdateDebugToolFlashStyleColor` does, and the borrowed colour goes back when the timer ends.
+    ///
+    /// What it does not cover: the reference paints the colour as an `ImVec4` it animates in place; the
+    /// crate keeps style colours packed, so each frame's animated value is packed on the way in, which is
+    /// what a renderer sees anyway.
     pub fn debug_flash_style_color(&mut self, idx: crate::style::Col) {
-        let _ = idx;
+        self.flash_style_color(idx);
     }
 
     /// `ImGui::DebugLog`: goes to the same log the ordinary calls use.
