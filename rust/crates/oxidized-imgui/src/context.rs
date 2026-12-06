@@ -6280,22 +6280,14 @@ impl Context {
         opens
     }
 
-    /// `TableSetColumnWidth`: the width the resize drag writes, inner width without padding. A fixed column
-    /// takes it and the following columns are merely offset, which is the reference's preferred path.
+    /// `TableSetColumnWidth`: what the resize drag and a program both write, inner width without
+    /// padding. `Table::set_column_width` holds the reference's rules about which column shares the
+    /// change; this only hands the table over and back.
     pub fn table_set_column_width(&mut self, column_n: i32, width: f32) {
         let Some(mut table) = self.table.take() else {
             return;
         };
-        if table.layout_locked || column_n < 0 || column_n >= table.columns.len() as i32 {
-            self.table = Some(table);
-            return;
-        }
-        let min_width = self.style.frame_padding.x.max(1.0);
-        let n = column_n as usize;
-        let width_0 = width.max(min_width);
-        if table.columns[n].flags & crate::tables::column_flags::WIDTH_FIXED != 0 {
-            table.columns[n].width_request = width_0;
-        }
+        table.set_column_width(column_n, width);
         self.table = Some(table);
     }
 

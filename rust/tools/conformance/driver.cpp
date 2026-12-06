@@ -2932,6 +2932,70 @@ static void DumpTablesColumnBounds()
     ImGui::End();
     ImGui::EndFrame();
 }
+// tables_column_width: TableSetColumnWidth from the body, on the frame before the layout locks. The
+// first column is asked for 120 where it declared 60, and the fixed path gives it that width while the
+// columns after it are merely offset.
+static void DumpTablesColumnWidth()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario tables_column_width\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[3] = { 'A', 'B', 'C' };
+    for (char c : bake_order)
+        baked->FindGlyph((ImWchar)c);
+    WriteGlyphFixture(font, bake_order, 3);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    for (int frame = 0; frame < 3; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(320.0f, 160.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        const ImVec2 window_pos = ImGui::GetWindowPos();
+        ImGui::BeginTable("T", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV,
+            ImVec2(0.0f, 0.0f), 0.0f);
+        ImGui::TableSetupColumn("A", ImGuiTableColumnFlags_WidthFixed, 60.0f);
+        ImGui::TableSetupColumn("B", ImGuiTableColumnFlags_WidthFixed, 80.0f);
+        ImGui::TableSetupColumn("C", ImGuiTableColumnFlags_WidthFixed, 100.0f);
+        if (frame == 1)
+        {
+            // Before any row, which is when the layout is not locked. The reference asserts that the
+            // table already knows its minimum column width, which only a first layout gives it, so the
+            // call belongs on the second frame and its effect is drawn on the third.
+            ImGui::TableSetColumnWidth(0, 120.0f);
+        }
+        ImGui::TableHeadersRow();
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::Text("A");
+        ImGui::TableNextColumn();
+        ImGui::Text("B");
+        ImGui::TableNextColumn();
+        ImGui::Text("C");
+        ImGui::EndTable();
+        const ImVec2 after = PSub(ImGui::GetCursorScreenPos(), window_pos);
+        printf("frame %d after %08x %08x\n", frame, Bits(after.x), Bits(after.y));
+        ImGui::End();
+        if (frame == 2)
+            DumpDrawListBody(*dl);
+        ImGui::EndFrame();
+    }
+}
+
 // tables_cell_bg_twice: two `TableSetBgColor(CellBg)` calls on the same cell. The second one replaces
 // the first (the reference only appends when the column changes), while the next cell keeps its own.
 static void DumpTablesCellBgTwice()
@@ -11187,6 +11251,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "tables_cell_bg_twice") == 0)
     {
         DumpTablesCellBgTwice();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "tables_column_width") == 0)
+    {
+        DumpTablesColumnWidth();
         ImGui::DestroyContext();
         return 0;
     }

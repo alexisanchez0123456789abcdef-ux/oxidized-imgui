@@ -170,6 +170,12 @@ pub struct TableColumn {
     pub content_width: f32,
     /// `column->NextEnabledColumn`: the next visible column, `-1` for the last one.
     pub next_enabled_column: i32,
+    /// `column->WidthMax`: the widest this column may get where it sits, which
+    /// `TableCalcMaxColumnWidth` resolves during the layout and `TableSetColumnWidth` clamps to.
+    pub width_max: f32,
+    /// `column->IndexWithinEnabledSet`: where the column sits among the enabled ones, which the
+    /// maximum-width rule counts from.
+    pub index_within_enabled_set: i32,
 }
 
 /// The state of the table being built, `ImGuiTable`, reduced to what the first cut needs.
@@ -286,6 +292,10 @@ pub struct Table {
     pub work_rect: (Vec2, Vec2),
     /// `table->BgClipRect`: where the row backgrounds are clipped, `InnerClipRect` here.
     pub bg_clip: (Vec2, Vec2),
+    /// `table->MinColumnWidth`: the narrowest a column may be, `max(1, FramePadding.x)`.
+    pub min_column_width: f32,
+    /// `table->ColumnsEnabledCount`: how many columns the layout kept enabled.
+    pub columns_enabled_count: usize,
 }
 
 impl Table {
@@ -801,6 +811,8 @@ impl Table {
         }
         let policy = self.flags & table_flags::SIZING_MASK;
         let min_column_width = frame_padding_x.max(1.0);
+        // `table->MinColumnWidth`: kept on the table because `TableSetColumnWidth` clamps with it.
+        self.min_column_width = min_column_width;
         let resizable = self.flags & table_flags::RESIZABLE != 0;
         // [Part 3a] The width each column would need for its contents, and the sums the stretch
         // policy needs: a column declared without a width flag follows the table policy, which is
@@ -930,6 +942,11 @@ impl Table {
             }
         }
 
+        // `WorkRect` is resolved before the columns are walked, because the maximum width a column may
+        // reach is measured against it.
+        self.work_rect = self.outer_rect;
+        self.work_rect.0.y = self.row_origin_y;
+
         // The column chain: the first column starts one spacing before the table's content start,
         // each column begins where the previous one ended, and the walk follows the display order the
         // reorder drag rewrites.
@@ -945,10 +962,14 @@ impl Table {
             .copied()
             .filter(|n| self.columns[*n as usize].enabled)
             .collect();
+        self.columns_enabled_count = enabled_order.len();
         for (order_n, column_n) in enabled_order.iter().enumerate() {
             let n = *column_n as usize;
             let next_enabled_column = enabled_order.get(order_n + 1).copied().unwrap_or(-1);
             let sorted = self.sort_orders.get(n).copied().unwrap_or(-1) != -1;
+            // `TableCalcMaxColumnWidth` needs the whole table, so it is resolved before the column is
+            // borrowed mutably.
+            let width_max = self.calc_max_column_width_at(n, order_n as i32);
             let Some(column) = self.columns.get_mut(n) else {
                 continue;
             };
@@ -959,6 +980,15 @@ impl Table {
             }
             column.next_enabled_column = next_enabled_column;
             column.min_x = min_x;
+            column.index_within_enabled_set = order_n as i32;
+            // `column->WidthMax = TableCalcMaxColumnWidth(...)`, then the two clamps the reference
+            // applies right after it: a column cannot reach past what its position allows, and cannot
+            // fall below the minimum width the table allows.
+            column.width_max = width_max;
+            column.width_given = column.width_given.min(column.width_max);
+            column.width_given = column
+                .width_given
+                .max(column.width_request.min(min_column_width));
             column.work_min_x = min_x + self.cell_spacing_x1 + self.cell_padding_x;
             column.max_x =
                 column.work_min_x + column.width_given + self.cell_padding_x + self.cell_spacing_x2;
@@ -986,8 +1016,6 @@ impl Table {
         }
         // The columns keep their declared index as their identity; only the chain above moves.
 
-        self.work_rect = self.outer_rect;
-        self.work_rect.0.y = self.row_origin_y;
         self.bg_clip = self.inner_clip;
         self.row_cell_padding_y = cell_padding.y;
         self.row_pos_y1 = self.row_origin_y;
@@ -1078,6 +1106,190 @@ impl Table {
         Vec2 {
             x: self.columns[column].work_min_x,
             y: self.row_pos_y1 + self.row_cell_padding_y,
+        }
+    }
+    /// `TableCalcMaxColumnWidth`: how wide a column may get before it would push the later ones out of
+    /// the table. Only the two layout cases the crate models are here: a horizontally scrolling table
+    /// (where the frozen columns cannot reach past the visible width) and the default one, where the
+    /// columns share `WorkRect`.
+    ///
+    /// What it does not cover: `ImGuiTableFlags_NoKeepColumnsVisible`, which the crate has no flag for
+    /// and which would lift the limit; the reference answers `FLT_MAX` for it too when the table does
+    /// not scroll horizontally.
+    pub fn calc_max_column_width(&self, column_n: usize) -> f32 {
+        let index_within_enabled_set = self
+            .columns
+            .get(column_n)
+            .map(|column| column.index_within_enabled_set)
+            .unwrap_or(-1);
+        self.calc_max_column_width_at(column_n, index_within_enabled_set)
+    }
+
+    /// The same calculation while the layout is still walking, where the column's place in the enabled
+    /// set is the one the walk is at rather than the one stored last frame.
+    fn calc_max_column_width_at(&self, column_n: usize, index_within_enabled_set: i32) -> f32 {
+        let Some(column) = self.columns.get(column_n) else {
+            return f32::MAX;
+        };
+        let min_column_distance = self.min_column_width
+            + self.cell_padding_x * 2.0
+            + self.cell_spacing_x1
+            + self.cell_spacing_x2;
+        if self.flags & table_flags::SCROLL_X != 0 {
+            let display_order = self.display_orders.get(column_n).copied().unwrap_or(-1);
+            if display_order >= 0 && display_order < self.freeze_columns_request {
+                let max_width = (self.inner_clip.1.x
+                    - (self.freeze_columns_request - display_order) as f32 * min_column_distance)
+                    - column.min_x;
+                return max_width
+                    - self.outer_padding_x
+                    - self.cell_padding_x
+                    - self.cell_spacing_x2;
+            }
+            return f32::MAX;
+        }
+        // A table that does not scroll horizontally shrinks its columns losslessly so they all stay
+        // visible, which bounds how far the last one may reach.
+        let max_width = self.work_rect.1.x
+            - (self.columns_enabled_count as f32 - index_within_enabled_set as f32 - 1.0)
+                * min_column_distance
+            - column.min_x;
+        max_width - self.cell_spacing_x2 - self.cell_padding_x * 2.0 - self.outer_padding_x
+    }
+
+    /// `TableUpdateColumnsWeightFromWidth`: after a resize gave the stretch columns new widths, their
+    /// weights become proportional to those widths, so the shares hold on the next layout.
+    fn update_columns_weight_from_width(&mut self) {
+        let mut visible_width = 0.0f32;
+        let mut visible_weight = 0.0f32;
+        for column in &self.columns {
+            if !column.enabled || column.flags & column_flags::WIDTH_STRETCH == 0 {
+                continue;
+            }
+            visible_width += column.width_request;
+            visible_weight += column.stretch_weight;
+        }
+        if visible_width <= 0.0 || visible_weight <= 0.0 {
+            return;
+        }
+        for column in &mut self.columns {
+            if !column.enabled || column.flags & column_flags::WIDTH_STRETCH == 0 {
+                continue;
+            }
+            column.stretch_weight = (column.width_request / visible_width) * visible_weight;
+        }
+    }
+
+    /// The left-most stretched column by display order, `-1` when the table has none.
+    fn left_most_stretched_column(&self) -> i32 {
+        let mut found = -1;
+        for (order_n, column_n) in self.display_order_to_index.iter().enumerate() {
+            let n = *column_n as usize;
+            let Some(column) = self.columns.get(n) else {
+                continue;
+            };
+            if column.enabled && column.flags & column_flags::WIDTH_STRETCH != 0 {
+                found = *column_n;
+                let _ = order_n;
+                break;
+            }
+        }
+        found
+    }
+
+    /// The enabled column before `column_n` in display order, `-1` when there is none.
+    fn prev_enabled_column(&self, column_n: i32) -> i32 {
+        let order = self
+            .display_orders
+            .get(column_n as usize)
+            .copied()
+            .unwrap_or(-1);
+        if order <= 0 {
+            return -1;
+        }
+        for order_n in (0..order as usize).rev() {
+            let Some(column_n) = self.display_order_to_index.get(order_n).copied() else {
+                continue;
+            };
+            if self
+                .columns
+                .get(column_n as usize)
+                .map(|column| column.enabled)
+                .unwrap_or(false)
+            {
+                return column_n;
+            }
+        }
+        -1
+    }
+
+    /// `TableSetColumnWidth`: what a program (or, in the reference, a resize drag) sets a column's width
+    /// to. The effect lands on the next frame, because the widths a frame draws with are resolved before
+    /// the body runs.
+    ///
+    /// The reference asserts that the layout is not locked, which holds for its own callers (the resize
+    /// drag runs inside `TableUpdateLayout`); a program calling it from the body would trip that assert
+    /// in a debug build. The crate accepts the call from either place and applies it to the next layout,
+    /// which is what a caller of either kind wants.
+    ///
+    /// The algebra is the reference's: a fixed column that does not sit after a stretched one simply
+    /// takes the new width, and anything else shares the change with its next (or previous) enabled
+    /// column so their sum stays the same; a stretched column's weight then follows its new width.
+    ///
+    /// What it does not cover: `table->IsSettingsDirty`, which the reference sets so the `.ini` writer
+    /// saves the new width; the crate has no table settings writer.
+    pub fn set_column_width(&mut self, column_n: i32, width: f32) {
+        if column_n < 0 || column_n as usize >= self.columns.len() {
+            return;
+        }
+        let column_0 = self.columns[column_n as usize].clone();
+        // A table whose columns were declared after the first frame has not laid out yet, so it has
+        // neither a minimum width nor a maximum: the call still records the request and the next layout
+        // clamps it.
+        let min_width = if self.min_column_width > 0.0 {
+            self.min_column_width
+        } else {
+            1.0
+        };
+        let max_width = if column_0.width_max > 0.0 {
+            min_width.max(column_0.width_max)
+        } else {
+            f32::MAX
+        };
+        let width = width.clamp(min_width, max_width);
+        if column_0.width_given == width || column_0.width_request == width {
+            return;
+        }
+        let next = column_0.next_enabled_column;
+        // The preferred path: a fixed column that no stretched column precedes.
+        let left_most_stretched = self.left_most_stretched_column();
+        let fixed_path = column_0.flags & column_flags::WIDTH_FIXED != 0
+            && (next == -1
+                || left_most_stretched == -1
+                || self.display_orders[left_most_stretched as usize]
+                    >= self.display_orders[column_n as usize]);
+        if fixed_path {
+            self.columns[column_n as usize].width_request = width;
+            return;
+        }
+        let mut column_1 = next;
+        if column_1 == -1 {
+            column_1 = self.prev_enabled_column(column_n);
+        }
+        if column_1 == -1 {
+            return;
+        }
+        let old_0 = column_0.width_request;
+        let old_1 = self.columns[column_1 as usize].width_request;
+        let new_1 = (old_1 - (width - old_0)).max(min_width);
+        let new_0 = old_0 + old_1 - new_1;
+        self.columns[column_n as usize].width_request = new_0;
+        self.columns[column_1 as usize].width_request = new_1;
+        if (self.columns[column_n as usize].flags | self.columns[column_1 as usize].flags)
+            & column_flags::WIDTH_STRETCH
+            != 0
+        {
+            self.update_columns_weight_from_width();
         }
     }
 }
