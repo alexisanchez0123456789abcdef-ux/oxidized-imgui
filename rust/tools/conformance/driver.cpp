@@ -8026,6 +8026,47 @@ static void DumpSameLineOffset()
     }
 }
 
+// user_guide: ShowUserGuide's own lines and bullets, drawn into a plain window. Every printable ASCII
+// character is baked, because the guide's text is all ASCII.
+static void DumpUserGuide()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario user_guide\n");
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    static char bake_order[95];
+    for (int i = 0; i < 95; i++)
+        bake_order[i] = (char)(32 + i);
+    for (int i = 0; i < 95; i++)
+        baked->FindGlyph((ImWchar)(unsigned char)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 95);
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(420.0f, 560.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImGui::ShowUserGuide();
+        ImGui::End();
+        if (frame == 1)
+            DumpDrawListBody(*dl);
+        ImGui::EndFrame();
+    }
+}
+
 // arrow_button: ArrowButton is a square framed button with an arrow inside, GetFrameHeight() on each
 // side, and the arrow centred at max(0, (size - FontSize) * 0.5) from the frame corner.
 static void DumpArrowButton()
@@ -10300,6 +10341,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "arrow_button") == 0)
     {
         DumpArrowButton();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "user_guide") == 0)
+    {
+        DumpUserGuide();
         ImGui::DestroyContext();
         return 0;
     }

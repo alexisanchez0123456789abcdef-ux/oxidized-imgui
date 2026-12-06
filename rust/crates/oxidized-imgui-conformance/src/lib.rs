@@ -183,6 +183,7 @@ pub const SCENARIOS: &[&str] = &[
     "set_next_item_open",
     "close_current_popup",
     "small_button",
+    "user_guide",
     "same_line_offset",
     "arrow_button",
     "rect_filled_aa",
@@ -9100,6 +9101,55 @@ pub fn same_line_offset_dump() -> String {
     out
 }
 
+/// The `user_guide` scenario: `ShowUserGuide`'s own lines and bullets, drawn into a plain window, with
+/// every printable ASCII glyph baked because the guide's text is all ASCII.
+pub fn user_guide_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/user_guide.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("user guide fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    // The bullets are filled circles, which the crate draws as anti-aliased strokes sampling the atlas
+    // line table the fixture carries.
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario user_guide\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 420.0, y: 560.0 }),
+            true,
+        );
+        ctx.show_user_guide();
+        ctx.end_window();
+        if frame == 1 {
+            let body = dump("user_guide", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(&format!("{line}\n"));
+            }
+        }
+        ctx.end_frame();
+    }
+    out
+}
+
 /// The `arrow_button` scenario: `ArrowButton` is a square framed button with an arrow inside,
 /// `GetFrameHeight()` on each side, and the arrow centred on the frame.
 pub fn arrow_button_dump() -> String {
@@ -11299,6 +11349,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "set_next_item_open" => Some(set_next_item_open_dump()),
         "close_current_popup" => Some(close_current_popup_dump()),
         "small_button" => Some(small_button_dump()),
+        "user_guide" => Some(user_guide_dump()),
         "same_line_offset" => Some(same_line_offset_dump()),
         "arrow_button" => Some(arrow_button_dump()),
         "rect_filled_aa" => Some(rect_filled_aa_dump()),
