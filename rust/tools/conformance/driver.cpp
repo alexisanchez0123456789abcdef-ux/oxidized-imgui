@@ -2932,6 +2932,62 @@ static void DumpTablesColumnBounds()
     ImGui::End();
     ImGui::EndFrame();
 }
+// text_link: `TextLink` at rest, hovered and held. It draws no frame: the text in the link colour with a
+// line under it, brightened while the mouse is on it and more while it is held.
+static void FrameTextLink(float mx, float my, bool down, bool dump)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(mx, my);
+    io.MouseDown[0] = down;
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+    ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    ImGui::Begin("W", NULL, flags);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 window_pos = ImGui::GetWindowPos();
+    const bool pressed = ImGui::TextLink("Link");
+    const ImVec2 mn = ImGui::GetItemRectMin();
+    const ImVec2 mx2 = ImGui::GetItemRectMax();
+    printf("  link pressed %d rect %08x %08x %08x %08x cursor %d\n", (int)pressed,
+        Bits(mn.x - window_pos.x), Bits(mn.y - window_pos.y), Bits(mx2.x - window_pos.x),
+        Bits(mx2.y - window_pos.y), (int)ImGui::GetMouseCursor());
+    ImGui::End();
+    if (dump)
+        DumpDrawListBody(*dl);
+    ImGui::EndFrame();
+}
+
+static void DumpTextLink()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario text_link\n");
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    // Every letter of the link, since the reference bakes on demand and would otherwise draw its
+    // fallback glyph for the letters it has not seen.
+    const char bake_order[4] = { 'L', 'i', 'n', 'k' };
+    for (char c : bake_order)
+        baked->FindGlyph((ImWchar)c);
+    WriteGlyphFixture(font, bake_order, 4);
+
+    // The link sits at the window's content origin, (68,68) on screen.
+    printf("frame 0\n");
+    FrameTextLink(0.0f, 0.0f, false, true);
+    printf("frame 1\n");
+    FrameTextLink(75.0f, 75.0f, false, true);
+    printf("frame 2\n");
+    FrameTextLink(75.0f, 75.0f, true, true);
+}
+
 // tables_column_width: TableSetColumnWidth from the body, on the frame before the layout locks. The
 // first column is asked for 120 where it declared 60, and the fixed path gives it that width while the
 // columns after it are merely offset.
@@ -11251,6 +11307,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "tables_cell_bg_twice") == 0)
     {
         DumpTablesCellBgTwice();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "text_link") == 0)
+    {
+        DumpTextLink();
         ImGui::DestroyContext();
         return 0;
     }

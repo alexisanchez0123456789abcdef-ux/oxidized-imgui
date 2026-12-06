@@ -183,6 +183,7 @@ pub const SCENARIOS: &[&str] = &[
     "set_next_item_open",
     "close_current_popup",
     "small_button",
+    "text_link",
     "tables_column_width",
     "user_guide",
     "same_line_offset",
@@ -9227,6 +9228,66 @@ pub fn tables_column_width_dump() -> String {
     out
 }
 
+/// The `text_link` scenario: `TextLink` at rest, hovered and held. It draws no frame, so the dump shows
+/// the text in the link colour and the line under it, which brightens with the mouse.
+pub fn text_link_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/text_link.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("text link fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario text_link\n");
+
+    // The link sits at the window's content origin, (68,68) on screen; the three frames put the mouse
+    // away, over it, and over it with the button held.
+    let steps: [(f32, f32, bool); 3] = [(0.0, 0.0, false), (75.0, 75.0, false), (75.0, 75.0, true)];
+    for (frame, (x, y, down)) in steps.into_iter().enumerate() {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x, y });
+        ctx.io_mut().mouse_down[0] = down;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        let window_pos = ctx.window().pos;
+        out.push_str(&format!("frame {frame}\n"));
+        let pressed = ctx.text_link("Link");
+        let (min, max) = (ctx.get_item_rect_min(), ctx.get_item_rect_max());
+        out.push_str(&format!(
+            "  link pressed {} rect {:08x} {:08x} {:08x} {:08x} cursor {}\n",
+            usize::from(pressed),
+            (min.x - window_pos.x).to_bits(),
+            (min.y - window_pos.y).to_bits(),
+            (max.x - window_pos.x).to_bits(),
+            (max.y - window_pos.y).to_bits(),
+            ctx.io().mouse_cursor as i32
+        ));
+        ctx.end_window();
+        let body = dump("text_link", ctx.draw_list());
+        for line in body.lines().skip(2) {
+            out.push_str(&format!("{line}\n"));
+        }
+        ctx.end_frame();
+    }
+    out
+}
+
 /// The `arrow_button` scenario: `ArrowButton` is a square framed button with an arrow inside,
 /// `GetFrameHeight()` on each side, and the arrow centred on the frame.
 pub fn arrow_button_dump() -> String {
@@ -11426,6 +11487,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "set_next_item_open" => Some(set_next_item_open_dump()),
         "close_current_popup" => Some(close_current_popup_dump()),
         "small_button" => Some(small_button_dump()),
+        "text_link" => Some(text_link_dump()),
         "tables_column_width" => Some(tables_column_width_dump()),
         "user_guide" => Some(user_guide_dump()),
         "same_line_offset" => Some(same_line_offset_dump()),
