@@ -89,6 +89,7 @@ Cada funcion portada lleva en su documentacion **que parte del reference no cubr
 | `is_item_activated` | la activacion por raton | la activacion por teclado (navegacion) |
 | `shortcut` | el acorde pulsado en esta trama, con su dueno | el enrutado entre varios candidatos al mismo atajo |
 | `is_item_toggled_open` | el nodo de arbol abierto o cerrado con el raton | abrirlo o cerrarlo con teclado (navegacion) |
+| `is_item_focused` | el `NavId` real, movido por `set_keyboard_focus_here` | moverlo con flechas y Tab (navegacion) |
 | `get_item_id` tras un item sin id | 0, como el reference, en `text`, `separator`, `bullet` y `bullet_text` | `dummy`, que sigue sin reiniciar el ultimo item |
 
 **Eso no es relleno**: es la diferencia entre un port que se puede usar con confianza y uno que finge. Si una funcion no hace lo
@@ -141,13 +142,19 @@ ventana principal, **eso no va a funcionar**.
 **Por que**: el crate **no tiene contexto global implicito**; se crea uno y se pasa por referencia. Codigo que dependa de `GImGui`
 necesita reescribirse, no portarse.
 
-### Teclado y navegacion (7)
+### Teclado y navegacion (2)
 
-`SetKeyboardFocusHere`, `SetNavCursorVisible`, `SetItemDefaultFocus`, `SetNextItemShortcut`,
-`IsItemFocused`, `IsAnyItemFocused`, `SetTabItemClosed`.
+`SetItemDefaultFocus`, `SetTabItemClosed`.
 
-**Por que**: no hay navegacion por teclado. `IsItemFocused`/`IsAnyItemFocused` leen el `NavId` que esa navegacion mueve, y
-`SetKeyboardFocusHere`/`SetItemDefaultFocus` piden un movimiento que no existe.
+**Por que**: `SetItemDefaultFocus` solo actua mientras la ventana esta apareciendo y hay una peticion de inicio de
+navegacion pendiente —que ya existe—, pero mueve el foco al item que la llama en vez de al primero, y eso todavia no esta;
+`SetTabItemClosed` necesita las pestanas (`tab_item`), que siguen aparcadas.
+
+**El foco por API si funciona**: `SetKeyboardFocusHere` (incluida la forma `-1`), `IsItemFocused`, `IsAnyItemFocused`,
+`SetNavCursorVisible` y `GetFocusID` mueven y leen el `NavId` real, verificado frame a frame contra el reference: el primer
+item de una ventana que aparece toma el foco, un campo de texto se activa ademas de enfocarse, un boton solo se enfoca, y
+pedir el foco desde codigo esconde el cursor de navegacion. Lo que **no** hay es navegacion con flechas/Tab: nada mas mueve
+el foco.
 
 **El dueno de las teclas si existe** (ronda 246): `SetItemKeyOwner`, `GetKeyOwner`, `SetKeyOwner` y `TestKeyOwner` funcionan
 sobre un mapa por tecla, con los bloqueos `LockThisFrame` y `LockUntilRelease`; `Shortcut` e `IsKeyChordPressed` comparan los
