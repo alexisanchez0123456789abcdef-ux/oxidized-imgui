@@ -293,6 +293,33 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 259): el rasterizador de glifos, y el cero que parecia un ocho
+
+El defecto que hacia que el contador de clics pareciera roto: **todo texto salia un pixel mas gordo** y los dos puntos del
+cero se fundian en una banda, asi que `0` se leia como `8`.
+
+**Causa**: en `fill_active_edges_new`, la banda de relleno (`scanline_fill`) se escribia **un pixel antes** de donde el
+reference la escribia. El reference pasa a la funcion `scanline_fill + 1` y adentro la desplaza otra vez (`scanline_fill-1`
+mas `x0+1`), de modo que el relleno de una arista empieza en el pixel **siguiente** al de la arista, porque lo que la banda
+acumula es «todo lo que queda a la derecha». El port escribia en el pixel de la arista, asi que el relleno arrancaba un
+pixel antes: eso engordaba el trazo izquierdo y rellenaba el hueco entre los puntos del cero.
+
+**Testigo, en dos niveles, y los dos fallaban antes del arreglo:**
+
+- `rust/tools/ranges/stb_scanline_probe.cpp` (con `build_stb_scanline.bat`) rasteriza **formas sinteticas** con el
+  `stbtt__rasterize` del propio `imstb_truetype.h` —barra vertical de 1 y 2 px, barra horizontal, diagonal, cuadrado con
+  agujero, el mismo agujero con el giro contrario, y un triangulo— y vuelca los bytes. `tests/scanline_raster.rs` construye
+  las mismas formas, las convierte en aristas igual que el atlas y compara byte a byte. Es el banco diferencial que la
+  ronda anterior dejo pendiente, y con la barra de 1 px ya se veia el defecto (`00ffff00` contra `00ff0000`).
+- `rust/tools/ranges/stb_glyph_probe.cpp` vuelca los bitmaps de `stbtt_MakeGlyphBitmapSubpixel` para doce glifos de
+  ProggyClean a 13 px (`stb_glyph.txt`), y `tests/glyph_bitmaps.rs` compara los del port contra ellos byte a byte.
+
+Con el arreglo, las dos pruebas pasan y la ventana real muestra `pulsado 0 veces` con un cero fino, `2.500` y
+`escribe aqui` como el reference (captura en el PR).
+
+Las dos pruebas unitarias de `raster_scanline` que afirmaban la posicion vieja de la banda se corrigieron: ahora dicen que
+el relleno de una arista empieza en el pixel siguiente, que es lo que hace el reference.
+
 ### CERRADA (ronda 257): `SetItemDefaultFocus` sobre la maquina de foco
 
 Ahora que existe la peticion de inicio de navegacion, `SetItemDefaultFocus` se puede portar como en el reference: mientras

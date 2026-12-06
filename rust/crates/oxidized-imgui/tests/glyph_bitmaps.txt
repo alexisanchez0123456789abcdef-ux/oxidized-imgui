@@ -1,0 +1,90 @@
+glyph 0 5 8
+00ffffff00
+ff000000ff
+ff000000ff
+ff00ff00ff
+ff00ff00ff
+ff000000ff
+ff000000ff
+00ffffff00
+glyph 1 5 8
+0000ff0000
+00ffff0000
+ff00ff0000
+0000ff0000
+0000ff0000
+0000ff0000
+0000ff0000
+ffffffffff
+glyph 8 5 8
+00ffffff00
+ff000000ff
+ff000000ff
+00ffffff00
+ff000000ff
+ff000000ff
+ff000000ff
+00ffffff00
+glyph O 6 8
+0000ffff0000
+00ff0000ff00
+ff00000000ff
+ff00000000ff
+ff00000000ff
+ff00000000ff
+00ff0000ff00
+0000ffff0000
+glyph S 6 8
+00ffffffff00
+ff00000000ff
+ff0000000000
+00ffff000000
+000000ffff00
+0000000000ff
+ff00000000ff
+00ffffffff00
+glyph e 5 6
+00ffffff00
+ff000000ff
+ffffffffff
+ff00000000
+ff000000ff
+00ffffff00
+glyph a 5 6
+00ffffff00
+00000000ff
+00ffffffff
+ff000000ff
+ff000000ff
+00ffffffff
+glyph W 7 8
+ff0000000000ff
+ff0000ff0000ff
+ff0000ff0000ff
+ff00ff00ff00ff
+ff00ff00ff00ff
+00ffff00ffff00
+00ff000000ff00
+00ff000000ff00
+glyph . 1 2
+ff
+ff
+glyph - 5 1
+ffffffffff
+glyph x 5 6
+ff000000ff
+00ff00ff00
+0000ff0000
+0000ff0000
+00ff00ff00
+ff000000ff
+glyph g 5 9
+00ffffffff
+ff000000ff
+ff000000ff
+ff000000ff
+ff000000ff
+00ffffffff
+00000000ff
+00000000ff
+00ffffff00
