@@ -1358,8 +1358,65 @@ impl Context {
     pub fn show_font_selector(&mut self, label: &str) {
         let _ = label;
     }
-    /// `ImGui::ShowUserGuide`, not available.
-    pub fn show_user_guide(&mut self) {}
+    /// `ImGui::ShowUserGuide`: the list of things the user can do, which the demo's Help menu shows.
+    ///
+    /// The lines are the reference's own, including the ones that only appear when a feature is turned
+    /// on (`io.FontAllowUserScaling`, `io.ConfigNavSwapGamepadButtons`) and the indents that group them.
+    ///
+    /// What it does not cover: the text names controls the crate does not have (gamepads, keyboard
+    /// navigation, window resizing), and it is the reference's English text; a program that shows the
+    /// guide sees the same lines either way.
+    pub fn show_user_guide(&mut self) {
+        self.bullet_text("Double-click on title bar to collapse window.");
+        self.bullet_text(
+            "Click and drag on lower corner or border to resize window.\n(double-click to auto fit window to its contents)",
+        );
+        self.bullet_text("Ctrl+Click on a slider or drag box to input value as text.");
+        self.bullet_text("Tab/Shift+Tab to cycle through keyboard editable fields.");
+        self.bullet_text("Ctrl+Tab/Ctrl+Shift+Tab to focus windows.");
+        if self.io().font_allow_user_scaling {
+            self.bullet_text("Ctrl+Mouse Wheel to zoom window contents.");
+        }
+        self.bullet_text("While inputting text:\n");
+        self.indent(None);
+        self.bullet_text("Ctrl+Left/Right to word jump.");
+        self.bullet_text("Ctrl+A or double-click to select all.");
+        self.bullet_text("Ctrl+X/C/V to use clipboard cut/copy/paste.");
+        self.bullet_text("Ctrl+Z to undo, Ctrl+Y/Ctrl+Shift+Z to redo.");
+        self.bullet_text("Escape to revert.");
+        self.unindent(None);
+        self.bullet_text("With Keyboard controls enabled:");
+        self.indent(None);
+        self.bullet_text("Arrow keys or Home/End/PageUp/PageDown to navigate.");
+        self.bullet_text("Space to activate a widget.");
+        self.bullet_text("Return to input text into a widget.");
+        self.bullet_text(
+            "Escape to deactivate a widget, close popup,\nexit a child window or the menu layer, clear focus.",
+        );
+        self.bullet_text("Alt to jump to the menu layer of a window.");
+        self.bullet_text("Menu or Shift+F10 to open a context menu.");
+        self.unindent(None);
+        self.bullet_text("With Gamepad controls enabled:");
+        self.indent(None);
+        self.bullet_text("D-Pad: Navigate / Tweak / Resize (in Windowing mode).");
+        let (activate_face, cancel_face) = if self.io().config_nav_swap_gamepad_buttons {
+            ("East", "South")
+        } else {
+            ("South", "East")
+        };
+        self.bullet_text(&format!(
+            "{activate_face} Face button: Activate / Open / Toggle. Hold: activate with text input."
+        ));
+        self.bullet_text(&format!(
+            "{cancel_face} Face button: Cancel / Close / Exit."
+        ));
+        self.bullet_text(
+            "West Face button: Toggle Menu. Hold for Windowing mode (Focus/Move/Resize windows).",
+        );
+        self.bullet_text("North Face button: Open Context Menu.");
+        self.bullet_text("L1/R1: Tweak Slower/Faster, Focus Previous/Next (in Windowing Mode).");
+        self.unindent(None);
+    }
     // ---- tables ------------------------------------------------------------------------------
 
     /// `ImGui::TableGetColumnIndex`.

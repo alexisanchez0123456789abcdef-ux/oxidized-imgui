@@ -49,7 +49,7 @@ comparar.
 - `master` limpio. **PRs fusionados: 437** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **193 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
+- **194 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
 - **283 tests** en veinticuatro binarios.
@@ -292,6 +292,21 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 264): `ShowUserGuide`, linea por linea
+
+`ShowUserGuide` no dibujaba nada. Ahora dibuja la guia del reference: las mismas veintitres lineas con sus vinetas, sus
+sangrias y sus dos lineas condicionales (`io.FontAllowUserScaling` y `io.ConfigNavSwapGamepadButtons`, que el crate gana
+como campos de `Io` con los valores por defecto del reference). El texto es el del reference, en ingles, como el suyo.
+
+**Testigo**: escenario `user_guide` del driver, con **todo el ASCII imprimible** horneado en el fixture (el texto de la
+guia es ASCII puro) y la ventana a 420x560 para que entren las veintitres lineas; el port compara **11 851 lineas** byte a
+byte, vertices de glifo y los circulos de las vinetas incluidos. El golden es el mas grande del corpus, y se comparo contra
+el driver antes de fijarlo: `diff` vacio.
+
+Para que el driver compile `ShowUserGuide` hubo que anadir `imgui_demo.cpp` a `out/build.bat`; y ojo con la herramienta
+`wsl`, que traduce las rutas de Windows del texto del comando y puede escribir `/mnt/d/...` dentro de un `.bat` (se arregla
+con `translatePaths: false`).
 
 ### CERRADA (ronda 263): `ShowStyleSelector`, y el combo que cambia la paleta
 
