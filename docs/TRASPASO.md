@@ -293,6 +293,37 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 257): `SetItemDefaultFocus` sobre la maquina de foco
+
+Ahora que existe la peticion de inicio de navegacion, `SetItemDefaultFocus` se puede portar como en el reference: mientras
+la ventana **esta apareciendo** y la peticion de inicio sigue viva (pendiente o ya con resultado), el item que llama
+reemplaza al primero que se habia elegido. El port guarda las ventanas que aparecen en la trama (`windows_appearing`) y
+`set_item_default_focus` sustituye `nav_init_result`.
+
+**Testigo**: se extendio `nav_focus_probe.cpp` con una trama en la que la ventana aparece y la casilla pide el foco por
+defecto: el reference enfoca la **casilla** en la trama siguiente en vez del campo de texto, y `tests/nav_focus.rs` compara
+las 60 lineas byte a byte.
+
+### MEDIDO (ronda 257): por que el rasterizador de glifos engorda los trazos, hasta donde llegue
+
+Intentando cerrar el defecto del cero que parece un ocho:
+
+- **La escala coincide**: `scale_for_pixel_height` da `0.0078125` en los dos, y el cajon del bitmap tambien (`5x8`, `x0 1`,
+  `y0 -8`).
+- **Las aristas coinciden**: `stb_glyph_probe.cpp` vuelca el contorno aplanado y la lista de aristas del propio
+  `imstb_truetype.h`; con la convencion de glifo (`invert=1`, desplazamiento al cajon) el port emite **las mismas aristas**,
+  en el mismo orden y con los mismos `invert`.
+- **El bitmap de `stbtt_MakeGlyphBitmapSubpixel` para el mismo cajon es el fino** (`.###.`), o sea que el defecto esta en el
+  recorrido de scanlines del port, no en el contorno.
+- Se probaron dos sospechosos y **ninguno era**: (a) reescribir la rama de 2+ pixeles con una variante mas vieja de
+  `stbtt__fill_active_edges_new` —el reference de este repo SI usa `y_final` y `stbtt__position_trapezoid_area`, como el
+  port—; (b) mover la banda de relleno al hueco `w+1+x` del reference (el port usa `w+x` para escribir y para leer, que es
+  coherente consigo mismo y da lo mismo). Los dos cambios se revirtieron.
+
+Lo que falta, y es la unidad siguiente: un **banco diferencial** que rasterice las mismas aristas con `stbtt__rasterize`
+(desde `stb_glyph_probe.cpp`) y con el port, y compare el coverage fila a fila para encontrar el termino que difiere.
+`stb_glyph_probe.cpp`, `run_stb_glyph.bat` y `stb_glyph.txt` quedan como la mitad C de ese banco.
+
 ### CERRADA (ronda 255): el foco de teclado por API
 
 `IsItemFocused`, `IsAnyItemFocused`, `SetKeyboardFocusHere` y `SetNavCursorVisible` devolvian `false` o no hacian nada.

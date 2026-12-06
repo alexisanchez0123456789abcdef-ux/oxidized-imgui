@@ -123,7 +123,7 @@ Mapa completo, generado comparando las 377 declaraciones de `imgui.h` con los `p
 | --- | --- | --- | --- |
 | **Viewport y plataforma** | 15 | `GetMainViewport`, `GetPlatformIO`, `FindViewportByID`, `MemAlloc`, `CreateContext` | no sin backend de ventana |
 | **Demo y debug** | 14 | `ShowDemoWindow`, `ShowMetricsWindow`, `ShowStyleEditor`, `DebugLog` | si, pero son ~2500 lineas de C++ |
-| **Foco e item** | 17 | `SetItemDefaultFocus`, `SetTabItemClosed`, `IsKeyChordPressed` | requiere navegacion por teclado |
+| **Foco e item** | 17 | `SetTabItemClosed`, `IsKeyChordPressed`, `IsItemKeyOwner` | requiere navegacion por teclado |
 | **Popups y menus** | 7 | `BeginMainMenuBar`, `BeginPopupModal`, `Combo`, `ListBox` | si, con menus y combo propios |
 | **Arboles** | 5 | `TreeNodeEx`, `TreePush`, `TreeNodeGetOpen` | si, sobre el `tree_node` que ya existe |
 | **Scroll** | 8 | `SetScrollX/Y`, `SetScrollHereX/Y`, `SetScrollFromPosX/Y` | si, con el scroll que ya existe |

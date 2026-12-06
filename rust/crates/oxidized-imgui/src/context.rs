@@ -629,6 +629,8 @@ pub struct Context {
     pub(crate) nav_init_request: bool,
     /// `g.NavInitResult`: the item that request settled on, applied at the start of the next frame.
     pub(crate) nav_init_result: ImGuiID,
+    /// The windows whose `Appearing` is true this frame, which is what `SetItemDefaultFocus` checks.
+    pub(crate) windows_appearing: Vec<String>,
     /// Set by an inputable widget just before it records its item, because only an inputable item is
     /// activated when a tabbing request lands on it.
     pub(crate) item_inputable: bool,
@@ -811,6 +813,7 @@ impl Default for Context {
             nav_window: None,
             nav_init_request: false,
             nav_init_result: 0,
+            windows_appearing: Vec::new(),
             item_inputable: false,
             last_item_inputable: false,
         }
@@ -853,6 +856,7 @@ impl Context {
         self.io.mouse_cursor = crate::io::MouseCursor::Arrow;
         self.resize_grip_cols = [0; 2];
         self.hovered_id = None;
+        self.windows_appearing.clear();
         self.time += self.io.delta_time as f64;
         self.update_keyboard_inputs();
         // `UpdateKeyboardInputs`: the ownership claimed last frame becomes the current one, and a key
@@ -1726,6 +1730,7 @@ impl Context {
             self.nav_window = Some(name.to_string());
             self.nav_init_request = true;
             self.nav_init_result = 0;
+            self.windows_appearing.push(name.to_string());
         }
         let remembered_menu_columns = remembered
             .map(|memory| memory.menu_columns)
@@ -3906,6 +3911,11 @@ impl Context {
     /// `g.ActiveId`: the item that owns the mouse or the keyboard, if any.
     pub fn active_id(&self) -> Option<ImGuiID> {
         self.active_id
+    }
+
+    /// Whether that window is appearing this frame, which is what `SetItemDefaultFocus` requires.
+    pub(crate) fn window_is_appearing(&self, name: &str) -> bool {
+        self.windows_appearing.iter().any(|known| known == name)
     }
 
     /// The flags of the window being submitted, or none when no window is open.

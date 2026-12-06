@@ -907,12 +907,29 @@ impl Context {
         since_release - self.io().delta_time < delay && since_release >= delay
     }
 
-    /// `ImGui::SetItemDefaultFocus`: the item a window that is appearing gives focus to.
+    /// `ImGui::SetItemDefaultFocus`: the item a window that is appearing gives its focus to.
     ///
-    /// What it does not cover: the reference only acts while the window is appearing and a navigation
-    /// init request is pending, and the crate has neither yet, so this records nothing. `set_keyboard_focus_here`
-    /// covers the same ground for callers who ask explicitly.
-    pub fn set_item_default_focus(&mut self) {}
+    /// The reference only acts while the window is appearing and a navigation init request is pending
+    /// or already has a result; whatever was picked first is then replaced by this item.
+    ///
+    /// What it does not cover: the navigation layer (`ImGuiNavLayer_Menu` versus `_Main`) and the
+    /// focus scope, which a single-layer, single-scope crate does not distinguish.
+    pub fn set_item_default_focus(&mut self) {
+        let Some(name) = self.current_window_name() else {
+            return;
+        };
+        if !self.window_is_appearing(&name) {
+            return;
+        }
+        if self.nav_window.as_deref() != Some(name.as_str()) {
+            return;
+        }
+        if !self.nav_init_request && self.nav_init_result == 0 {
+            return;
+        }
+        self.nav_init_request = false;
+        self.nav_init_result = self.last_item_id;
+    }
     // ---- aliases with the exact spelling the header uses -------------------------------------
 
     /// `ImGui::ColorConvertRGBtoHSV`: the header spells the acronym run without a separator, and

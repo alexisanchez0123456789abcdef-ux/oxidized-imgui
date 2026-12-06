@@ -4,10 +4,10 @@ B id A5148585  focus 0 active 0
 C id 577F0686  focus 0 active 0
   any 0 focus_id 00000000
 frame 1
-T id 93EBA502  focus 1 active 0
+T id 93EBA502  focus 0 active 0
 B id A5148585  focus 0 active 0
-C id 577F0686  focus 0 active 0
-  any 0 focus_id 93EBA502
+C id 577F0686  focus 1 active 0
+  any 0 focus_id 577F0686
 frame 2
 T id 93EBA502  focus 1 active 1
 B id A5148585  focus 0 active 0

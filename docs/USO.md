@@ -142,16 +142,14 @@ ventana principal, **eso no va a funcionar**.
 **Por que**: el crate **no tiene contexto global implicito**; se crea uno y se pasa por referencia. Codigo que dependa de `GImGui`
 necesita reescribirse, no portarse.
 
-### Teclado y navegacion (2)
+### Teclado y navegacion (1)
 
-`SetItemDefaultFocus`, `SetTabItemClosed`.
+`SetTabItemClosed`.
 
-**Por que**: `SetItemDefaultFocus` solo actua mientras la ventana esta apareciendo y hay una peticion de inicio de
-navegacion pendiente —que ya existe—, pero mueve el foco al item que la llama en vez de al primero, y eso todavia no esta;
-`SetTabItemClosed` necesita las pestanas (`tab_item`), que siguen aparcadas.
+**Por que**: necesita las pestanas (`tab_item`), que siguen aparcadas.
 
-**El foco por API si funciona**: `SetKeyboardFocusHere` (incluida la forma `-1`), `IsItemFocused`, `IsAnyItemFocused`,
-`SetNavCursorVisible` y `GetFocusID` mueven y leen el `NavId` real, verificado frame a frame contra el reference: el primer
+**El foco por API si funciona**: `SetKeyboardFocusHere` (incluida la forma `-1`), `SetItemDefaultFocus`,
+`IsItemFocused`, `IsAnyItemFocused`, `SetNavCursorVisible` y `GetFocusID` mueven y leen el `NavId` real, verificado frame a frame contra el reference: el primer
 item de una ventana que aparece toma el foco, un campo de texto se activa ademas de enfocarse, un boton solo se enfoca, y
 pedir el foco desde codigo esconde el cursor de navegacion. Lo que **no** hay es navegacion con flechas/Tab: nada mas mueve
 el foco.
