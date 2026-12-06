@@ -1317,10 +1317,42 @@ impl Context {
     pub fn show_about_window(&mut self, _open: Option<&mut bool>) {}
     /// `ImGui::ShowStyleEditor`, not available.
     pub fn show_style_editor(&mut self, _style: *mut core::ffi::c_void) {}
-    /// `ImGui::ShowStyleSelector`, not available.
+    /// `ImGui::ShowStyleSelector`: a combo that switches between the three built-in colour sets and
+    /// reports whether one was picked this frame.
+    ///
+    /// The reference keeps the last choice in a function static; the crate keeps it per context, which
+    /// is the same thing for a program with one context and the honest thing for one with several.
+    ///
+    /// What it does not cover: the reference marks its rows `ImGuiSelectableFlags_SelectOnNav` so the
+    /// keyboard can pick them; the crate has no navigation, and the mouse path is the same.
     pub fn show_style_selector(&mut self, label: &str) -> bool {
-        let _ = label;
-        false
+        const NAMES: [&str; 3] = ["Dark", "Light", "Classic"];
+        let current = self.style_selector_index;
+        let preview = if (0..NAMES.len() as i32).contains(&current) {
+            NAMES[current as usize]
+        } else {
+            ""
+        };
+        let width = self.calc_item_width();
+        let mut picked = false;
+        if self.begin_combo(label, preview, width) {
+            for (index, name) in NAMES.iter().enumerate() {
+                let selected = current == index as i32;
+                if self.selectable(name, selected) {
+                    self.style_selector_index = index as i32;
+                    picked = true;
+                    match index {
+                        0 => self.style_colors_dark(),
+                        1 => self.style_colors_light(),
+                        _ => self.style_colors_classic(),
+                    }
+                } else if selected {
+                    self.set_item_default_focus();
+                }
+            }
+            self.end_combo();
+        }
+        picked
     }
     /// `ImGui::ShowFontSelector`, not available.
     pub fn show_font_selector(&mut self, label: &str) {
