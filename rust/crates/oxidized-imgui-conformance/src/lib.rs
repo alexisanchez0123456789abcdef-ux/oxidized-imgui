@@ -9289,6 +9289,72 @@ pub fn text_link_dump() -> String {
     out
 }
 
+/// The `item_picker` scenario: `DebugStartItemPicker` and the tooltip it draws while it follows the
+/// mouse. **Not registered yet**: the crate's tooltip is measured on its first frame while the
+/// reference's already draws, so the two dumps do not line up; the traspaso carries the diagnosis. It runs at the start of the frame and reads the item the mouse was over when the last one
+/// ended, so the first frame reports zero and the second the button's id.
+///
+/// The click that records the id and stops the picker is not part of this dump: the reference aborts on
+/// it (it expects a debugger hook there), so `tests/item_picker.rs` pins that half instead.
+pub fn item_picker_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/item_picker.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("item picker fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+    let line_uvs = parse_line_uvs(&glyphs);
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(line_uvs);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario item_picker\n");
+
+    ctx.debug_start_item_picker();
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 75.0, y: 75.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_pos(Vec2 { x: 60.0, y: 60.0 });
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        ctx.button("Pick me");
+        // The tooltip is its own window, drawn and closed inside `begin_frame`.
+        let hovered = ctx.hovered_id().unwrap_or(0);
+        let tooltip = ctx
+            .last_window()
+            .map(|window| window.name == "##Tooltip_00")
+            .unwrap_or(false);
+        out.push_str(&format!(
+            "frame {frame} active {} break {:08x} hovered {:08x} tooltip {}\n",
+            usize::from(ctx.debug_item_picker_active()),
+            ctx.debug_item_picker_break_id(),
+            hovered,
+            usize::from(tooltip)
+        ));
+        if tooltip {
+            let body = dump("item_picker", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(&format!("{line}\n"));
+            }
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+
 /// The `about_window` scenario: `ShowAboutWindow` with its build information folded, which is how it
 /// opens. The window sizes itself to its contents, so the dump carries the whole box: the version, the
 /// six links with their lines, the separator, the credits, and the checkbox.

@@ -1116,7 +1116,9 @@ impl Context {
 
     /// `ImGui::DebugStartItemPicker`: the picker needs the debug tools window, which the crate
     /// does not have.
-    pub fn debug_start_item_picker(&mut self) {}
+    pub fn debug_start_item_picker(&mut self) {
+        self.start_item_picker();
+    }
 
     /// `ImGui::DebugFlashStyleColor`: cycles one style colour through the hue wheel for half a second so
     /// a caller can see which slot a widget uses. The animation runs in `NewFrame` as the reference's
