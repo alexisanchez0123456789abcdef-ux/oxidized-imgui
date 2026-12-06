@@ -49,7 +49,7 @@ comparar.
 - `master` limpio. **PRs fusionados: 437** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **194 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
+- **195 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
 - **283 tests** en veinticuatro binarios.
@@ -292,6 +292,33 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 268): `TableSetColumnWidth`, con las reglas del reference
+
+`SetColumnWidth` solo escribia el ancho de una columna fija, sin topes ni reparto. Ahora hay un port de `TableSetColumnWidth`
+y de las piezas que necesita:
+
+- `TableCalcMaxColumnWidth` (`Table::calc_max_column_width`), con las dos ramas que el crate modela: tabla con scroll
+  horizontal (las columnas congeladas no pasan del borde visible) y tabla normal (todas comparten `WorkRect`).
+- Las tres lineas del layout que la usan: `WidthMax`, `WidthGiven = min(WidthGiven, WidthMax)` y
+  `WidthGiven = max(WidthGiven, min(WidthRequest, MinColumnWidth))`.
+- `TableUpdateColumnsWeightFromWidth`, para que las elasticas repartan segun el ancho nuevo.
+- El algebra del reference: una columna fija que no sigue a una elastica se lleva el cambio; si no, se reparte con su
+  siguiente (o anterior) columna habilitada para que la suma no cambie. Las columnas identifican la elastica mas a la
+  izquierda y su vecina por el orden de display, como el reference.
+
+Para que `WorkRect` exista cuando se mide el tope, el layout lo resuelve **antes** de recorrer las columnas (el reference
+tambien lo tiene resuelto ahi).
+
+Dos diferencias con el reference, documentadas en la doc de la funcion: el crate **acepta** la llamada aunque el layout este
+bloqueado (el reference afirma que no lo esta; un programa que la llama desde el cuerpo triparia su `IM_ASSERT` en debug) y
+la aplica al layout siguiente; y no toca `IsSettingsDirty`, porque el crate no escribe ajustes de tabla en el `.ini`.
+
+**Testigo**: escenario `tables_column_width` — tres columnas fijas de 60/80/100 en una tabla redimensionable, `SetColumnWidth(0,
+120)` en la trama 1 y volcado de la trama 2 — comparado byte a byte (144 lineas). Se probo que el testigo **puede fallar**:
+desactivando la llamada el volcado cambia (`elems 60` contra `elems 54`, `vtx_count 52`); con ella coincide con el reference.
+
+La llamada va en la trama 1 y no en la 0 porque el reference afirma `MinColumnWidth > 0` y solo un layout previo lo da.
 
 ### CERRADA (ronda 266): `ShowFontSelector`, y el nombre que el reference le da a su fuente
 

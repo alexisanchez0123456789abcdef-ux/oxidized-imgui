@@ -1295,7 +1295,7 @@ impl Context {
     /// `ImGui::SetColumnWidth`: the crate sizes columns when the table is set up, so the request is
     /// accepted after that point and does not resize anything.
     pub fn set_column_width(&mut self, column_index: i32, width: f32) {
-        let _ = (column_index, width);
+        self.table_set_column_width(column_index, width);
     }
 
     /// `ImGui::TableAngledHeadersRow`: the angled header needs rotated text, which the crate has no

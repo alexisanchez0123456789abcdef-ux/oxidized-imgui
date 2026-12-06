@@ -173,11 +173,15 @@ acorde que decide quien gana cuando varios ofrecen el mismo atajo.
 `IsItemToggledOpen` leen el estado real del item que se acaba de enviar, verificado frame a frame contra el reference (rondas
 244 a 249).
 
-### Tablas y debug (4)
+### Tablas y debug (3)
 
-`SetColumnWidth` (el ancho se fija al montar la tabla), `TableAngledHeadersRow`, `DebugStartItemPicker`, `DebugFlashStyleColor`.
+`TableAngledHeadersRow`, `DebugStartItemPicker`, `DebugFlashStyleColor`.
 
 **Por que**: no hay cabeceras inclinadas, ni herramientas de debug, ni temporizador para el parpadeo.
+
+**`SetColumnWidth` si funciona**: fija el ancho de una columna con las reglas del reference (una columna fija que no
+sigue a una elastica se lleva el cambio; las demas lo comparten con su vecina para que la suma no cambie), incluido el
+tope por posicion; verificado contra el reference con un escenario propio.
 
 ### Que hacer si tu programa usa alguna
 

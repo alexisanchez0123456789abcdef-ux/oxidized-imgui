@@ -183,6 +183,7 @@ pub const SCENARIOS: &[&str] = &[
     "set_next_item_open",
     "close_current_popup",
     "small_button",
+    "tables_column_width",
     "user_guide",
     "same_line_offset",
     "arrow_button",
@@ -9150,6 +9151,82 @@ pub fn user_guide_dump() -> String {
     out
 }
 
+/// The `tables_column_width` scenario: `TableSetColumnWidth` called from the body on the frame before
+/// the layout locks. The first column is asked for 120 where it declared 60, and the fixed path gives it
+/// that width while the columns after it are merely offset.
+pub fn tables_column_width_dump() -> String {
+    use oxidized_imgui::tables::{column_flags, table_flags};
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_column_width.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("column width fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario tables_column_width\n");
+
+    for frame in 0..3 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 320.0, y: 160.0 }),
+            true,
+        );
+        let window_pos = ctx.window().pos;
+        ctx.begin_table(
+            "T",
+            3,
+            table_flags::RESIZABLE | table_flags::BORDERS_INNER_V,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        ctx.table_setup_column("A", column_flags::WIDTH_FIXED, 60.0);
+        ctx.table_setup_column("B", column_flags::WIDTH_FIXED, 80.0);
+        ctx.table_setup_column("C", column_flags::WIDTH_FIXED, 100.0);
+        if frame == 1 {
+            ctx.table_set_column_width(0, 120.0);
+        }
+        ctx.table_headers_row();
+        ctx.table_next_row();
+        ctx.table_next_column();
+        ctx.text("A");
+        ctx.table_next_column();
+        ctx.text("B");
+        ctx.table_next_column();
+        ctx.text("C");
+        ctx.end_table();
+        let after = ctx.get_cursor_screen_pos();
+        out.push_str(&format!(
+            "frame {frame} after {:08x} {:08x}\n",
+            (after.x - window_pos.x).to_bits(),
+            (after.y - window_pos.y).to_bits()
+        ));
+        ctx.end_window();
+        if frame == 2 {
+            let body = dump("tables_column_width", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(&format!("{line}\n"));
+            }
+        }
+        ctx.end_frame();
+    }
+    out
+}
+
 /// The `arrow_button` scenario: `ArrowButton` is a square framed button with an arrow inside,
 /// `GetFrameHeight()` on each side, and the arrow centred on the frame.
 pub fn arrow_button_dump() -> String {
@@ -11349,6 +11426,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "set_next_item_open" => Some(set_next_item_open_dump()),
         "close_current_popup" => Some(close_current_popup_dump()),
         "small_button" => Some(small_button_dump()),
+        "tables_column_width" => Some(tables_column_width_dump()),
         "user_guide" => Some(user_guide_dump()),
         "same_line_offset" => Some(same_line_offset_dump()),
         "arrow_button" => Some(arrow_button_dump()),
