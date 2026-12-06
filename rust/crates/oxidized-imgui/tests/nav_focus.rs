@@ -1,8 +1,9 @@
 //! Keyboard focus by API, against the reference dump.
 //!
 //! `nav_focus.txt` is the output of `rust/tools/ranges/nav_focus_probe.cpp`, which drives the reference
-//! through the same schedule this test replays: a window that appears and so hands its first focusable
-//! item the focus, `SetKeyboardFocusHere` aimed at a text field (which is focused *and* activated) and
+//! through the same schedule this test replays: a window that appears and hands its focus to the item
+//! `SetItemDefaultFocus` names instead of its first one, `SetKeyboardFocusHere` aimed at a text field
+//! (which is focused *and* activated) and
 //! at a button (only focused), the navigation cursor hidden and shown, and the `-1` form that lands on
 //! the item submitted before the call.
 
@@ -139,6 +140,10 @@ fn run() -> String {
             ctx.is_item_focused() as u8,
             ctx.is_item_active() as u8
         ));
+        if frame == 0 {
+            // The window is appearing on its first frame, which is the only time this one acts.
+            ctx.set_item_default_focus();
+        }
         if step.focus == Focus::LastItem {
             ctx.set_keyboard_focus_here(-1);
         }

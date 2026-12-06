@@ -35,20 +35,21 @@ int main()
     {
         int focus;
         int cursor;
+        int default_focus; // 1: SetItemDefaultFocus() after the checkbox, on the appearing frame
     };
     const Step steps[] = {
-        { 0, -1 }, // 0: nothing focused
-        { 1, -1 }, // 1: ask for the text field
-        { 0, -1 }, // 2: it should have it
-        { 0, -1 }, // 3: and keep it
-        { 2, -1 }, // 4: ask for the button, which is not inputable
-        { 0, -1 }, // 5: focused, not active
-        { 1, -1 }, // 6: back to the text field
-        { 0, -1 }, // 7
-        { 0, 0 },  // 8: hide the cursor
-        { 0, 1 },  // 9: show it
-        { 4, -1 }, // 10: the -1 form, after the checkbox
-        { 0, -1 }  // 11
+        { 0, -1, 1 }, // 0: the window appears and asks for the checkbox as its default focus
+        { 1, -1, 0 }, // 1: ask for the text field
+        { 0, -1, 0 }, // 2: it should have it
+        { 0, -1, 0 }, // 3: and keep it
+        { 2, -1, 0 }, // 4: ask for the button, which is not inputable
+        { 0, -1, 0 }, // 5: focused, not active
+        { 1, -1, 0 }, // 6: back to the text field
+        { 0, -1, 0 }, // 7
+        { 0, 0, 0 },  // 8: hide the cursor
+        { 0, 1, 0 },  // 9: show it
+        { 4, -1, 0 }, // 10: the -1 form, after the checkbox
+        { 0, -1, 0 }  // 11
     };
     const int step_count = (int)(sizeof(steps) / sizeof(steps[0]));
     char text[32] = "abc";
@@ -83,6 +84,8 @@ int main()
         ImGui::Checkbox("C", &checked);
         if (frame == 0) g_c = ImGui::GetItemID();
         dump_item("C", g_c, "");
+        if (step.default_focus)
+            ImGui::SetItemDefaultFocus();
         if (step.focus == 4)
             ImGui::SetKeyboardFocusHere(-1);
 
