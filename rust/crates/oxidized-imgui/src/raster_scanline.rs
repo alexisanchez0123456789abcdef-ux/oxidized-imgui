@@ -51,6 +51,11 @@ impl Coverage {
     }
 
     /// `scanline_fill[i]`: how much of the row right of pixel `i` is filled.
+    ///
+    /// The reference keeps this band directly after the row and passes `scanline_fill + 1` to the filler,
+    /// so a writer that is handed `scanline_fill` itself lands one past the pixel it names. What matters
+    /// for the picture is where each *write* ends up: an edge's fill starts at the pixel **after** it,
+    /// because everything to its right is what the fill carries.
     pub fn fill(&self, index: usize) -> f32 {
         self.buffer[self.len + index]
     }
@@ -75,13 +80,14 @@ pub fn fill_active_edges_new(coverage: &mut Coverage, edges: &[ActiveEdge], y_to
                 if x0 >= 0.0 {
                     let x = x0 as usize;
                     handle_clipped_edge(&mut coverage.buffer, x, edge, x0, y_top, x0, y_bottom);
-                    let mut fill_view = coverage.buffer[(len - 1)..].to_vec();
+                    // `scanline_fill[x]`: the fill of an edge at `x` starts at the pixel after it.
+                    let mut fill_view = coverage.buffer[len..].to_vec();
                     handle_clipped_edge(&mut fill_view, x + 1, edge, x0, y_top, x0, y_bottom);
-                    coverage.buffer[(len - 1)..].copy_from_slice(&fill_view);
+                    coverage.buffer[len..].copy_from_slice(&fill_view);
                 } else {
-                    let mut fill_view = coverage.buffer[(len - 1)..].to_vec();
+                    let mut fill_view = coverage.buffer[len..].to_vec();
                     handle_clipped_edge(&mut fill_view, 0, edge, x0, y_top, x0, y_bottom);
-                    coverage.buffer[(len - 1)..].copy_from_slice(&fill_view);
+                    coverage.buffer[len..].copy_from_slice(&fill_view);
                 }
             }
         } else {
@@ -122,7 +128,7 @@ pub fn fill_active_edges_new(coverage: &mut Coverage, edges: &[ActiveEdge], y_to
                         x as f32 + 1.0,
                     );
                     coverage.buffer[x] += area;
-                    coverage.buffer[len + x] += height;
+                    coverage.buffer[len + 1 + x] += height;
                     continue;
                 }
                 if x_top > x_bottom {
@@ -167,7 +173,7 @@ pub fn fill_active_edges_new(coverage: &mut Coverage, edges: &[ActiveEdge], y_to
                             x_bottom,
                             x2 as f32 + 1.0,
                         );
-                coverage.buffer[len + x2 as usize] += sign * (sy1 - sy0);
+                coverage.buffer[len + 1 + x2 as usize] += sign * (sy1 - sy0);
             } else {
                 // An end lies outside the row: the reference's brute-force split at the row's borders.
                 let mut scratch = core::mem::take(&mut coverage.buffer);
@@ -311,10 +317,14 @@ mod tests {
         );
         assert_eq!(coverage.scanline(1), 0.0);
         assert_eq!(coverage.scanline(3), 0.0);
+        // The band is written one pixel past the edge, which is how the reference stores it: what the
+        // fill says is that everything to the *right* of pixel 2 is covered.
         assert!(
-            (coverage.fill(2) - 1.0).abs() < 1e-5,
-            "everything right of the edge is filled"
+            (coverage.fill(3) - 1.0).abs() < 1e-5,
+            "everything right of the edge is filled: {:?}",
+            (0..4).map(|i| coverage.fill(i)).collect::<Vec<_>>()
         );
+        assert_eq!(coverage.fill(2), 0.0);
     }
 
     /// A diagonal edge that crosses two pixels covers more of the right one than the left one, and the
@@ -331,7 +341,12 @@ mod tests {
             "{:?}",
             coverage.row()
         );
-        assert!(coverage.fill(2) > 0.0);
+        // The edge ends in pixel 2, so the fill starts one past it.
+        assert!(
+            coverage.fill(3) > 0.0,
+            "{:?}",
+            (0..4).map(|i| coverage.fill(i)).collect::<Vec<_>>()
+        );
     }
 
     /// Opposite windings cancel: two identical edges with opposite directions leave nothing behind,
