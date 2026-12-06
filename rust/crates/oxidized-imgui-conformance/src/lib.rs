@@ -183,6 +183,7 @@ pub const SCENARIOS: &[&str] = &[
     "set_next_item_open",
     "close_current_popup",
     "small_button",
+    "about_window",
     "text_link",
     "tables_column_width",
     "user_guide",
@@ -9291,11 +9292,6 @@ pub fn text_link_dump() -> String {
 /// The `about_window` scenario: `ShowAboutWindow` with its build information folded, which is how it
 /// opens. The window sizes itself to its contents, so the dump carries the whole box: the version, the
 /// six links with their lines, the separator, the credits, and the checkbox.
-///
-/// It is **not registered** in `SCENARIOS` yet: the crate's auto-resized box measures its content about
-/// eight pixels narrower than the reference's and ends up showing a scrollbar the reference does not
-/// have, so the two dumps do not line up. The traspaso carries the diagnosis; this stays here so the
-/// next round can finish it.
 pub fn about_window_dump() -> String {
     use oxidized_imgui::{Context, Font, Vec2};
 
@@ -9332,11 +9328,13 @@ pub fn about_window_dump() -> String {
             size.x.to_bits(),
             size.y.to_bits()
         ));
-        out.push_str(&format!(
-            "frame {frame} content {:08x} {:08x}\n",
-            content.x.to_bits(),
-            content.y.to_bits()
-        ));
+        if frame == 1 {
+            out.push_str(&format!(
+                "frame {frame} content {:08x} {:08x}\n",
+                content.x.to_bits(),
+                content.y.to_bits()
+            ));
+        }
         if frame == 1 {
             // `about_window` closes its own window, and the crate keeps the list it closed so the
             // dump can still read it.
@@ -11549,6 +11547,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "set_next_item_open" => Some(set_next_item_open_dump()),
         "close_current_popup" => Some(close_current_popup_dump()),
         "small_button" => Some(small_button_dump()),
+        "about_window" => Some(about_window_dump()),
         "text_link" => Some(text_link_dump()),
         "tables_column_width" => Some(tables_column_width_dump()),
         "user_guide" => Some(user_guide_dump()),

@@ -49,7 +49,7 @@ comparar.
 - `master` limpio. **PRs fusionados: 437** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **196 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
+- **197 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
 - **283 tests** en veinticuatro binarios.
@@ -292,6 +292,27 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 277): `ShowAboutWindow` con testigo, y las dos reglas que le faltaban al crate
+
+Con los numeros del reference a la vista (sonda `scrollbar_probe.cpp`, nueva) salieron **dos reglas** que el crate no
+tenia y que juntas hacian que la caja del About no cuadrara:
+
+1. **`use_current_size_for_scrollbar`**. El reference compara `ContentSize + WindowPadding*2` contra el tamano *actual*,
+   no contra el interior de la trama anterior, cuando la ventana se ajusta a su contenido
+   (`AlwaysAutoResize` sin tamano pedido por API: `size_auto_fit_x_always`). Asi el contenido nunca desborda, que es el
+   invariante de una ventana autoajustada. El crate comparaba siempre contra el interior anterior y sacaba una barra que
+   no tocaba.
+2. **Las asas de redimensionado**. `UpdateWindowManualResize` se rinde con `AlwaysAutoResize` (salvo hijos redimensionables),
+   asi que la ventana no dibuja asas ni bordes de redimensionado. El crate las dibujaba: 21 elementos de mas en el primer
+   comando y un color de `ResizeGrip` que el reference no pinta.
+
+Con las dos, el volcado del escenario `about_window` coincide **byte a byte** (3088 lineas), y se registra en `SCENARIOS`
+con su golden. La prueba negativa de `gen-golden` sigue pasando.
+
+Lo que el About **no** reproduce y ya estaba dicho: las lineas `define:` del bloque de informacion de compilacion, que son
+hechos del compilador de C++ del reference; el crate imprime los tres tamanos (iguales) y una linea diciendo que lo
+compila rustc.
 
 ### CORREGIDO (ronda 276): el testigo del portapapeles, y el corpus entero regenerado
 

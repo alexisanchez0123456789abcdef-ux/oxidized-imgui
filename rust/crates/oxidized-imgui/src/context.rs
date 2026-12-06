@@ -2002,7 +2002,20 @@ impl Context {
         // `window->ScrollbarY`: the content of the previous frame did not fit.
         let wants_scrollbar = !flags.contains(WindowFlags::NO_SCROLLBAR);
         let wants_horizontal = wants_scrollbar && flags.contains(WindowFlags::HORIZONTAL_SCROLLBAR);
-        let avail_before = if inner_before.x > 0.0 || inner_before.y > 0.0 {
+        // `use_current_size_for_scrollbar_x/y`: the reference compares the content of the previous frame
+        // against the *current* size in two cases, because the size was just decided and the previous
+        // interior says nothing useful: the window has only been submitted once, and the window fits its
+        // content (`AlwaysAutoResize` without a size from the API), which sets `SizeFull` to the content
+        // plus its padding every frame. Comparing against the current size there means the content can
+        // never overflow, which is exactly the invariant an auto-fitted window has.
+        let size_auto_fit = auto_resize && !size_was_set;
+        let use_current = window_just_created || size_auto_fit;
+        let avail_before = if use_current {
+            Vec2 {
+                x: size.x,
+                y: size.y,
+            }
+        } else if inner_before.x > 0.0 || inner_before.y > 0.0 {
             inner_before
         } else {
             Vec2 {
@@ -2200,7 +2213,10 @@ impl Context {
 
             // `RenderResizeGrips`: between the scrollbars and the border, so the border draws over
             // them and they never sit on top of the frame.
-            if !flags.contains(WindowFlags::NO_RESIZE) && !window_just_created {
+            // `UpdateWindowManualResize` gives up on a window that fits its own content, so an
+            // auto-resized one has neither grips nor resize borders.
+            let auto_fitted = flags.contains(WindowFlags::ALWAYS_AUTO_RESIZE) && !size_was_set;
+            if !flags.contains(WindowFlags::NO_RESIZE) && !window_just_created && !auto_fitted {
                 self.draw_resize_grips(pos, size);
             }
 
