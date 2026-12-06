@@ -403,6 +403,9 @@ pub struct Io {
     /// `io.ConfigNavSwapGamepadButtons`: swaps the gamepad's South and East face buttons, which
     /// `ShowUserGuide` names.
     pub config_nav_swap_gamepad_buttons: bool,
+    /// `io.FontDefault`: which font new windows use. The crate has one font, so a value only records
+    /// the choice; the reference's NULL means "the first one", as here.
+    pub font_default: Option<usize>,
     pub mouse_drag_threshold: f32,
     /// `ImGuiIO::MouseDragMaxDistanceSqr`: the furthest the mouse went since it was pressed,
     /// squared. It is what turns a held button into a drag.
@@ -471,6 +474,7 @@ impl Default for Io {
             config_scrollbar_scroll_by_page: false,
             config_ini_settings_save_last_used_date: true,
             font_allow_user_scaling: false,
+            font_default: None,
             config_nav_swap_gamepad_buttons: false,
             config_windows_resize_from_edges: true,
             mouse_cursor: MouseCursor::Arrow,

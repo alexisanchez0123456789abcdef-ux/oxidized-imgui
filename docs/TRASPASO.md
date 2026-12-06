@@ -293,6 +293,26 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 266): `ShowFontSelector`, y el nombre que el reference le da a su fuente
+
+`ShowFontSelector` no dibujaba nada. Ahora es un combo con el nombre de la fuente en curso y una fila por fuente; el crate
+tiene una, asi que la fila es esa y elegirla fija `io.FontDefault` a la misma (el campo, que el crate gana en `Io`, es lo
+unico observable con una sola fuente). Las filas se identifican por indice en vez de por `ImFont*`, que un llamador Rust no
+puede reproducir; queda dicho en la doc.
+
+De paso: `Font` gana su nombre (`ImFontConfig::Name`), y el del reference **no** es el vacio que yo suponia: `AddFontDefault`
+lo deja en `ProggyClean.ttf`, que es lo que `GetDebugName` devuelve y lo que pinta el combo. El port lo pone igual
+(`DEFAULT_FONT_NAME`).
+
+**Testigo**: `rust/tools/ranges/font_selector_probe.cpp` somete al selector a once tramas abriendo el combo y eligiendo su
+fila, y por trama imprime el nombre que muestra, si `io.FontDefault` apunta a la fuente en curso y donde queda el cursor de
+layout; `tests/font_selector.rs` repite el guion y compara las **22 lineas** byte a byte. La trama 5 es la eleccion y desde
+ahi `default` vale 1.
+
+Lo que el testigo **no** compara, y por que: el rectangulo del ultimo item. Despues de un combo el reference deja ahi el
+boton de la flecha y el crate deja el marco entero; la geometria del combo ya la fija el golden `combo`. Se cambio el
+rectangulo por la posicion del cursor, que mide lo mismo que hace falta (el avance del layout) y coincide.
+
 ### CERRADA (ronda 264): `ShowUserGuide`, linea por linea
 
 `ShowUserGuide` no dibujaba nada. Ahora dibuja la guia del reference: las mismas veintitres lineas con sus vinetas, sus

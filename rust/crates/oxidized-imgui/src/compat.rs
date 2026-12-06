@@ -1354,9 +1354,31 @@ impl Context {
         }
         picked
     }
-    /// `ImGui::ShowFontSelector`, not available.
+    /// `ImGui::ShowFontSelector`: a combo that lists the fonts and makes the picked one the default.
+    ///
+    /// The crate has one font, so the combo shows its debug name, has a single row, and picking it sets
+    /// `io.FontDefault` to that same font: the visible result is the reference's, and the call is the
+    /// same shape a program with several fonts would use.
+    ///
+    /// What it does not cover: the reference's combo also loops over `io.Fonts->Fonts` and each row is
+    /// keyed by its `ImFont*`; the crate keys its one row by index, because a pointer is not an
+    /// identifier a Rust caller can reproduce.
     pub fn show_font_selector(&mut self, label: &str) {
-        let _ = label;
+        let preview = self.get_font().debug_name().to_string();
+        let width = self.calc_item_width();
+        if self.begin_combo(label, &preview, width) {
+            let current = self.io().font_default.unwrap_or(0) == 0;
+            self.push_id("font0");
+            if self.selectable(&preview, current) {
+                // `io.FontDefault = font`: with one font this changes nothing and still records the choice.
+                self.io_mut().font_default = Some(0);
+            }
+            if current {
+                self.set_item_default_focus();
+            }
+            self.pop_id();
+            self.end_combo();
+        }
     }
     /// `ImGui::ShowUserGuide`: the list of things the user can do, which the demo's Help menu shows.
     ///
