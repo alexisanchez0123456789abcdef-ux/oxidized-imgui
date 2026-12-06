@@ -1134,15 +1134,25 @@ impl Context {
 
     // ---- viewports and platform ---------------------------------------------------------------
 
-    /// `ImGui::GetMainViewport`: the crate has one viewport and no struct for it, so this answers
-    /// null rather than inventing one.
-    pub fn get_main_viewport() -> *mut core::ffi::c_void {
-        core::ptr::null_mut()
+    /// `ImGui::GetMainViewport`: the one viewport the crate has, the size of `io.display_size`.
+    ///
+    /// The reference hands out a pointer to a viewport it owns; the crate returns it by value, which is
+    /// what a caller reads from it anyway and what keeps the borrow rule honest.
+    ///
+    /// What it does not cover: platform windows. The reference can have one per floating window when
+    /// `ImGuiConfigFlags_ViewportsEnable` is set, with a real `platform_handle`, backend draw data and a
+    /// per-monitor DPI; the crate answers for its single, application-owned viewport.
+    pub fn get_main_viewport(&self) -> crate::context::Viewport {
+        self.viewport()
     }
 
-    /// `ImGui::GetWindowViewport`, with the same reason.
-    pub fn get_window_viewport(&self) -> *mut core::ffi::c_void {
-        core::ptr::null_mut()
+    /// `ImGui::GetWindowViewport`: the viewport of the window being submitted. With one viewport that
+    /// is always the main one.
+    ///
+    /// What it does not cover: a window moved onto a secondary platform viewport, which the crate has no
+    /// way to have.
+    pub fn get_window_viewport(&self) -> crate::context::Viewport {
+        self.viewport()
     }
 
     /// `ImGui::GetPlatformIO`: there is no platform backend to describe.
@@ -1151,9 +1161,9 @@ impl Context {
     }
 
     /// `ImGui::FindViewportByID`: no viewports to find.
-    pub fn find_viewport_by_id(id: crate::id::ImGuiID) -> *mut core::ffi::c_void {
-        let _ = id;
-        core::ptr::null_mut()
+    pub fn find_viewport_by_id(&self, id: crate::id::ImGuiID) -> Option<crate::context::Viewport> {
+        let viewport = self.viewport();
+        (viewport.id == id).then_some(viewport)
     }
 
     /// `ImGui::FindViewportByPlatformHandle`, with the same reason.

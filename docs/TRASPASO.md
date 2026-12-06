@@ -293,6 +293,24 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 261): el viewport principal, con sus numeros
+
+`GetMainViewport`, `GetWindowViewport` y `FindViewportByID` devolvian un puntero nulo. Ahora hay un tipo `Viewport` de
+verdad —`id`, `flags`, `pos`, `size`, `work_pos`, `work_size`, `dpi_scale`— y las tres funciones lo devuelven por valor
+(la referencia devuelve un puntero a uno suyo; un `Copy` es lo que un llamador lee de todas formas).
+
+Los numeros son los del reference con los viewports de plataforma apagados, que es su estado por defecto y el del crate:
+identificador `0x11111111`, banderas `0x805` (`IsPlatformWindow | OwnedByApp | CanHostOtherWindows`), posicion `(0,0)`,
+tamano `io.display_size`, area util igual al tamano, DPI 1, y el tamano sigue al display trama a trama.
+
+**Testigo**: `rust/tools/ranges/viewport_probe.cpp` (con `build_viewport.bat`) vuelca `GetMainViewport`,
+`GetWindowViewport`, `FindViewportByID` y las esquinas en dos tramas, la segunda tras cambiar el display de 400x300 a
+640x480; `tests/viewport.rs` repite el guion y compara las **16 lineas** byte a byte, banderas incluidas.
+
+Lo que **no** cubre: ventanas secundarias. `GetPlatformIO`, `FindViewportByPlatformHandle`, `SetNextWindowViewport`,
+`UpdatePlatformWindows`, `RenderPlatformWindowsDefault` y `DestroyPlatformWindows` siguen existiendo para compilar y no hacen
+nada, porque el crate no puede tener una segunda ventana de plataforma.
+
 ### CERRADA (ronda 259): el rasterizador de glifos, y el cero que parecia un ocho
 
 El defecto que hacia que el contador de clics pareciera roto: **todo texto salia un pixel mas gordo** y los dos puntos del

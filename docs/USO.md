@@ -113,14 +113,17 @@ La cobertura es de **377 de 377**, y eso significa que **toda declaracion de `im
 hagan lo que hace el reference. Estas son las que **existen para que el codigo portado compile** y no porque la funcionalidad este:
 devuelven `null`, `false` o nada, y cada una lo dice en su documentacion.
 
-### Viewports y plataforma (11)
+### Viewports y plataforma (8)
 
-`GetMainViewport`, `GetWindowViewport`, `GetPlatformIO`, `FindViewportByID`, `FindViewportByPlatformHandle`,
-`SetNextWindowViewport`, `UpdatePlatformWindows`, `RenderPlatformWindowsDefault`, `DestroyPlatformWindows`,
-`GetAllocatorFunctions`, `SetAllocatorFunctions`.
+`GetPlatformIO`, `FindViewportByPlatformHandle`, `SetNextWindowViewport`, `UpdatePlatformWindows`,
+`RenderPlatformWindowsDefault`, `DestroyPlatformWindows`, `GetAllocatorFunctions`, `SetAllocatorFunctions`.
 
 **Por que**: el crate no tiene backend de plataforma ni ventanas secundarias. Si tu programa usa viewports para dibujar fuera de la
 ventana principal, **eso no va a funcionar**.
+
+**El viewport principal si existe**: `GetMainViewport`, `GetWindowViewport` y `FindViewportByID` devuelven un `Viewport`
+real —identificador `0x11111111`, banderas `IsPlatformWindow | OwnedByApp | CanHostOtherWindows`, posicion y tamano de
+`io.display_size`, area util igual, DPI 1— verificado contra el reference campo por campo.
 
 ### Asignador (2)
 

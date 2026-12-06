@@ -638,6 +638,76 @@ pub struct Context {
     pub(crate) last_item_inputable: bool,
 }
 
+/// `ImGuiViewportFlags_`: what a viewport is, with the reference's own bit values because they travel
+/// in `Viewport::flags` and are read by ported code.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ViewportFlags(u32);
+
+impl ViewportFlags {
+    pub const NONE: Self = Self(0);
+    /// `ImGuiViewportFlags_IsPlatformWindow`: a platform window.
+    pub const IS_PLATFORM_WINDOW: Self = Self(1 << 0);
+    /// `ImGuiViewportFlags_IsPlatformMonitor`: a platform monitor (unused by the reference too).
+    pub const IS_PLATFORM_MONITOR: Self = Self(1 << 1);
+    /// `ImGuiViewportFlags_OwnedByApp`: created and managed by the application rather than a backend.
+    pub const OWNED_BY_APP: Self = Self(1 << 2);
+    /// `ImGuiViewportFlags_NoDecoration`, and the rest of the reference's flags, which this crate
+    /// carries so a viewport read from a ported program compares equal; it sets none of them.
+    pub const NO_DECORATION: Self = Self(1 << 3);
+    pub const NO_TASK_BAR_ICON: Self = Self(1 << 4);
+    pub const NO_FOCUS_ON_APPEARING: Self = Self(1 << 5);
+    pub const NO_FOCUS_ON_CLICK: Self = Self(1 << 6);
+    pub const NO_INPUTS: Self = Self(1 << 7);
+    pub const NO_RENDERER_CLEAR: Self = Self(1 << 8);
+    pub const NO_AUTO_MERGE: Self = Self(1 << 9);
+    pub const TOP_MOST: Self = Self(1 << 10);
+    /// `ImGuiViewportFlags_CanHostOtherWindows`.
+    pub const CAN_HOST_OTHER_WINDOWS: Self = Self(1 << 11);
+
+    /// Whether every bit of `other` is set.
+    pub fn contains(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+
+    /// The raw value, which is what the reference prints.
+    pub fn bits(self) -> u32 {
+        self.0
+    }
+}
+
+impl core::ops::BitOr for ViewportFlags {
+    type Output = Self;
+    fn bitor(self, rhs: Self) -> Self {
+        Self(self.0 | rhs.0)
+    }
+}
+
+/// `ImGuiViewport`: the platform window a window is drawn in.
+///
+/// The crate has exactly one, the size of `io.display_size` and with no platform window of its own:
+/// that is the reference's state with platform viewports disabled, which is its default.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Viewport {
+    /// `ImGuiViewport::ID`, the reference's constant default (`0x11111111`).
+    pub id: ImGuiID,
+    /// What this viewport is.
+    pub flags: ViewportFlags,
+    /// Where it sits, in screen coordinates.
+    pub pos: Vec2,
+    /// How big it is.
+    pub size: Vec2,
+    /// `WorkPos`: where the usable area starts (the same as `pos` without platform work areas).
+    pub work_pos: Vec2,
+    /// `WorkSize`: the usable area (the same as `size` here).
+    pub work_size: Vec2,
+    /// `DpiScale`, which is one until a backend reports a per-monitor scale.
+    pub dpi_scale: f32,
+}
+
+/// `IMGUI_VIEWPORT_DEFAULT_ID`: the main viewport's identifier, an arbitrary constant the reference
+/// picked so it is easy to spot in a debugger.
+pub const MAIN_VIEWPORT_ID: ImGuiID = 0x1111_1111;
+
 /// `ImGuiNavMoveFlags_IsTabbing | ImGuiNavMoveFlags_Activate | ImGuiNavMoveFlags_FocusApi`, the
 /// request `SetKeyboardFocusHere` submits: walk the items submitted this frame and take the one the
 /// counter lands on.
@@ -3924,6 +3994,24 @@ impl Context {
             .last()
             .map(|window| window.flags)
             .unwrap_or(WindowFlags::NONE)
+    }
+
+    /// The one viewport the crate has, built from the display size the way `UpdateViewportsNewFrame`
+    /// builds the reference's main viewport when platform viewports are off: position zero, the size of
+    /// the display, the same area usable, and owned by the application.
+    pub fn viewport(&self) -> Viewport {
+        let size = self.io.display_size;
+        Viewport {
+            id: MAIN_VIEWPORT_ID,
+            flags: ViewportFlags::IS_PLATFORM_WINDOW
+                | ViewportFlags::OWNED_BY_APP
+                | ViewportFlags::CAN_HOST_OTHER_WINDOWS,
+            pos: Vec2 { x: 0.0, y: 0.0 },
+            size,
+            work_pos: Vec2 { x: 0.0, y: 0.0 },
+            work_size: size,
+            dpi_scale: 1.0,
+        }
     }
 
     /// The name of the window being submitted, which is what a screen-space request has to name.

@@ -121,7 +121,7 @@ Mapa completo, generado comparando las 377 declaraciones de `imgui.h` con los `p
 
 | bloque | cuantas | ejemplos | se puede hacer |
 | --- | --- | --- | --- |
-| **Viewport y plataforma** | 15 | `GetMainViewport`, `GetPlatformIO`, `FindViewportByID`, `MemAlloc`, `CreateContext` | no sin backend de ventana |
+| **Viewport y plataforma** | 15 | `GetPlatformIO`, `FindViewportByPlatformHandle`, `MemAlloc`, `CreateContext` | no sin backend de ventana |
 | **Demo y debug** | 14 | `ShowDemoWindow`, `ShowMetricsWindow`, `ShowStyleEditor`, `DebugLog` | si, pero son ~2500 lineas de C++ |
 | **Foco e item** | 17 | `SetTabItemClosed`, `IsKeyChordPressed`, `IsItemKeyOwner` | requiere navegacion por teclado |
 | **Popups y menus** | 7 | `BeginMainMenuBar`, `BeginPopupModal`, `Combo`, `ListBox` | si, con menus y combo propios |
