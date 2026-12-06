@@ -5735,12 +5735,34 @@ static void FrameInputTextClipboard(int frame, float mx, float my, bool down, co
     ImGui::EndFrame();
 }
 
+// The scenario's clipboard, so the dump does not depend on the machine's. The reference's default
+// clipboard functions on Windows talk to the real one, which made this golden depend on whatever was
+// copied outside the run; these two callbacks keep it in memory and make the dump reproducible.
+static char g_scenario_clipboard[256];
+
+static const char* ScenarioClipboardGet(ImGuiContext*)
+{
+    return g_scenario_clipboard[0] != 0 ? g_scenario_clipboard : NULL;
+}
+
+static void ScenarioClipboardSet(ImGuiContext*, const char* text)
+{
+    if (text == NULL)
+        text = "";
+    strncpy(g_scenario_clipboard, text, sizeof(g_scenario_clipboard) - 1);
+    g_scenario_clipboard[sizeof(g_scenario_clipboard) - 1] = 0;
+}
+
 static void DumpInputTextClipboard()
 {
     printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
     printf("scenario input_text_clipboard\n");
 
     ImGuiIO& io = ImGui::GetIO();
+    g_scenario_clipboard[0] = 0;
+    ImGuiPlatformIO& platform_io = ImGui::GetPlatformIO();
+    platform_io.Platform_GetClipboardTextFn = ScenarioClipboardGet;
+    platform_io.Platform_SetClipboardTextFn = ScenarioClipboardSet;
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
     {
