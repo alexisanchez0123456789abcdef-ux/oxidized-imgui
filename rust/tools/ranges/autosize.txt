@@ -1,0 +1,7 @@
+style window_padding 8.0 8.0
+frame 0 size 41800000 420c0000 content 436f0000 42640000 padding 8.0 8.0 borders 1
+
+frame 1 size 43770000 42820000 content 436f0000 42640000 padding 8.0 8.0 borders 1
+
+frame 2 size 43770000 42820000 content 436f0000 42640000 padding 8.0 8.0 borders 1
+
