@@ -293,6 +293,30 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### PARCIAL (ronda 274): `ShowAboutWindow`, portado pero sin testigo todavia
+
+La ventana esta portada con el cuerpo del reference: la version (`IMGUI_VERSION (NUM)`), los seis `TextLinkOpenURL`,
+el separador, los cuatro renglones de creditos y la casilla `Config/Build Information`; al desplegarla, el boton de
+copiar, el hijo enmarcado de 18 renglones y las tres lineas de tamanos, que en Rust valen lo mismo (`size_t` 8,
+`ImDrawIdx` 2, `ImDrawVert` 20). Las lineas de `define:` del reference son hechos de su compilador de C++ y el crate
+imprime una sola linea diciendolo, en vez de inventarlas. El metodo del `Context` se llama `about_window` porque el trait
+de compatibilidad expone `show_about_window` y un inherente con ese nombre lo tapaba.
+
+**Por que no lleva golden**: el volcado no cuadra. El diagnostico, con los numeros:
+
+- El reference mide su contenido en **561 x 153** y su ventana en **569 x 161** (contenido mas 8 de relleno).
+- El port mide **553 x 126** y su ventana tambien acaba en **569 x 161**, pero **dibuja con 554 de ancho**.
+- Con 554 de ancho interior y 553 de contenido no entra: el port **muestra una barra de scroll** que el reference no
+  tiene, y eso mete 165 elementos mas en el primer comando del draw list y corre el clip.
+
+O sea: el defecto esta en como el crate mide el alcance del contenido (o en cuando reserva la barra) en una ventana con
+`AlwaysAutoResize`, no en el cuerpo de la ventana. Queda el escenario `about_window` del driver y la funcion
+`about_window_dump()` del crate **sin registrar** en `SCENARIOS`, con la nota puesta, para retomarlo: primero el ancho del
+contenido, despues el golden.
+
+Lo que **si** queda probado: `tests/about_window.rs` abre la ventana, comprueba que se llama «About Dear ImGui», que mide
+mas de 100 de alto y mas ancha que alta, y que dibuja.
+
 ### CERRADA (ronda 272): `TextLink`, el enlace con su linea, y el color que hay que guardar en flotantes
 
 `TextLink` era un `Button` disfrazado: marco, relleno y ningun subrayado. Ahora es el del reference: texto sin marco en el

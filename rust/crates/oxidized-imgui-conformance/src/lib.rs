@@ -9288,6 +9288,68 @@ pub fn text_link_dump() -> String {
     out
 }
 
+/// The `about_window` scenario: `ShowAboutWindow` with its build information folded, which is how it
+/// opens. The window sizes itself to its contents, so the dump carries the whole box: the version, the
+/// six links with their lines, the separator, the credits, and the checkbox.
+///
+/// It is **not registered** in `SCENARIOS` yet: the crate's auto-resized box measures its content about
+/// eight pixels narrower than the reference's and ends up showing a scrollbar the reference does not
+/// have, so the two dumps do not line up. The traspaso carries the diagnosis; this stays here so the
+/// next round can finish it.
+pub fn about_window_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/about_window.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("about window fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+    let line_uvs = parse_line_uvs(&glyphs);
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(line_uvs);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario about_window\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_pos(Vec2 { x: 60.0, y: 60.0 });
+        ctx.about_window(None);
+        let (size, content) = ctx
+            .last_window()
+            .map(|window| (window.size, window.content_extent))
+            .unwrap_or_default();
+        out.push_str(&format!(
+            "frame {frame} size {:08x} {:08x}\n",
+            size.x.to_bits(),
+            size.y.to_bits()
+        ));
+        out.push_str(&format!(
+            "frame {frame} content {:08x} {:08x}\n",
+            content.x.to_bits(),
+            content.y.to_bits()
+        ));
+        if frame == 1 {
+            // `about_window` closes its own window, and the crate keeps the list it closed so the
+            // dump can still read it.
+            let body = dump("about_window", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(&format!("{line}\n"));
+            }
+        }
+        ctx.end_frame();
+    }
+    out
+}
+
 /// The `arrow_button` scenario: `ArrowButton` is a square framed button with an arrow inside,
 /// `GetFrameHeight()` on each side, and the arrow centred on the frame.
 pub fn arrow_button_dump() -> String {

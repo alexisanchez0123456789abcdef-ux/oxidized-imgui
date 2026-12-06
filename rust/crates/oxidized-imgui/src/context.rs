@@ -473,6 +473,9 @@ pub struct Context {
     last_frame_windows: Vec<String>,
     /// The lists closed this frame, by name, in the order their windows were opened.
     frame_lists: Vec<(String, crate::draw_list::DrawList)>,
+    /// The window that closed most recently, so a helper that ends its own window leaves its final
+    /// geometry readable.
+    last_window: Option<Window>,
     /// The list of the last window that closed, so `draw_list()` still answers outside a window.
     last_list: crate::draw_list::DrawList,
     /// `g.HoveredWindow`: the top-most window under the mouse, recomputed each frame.
@@ -618,6 +621,8 @@ pub struct Context {
     /// `ShowStyleSelector`'s `static int style_idx = -1`: which of the three colour sets was picked
     /// last, kept per context because the crate has no function statics.
     pub(crate) style_selector_index: i32,
+    /// `ShowAboutWindow`'s `static bool show_config_info`: whether the build information is unfolded.
+    pub(crate) show_about_config_info: bool,
     /// The URLs a `TextLinkOpenURL` reported as opened, in order. The crate has no platform backend to
     /// start a browser with, so the press is recorded here and the host decides what to do with it.
     pub(crate) opened_urls: Vec<String>,
@@ -818,6 +823,7 @@ impl Default for Context {
             display_order: Vec::new(),
             last_frame_windows: Vec::new(),
             frame_lists: Vec::new(),
+            last_window: None,
             last_list: crate::draw_list::DrawList::new(),
             hovered_window: None,
             focused_window: None,
@@ -890,6 +896,7 @@ impl Default for Context {
             deactivated_item: DeactivatedItem::default(),
             key_owners: [crate::key_owner::KeyOwner::default(); Key::COUNT],
             style_selector_index: -1,
+            show_about_config_info: false,
             opened_urls: Vec::new(),
             debug_flash_style_time: 0.0,
             debug_flash_style_idx: None,
@@ -3232,6 +3239,9 @@ impl Context {
     pub fn end_window(&mut self) {
         self.draw_list.finish_clip_scope();
         if let Some(window) = self.windows.pop() {
+            // The window that closed most recently stays readable, because a helper that ends its own
+            // window (`ShowAboutWindow`) leaves nothing else to look at.
+            self.last_window = Some(window.clone());
             // `CalcWindowContentSizes`: the extent the layout reached, measured from the scrolled
             // start so scrolling does not change it.
             let content_size = Vec2 {
@@ -3982,6 +3992,18 @@ impl Context {
         } else {
             self.style.color_u32(crate::style::Col::TitleBg)
         }
+    }
+
+    /// The window that closed most recently, with the geometry it ended with.
+    pub fn last_window(&self) -> Option<&Window> {
+        self.last_window.as_ref()
+    }
+
+    /// The windows submitted this frame, in submission order. `ShowAboutWindow` and the other helpers
+    /// that end their own window leave nothing to read afterwards, so the dump of such a window reads it
+    /// from here.
+    pub fn windows(&self) -> &[Window] {
+        &self.windows
     }
 
     pub fn window(&self) -> &Window {
@@ -8816,6 +8838,107 @@ impl Context {
             self.debug_flash_style_color_stop();
         }
     }
+    /// `ImGui::ShowAboutWindow`: the About box the demo's Help menu shows. It is the reference's own
+    /// body: the version, the six links, the separator, the four lines of credits, and the checkbox
+    /// that reveals the build information.
+    ///
+    /// The name drops the `Show` prefix the reference gives it, because the compatibility trait
+    /// exposes that spelling and an inherent method of the same name would shadow it.
+    ///
+    /// What it does not cover: the build-information block prints the compiler's own facts in the
+    /// reference (`sizeof`, `__cplusplus` and a list of `#ifdef`s); the crate prints the three sizes,
+    /// which are the same, and one line saying it is built by rustc, because the rest are C++ build
+    /// facts that a Rust crate cannot report honestly. The URLs are recorded in
+    /// [`Context::opened_urls`] instead of being opened, because the crate has no platform backend.
+    pub fn about_window(&mut self, open: Option<&mut bool>) {
+        let acknowledged = self.begin_window_impl(
+            "About Dear ImGui",
+            None,
+            None,
+            WindowOptions {
+                title: Some("About Dear ImGui"),
+                background: true,
+                open,
+                collapsible: true,
+                flags: WindowFlags::ALWAYS_AUTO_RESIZE,
+            },
+        );
+        if !acknowledged {
+            self.end_window();
+            return;
+        }
+        self.text(&format!(
+            "Dear ImGui {} ({})",
+            crate::IMGUI_VERSION,
+            crate::IMGUI_VERSION_NUM
+        ));
+
+        let links: [(&str, &str); 6] = [
+            ("Homepage", "https://github.com/ocornut/imgui"),
+            (
+                "FAQ",
+                "https://github.com/ocornut/imgui/blob/master/docs/FAQ.md",
+            ),
+            ("Wiki", "https://github.com/ocornut/imgui/wiki"),
+            (
+                "Extensions",
+                "https://github.com/ocornut/imgui/wiki/Useful-Extensions",
+            ),
+            ("Releases", "https://github.com/ocornut/imgui/releases"),
+            ("Funding", "https://github.com/ocornut/imgui/wiki/Funding"),
+        ];
+        for (index, (label, url)) in links.into_iter().enumerate() {
+            if index > 0 {
+                self.same_line();
+            }
+            self.text_link_open_url(label, Some(url));
+        }
+
+        self.separator();
+        self.text("(c) 2014-2026 Omar Cornut");
+        self.text("Developed by Omar Cornut and all Dear ImGui contributors.");
+        self.text(
+            "Dear ImGui is licensed under the MIT License, see LICENSE for more information.",
+        );
+        self.text("If your company uses this, please consider funding the project.");
+
+        let mut show_config_info = self.show_about_config_info;
+        if self.checkbox("Config/Build Information", &mut show_config_info) {
+            self.show_about_config_info = show_config_info;
+        }
+        if self.show_about_config_info {
+            let copy_to_clipboard = self.button("Copy to clipboard");
+            let child_size = Vec2 {
+                x: 0.0,
+                y: self.get_text_line_height_with_spacing() * 18.0,
+            };
+            let id = self.get_id("cfg_infos");
+            self.begin_child_framed("##cfg_infos", child_size);
+            let _ = id;
+            if copy_to_clipboard {
+                self.log_to_clipboard();
+                self.log_text(
+                    "// (Copy from the next line. Keep the ``` markers for formatting.)\n",
+                );
+                self.log_text("```cpp\n");
+            }
+
+            self.text(&format!(
+                "Dear ImGui {} ({})",
+                crate::IMGUI_VERSION,
+                crate::IMGUI_VERSION_NUM
+            ));
+            self.separator();
+            // The three sizes are the reference's too: a `size_t` is 8 bytes, a draw index 2 and a draw
+            // vertex 20 on both sides.
+            self.text("sizeof(size_t): 8, sizeof(ImDrawIdx): 2, sizeof(ImDrawVert): 20");
+            self.text("define: Rust");
+            self.text("define: rustc (the reference lists its C++ build's defines here)");
+            self.end_child();
+        }
+        self.end_window();
+    }
+
     /// `ImGui::StyleColorsDark`: the reference colours, slot by slot.
     pub fn style_colors_dark(&mut self) {
         self.set_style_color(crate::style::Col::Text, [1.0, 1.0, 1.0, 1.0]);
