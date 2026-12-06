@@ -174,8 +174,12 @@ impl Font {
     /// The offsets are turned into the `X0, Y0, X1, Y1` quad the draw list uses, which is the rectangle's
     /// corners in pen space: the atlas rectangle's size is the glyph's visible box.
     ///
-    /// Nothing calls this yet. It exists so the swap can be made in one place and, more to the point, so
-    /// the tests can compare what it produces against the pinned table before anything depends on it.
+    /// **The two vertical conventions do not match, and this is the one place that bridges them.** The
+    /// atlas measures `y0` up from the baseline, so it is negative (`-8` for a glyph whose top sits eight
+    /// pixels above it); `Glyph::offset` measures down from the top of the line, which is what the draw
+    /// list and the pinned tables use. The line top is `ascent` above the baseline, so a glyph's `Y0` is
+    /// `ascent + y0`. Adding `y0` alone draws every string `ascent` pixels too high, which is a whole
+    /// line of overlap once it lands on the frame of the widget above.
     pub fn from_atlas(atlas: &crate::font_atlas::BuiltAtlas, ascent: f32, descent: f32) -> Self {
         let glyphs = atlas
             .glyphs
@@ -183,7 +187,8 @@ impl Font {
             .filter_map(|built| {
                 let c = char::from_u32(built.codepoint)?;
                 let x0 = built.x0 as f32;
-                let y0 = built.y0 as f32;
+                // From the baseline up (the atlas) to from the line top down (the draw list).
+                let y0 = ascent + built.y0 as f32;
                 Some((
                     c,
                     Glyph {

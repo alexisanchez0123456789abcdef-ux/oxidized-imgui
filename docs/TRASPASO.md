@@ -49,7 +49,7 @@ comparar.
 - `master` limpio. **PRs fusionados: 437** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **192 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
+- **193 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
 - **283 tests** en veinticuatro binarios.
@@ -292,6 +292,33 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 253): las dos cosas que se veian mal en la ventana
+
+La ventana que el usuario veia tenia dos defectos visibles, y los dos eran de la capa que solo usa el
+backend de ventana, no de la que cubren los goldens (que corren con la fuente clavada):
+
+1. **Cada texto se dibujaba `ascent` pixeles demasiado arriba**, asi que las etiquetas caian encima del
+   marco del widget anterior: eso era "se enciman los renglones". La causa es que el atlas mide `y0`
+   **hacia arriba desde la linea base** (negativo, `-8` para un glifo de 8 px) mientras que el draw list
+   mide `Y0` **hacia abajo desde el tope de la linea** (positivo, `3` para el mismo glifo). `from_atlas`
+   pasaba uno por el otro; ahora convierte: `Y0 = ascent + y0`. La prueba es
+   `proggy_atlas::the_real_font_quad_matches_the_pinned_one`, que compara el quad del atlas con la tabla
+   clavada del reference y falla sin el arreglo ("atlas -8, table 3").
+2. **`SliderFloat`/`SliderInt` no pintaban su etiqueta.** Reservaban su ancho en el layout
+   (`item_size` incluye `label_size.x`) y no la dibujaban, asi que quedaba un hueco donde deberia estar
+   el nombre. Ahora la pintan en `frame_max.x + item_spacing`, como `DragScalar` ya hacia, y el ancho
+   reservado sigue al texto **visible** (`rendered_text`, sin lo que va tras `##`).
+
+**Testigo nuevo**: el escenario `slider_label`, que es `slider_draw` con la etiqueta visible. `slider_draw`
+pasa `"##s"`, que esconde la etiqueta detras del identificador, y por eso el hueco paso desapercibido
+durante 192 escenarios. El golden compara los vertices del reference byte a byte, incluidos los glifos de
+la etiqueta a la derecha del marco; sin la etiqueta el port dibuja 40 vertices donde el reference dibuja
+60 y el test falla.
+
+Comprobado ademas en la ventana real (capturas antes y despues): los renglones dejan de encimarse, la
+etiqueta "Deslizador" aparece, y el contador sigue subiendo una vez por clic. El "8" que parecia el
+contador al arrancar es el **cero** de ProggyClean a 13 px: se comprobo volcando el glifo del atlas.
 
 ### CERRADA (ronda 252): los items sin identificador, y dos tests que escribian fuera
 

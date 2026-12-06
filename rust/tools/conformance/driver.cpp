@@ -1809,6 +1809,43 @@ static void DumpSliderDraw()
         ImGui::EndFrame();
     }
 }
+// SliderLabel: the same slider with a label that is painted. `slider_draw` hides its label behind
+// "##", so a slider that reserved the label's width and never drew it went unnoticed.
+static void DumpSliderLabel()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario slider_label\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0) { printf("font build failed\n"); return; }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[10] = { '0', '.', '2', '5', 'L', 'a', 'b', 'e', 'l', 'S' };
+    for (int i = 0; i < 10; i++) baked->FindGlyph((ImWchar)bake_order[i]);
+    WriteGlyphFixture(font, bake_order, 10);
+    io.DeltaTime = 0.1f;
+    io.MouseDown[0] = false;
+    io.MousePos = ImVec2(-FLT_MAX, -FLT_MAX);
+    const ImGuiWindowFlags wflags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoResize;
+    for (int frame = 0; frame < 2; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+        ImGui::Begin("W", NULL, wflags);
+        float value = 0.25f;
+        ImGui::SetNextItemWidth(120.0f);
+        ImGui::SliderFloat("Label", &value, 0.0f, 1.0f, "%.3f");
+        if (frame == 1)
+        {
+            printf("frame %d lists 1\n", frame);
+            printf("list 0 W\n");
+            DumpDrawListBody(*ImGui::GetWindowDrawList());
+        }
+        ImGui::End();
+        ImGui::EndFrame();
+    }
+}
 // SliderInt: the same frame and grab as SliderFloat, with the value and the text as whole numbers.
 static void DumpSliderInt()
 {
@@ -11174,6 +11211,12 @@ int main(int argc, char** argv)
     if (strcmp(name, "slider_draw") == 0)
     {
         DumpSliderDraw();
+        ImGui::DestroyContext();
+        return 0;
+    }
+    if (strcmp(name, "slider_label") == 0)
+    {
+        DumpSliderLabel();
         ImGui::DestroyContext();
         return 0;
     }

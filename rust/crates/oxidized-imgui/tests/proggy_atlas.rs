@@ -38,6 +38,53 @@ fn the_real_font_reproduces_the_pinned_advance() {
     );
 }
 
+/// The quad a glyph is drawn with agrees with the pinned table, and in particular the **vertical
+/// offset**, which is measured from the top of the line and not from the baseline.
+///
+/// This is the defect the window backend showed: the atlas measures `y0` up from the baseline (negative
+/// for a glyph above it) while the draw list measures `Y0` down from the top of the line, and taking
+/// one for the other drew every string one ascent too high. In a running window that is a whole line of
+/// overlap, with each label landing on the frame of the widget above it.
+#[test]
+fn the_real_font_quad_matches_the_pinned_one() {
+    let codepoints: Vec<u32> = ['H', 'i', 'e', 'l', 'o']
+        .iter()
+        .map(|c| *c as u32)
+        .collect();
+    let atlas = build_atlas(PROGGY_CLEAN, &codepoints, 13.0, 256, 256, 1).expect("an atlas");
+    // The pinned table's metrics for the default font: ascent ten, descent minus four.
+    let built = Font::from_atlas(&atlas, 10.0, -4.0);
+    let pinned = Font::reference_default();
+    for c in ['H', 'i', 'e', 'l', 'o'] {
+        let mine = built
+            .glyph(c)
+            .unwrap_or_else(|| panic!("the atlas has {c}"));
+        let theirs = pinned
+            .glyph(c)
+            .unwrap_or_else(|| panic!("the table has {c}"));
+        // `X0, Y0, X1, Y1` in pen space: everything but the width may differ by a pixel, because the
+        // pinned table came from a bake with its own padding; the *vertical origin* must not.
+        assert!(
+            (mine.offset[1] - theirs.offset[1]).abs() <= 1.0,
+            "{c}: Y0 must be measured from the top of the line: atlas {}, table {}",
+            mine.offset[1],
+            theirs.offset[1]
+        );
+        assert!(
+            (mine.offset[3] - theirs.offset[3]).abs() <= 1.0,
+            "{c}: Y1 must be measured the same way: atlas {}, table {}",
+            mine.offset[3],
+            theirs.offset[3]
+        );
+        // The glyph sits inside the line, not above it: a negative Y0 is the bug this pins.
+        assert!(
+            mine.offset[1] >= 0.0 && mine.offset[3] <= 13.0,
+            "{c}: the quad must be inside the line: {:?}",
+            mine.offset
+        );
+    }
+}
+
 /// The same font at twice the size advances twice as far, which is the scaling rule holding on real
 /// data and not only on a fixture.
 #[test]

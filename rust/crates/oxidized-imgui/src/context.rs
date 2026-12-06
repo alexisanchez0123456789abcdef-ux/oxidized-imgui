@@ -7340,7 +7340,10 @@ impl Context {
 
         let id = self.get_id(label);
         let frame_height = self.frame_height();
-        let text = self.font.calc_text_size(label, self.font.size);
+        // `label_display_end = FindRenderedTextEnd(label)`: everything after "##" identifies the item
+        // but is not drawn, and the width the row reserves follows what is drawn.
+        let shown = rendered_text(label);
+        let text = self.font.calc_text_size(shown, self.font.size);
         let item_size = Vec2 {
             x: width + self.style.item_inner_spacing.x + text.x,
             y: frame_height,
@@ -7461,13 +7464,17 @@ impl Context {
             x: min_pos.x + (width - value_size.x) * 0.5,
             y: min_pos.y + (frame_height - value_size.y) * 0.5,
         };
-        self.draw_list.add_text(
-            &self.font,
-            self.font.size,
-            text_pos,
-            self.style.color_u32(crate::style::Col::Text),
-            &value_text,
-        );
+        let text_col = self.style.color_u32(crate::style::Col::Text);
+        self.draw_list
+            .add_text(&self.font, self.font.size, text_pos, text_col, &value_text);
+        // `RenderText(label_pos, label, label_display_end)`: the row reserves the label's width above,
+        // so a slider that never painted it left a gap where its name should be.
+        let label_pos = Vec2 {
+            x: frame_max.x + self.style.item_inner_spacing.x,
+            y: min_pos.y + self.style.frame_padding.y,
+        };
+        self.draw_list
+            .add_text(&self.font, self.font.size, label_pos, text_col, shown);
         self.dummy(item_size);
         self.record_item(id, hovered, active);
         if changed {

@@ -66,6 +66,7 @@ pub const SCENARIOS: &[&str] = &[
     "table_auto_widths",
     "table_row_flags",
     "slider_draw",
+    "slider_label",
     "slider_int",
     "color_button",
     "slider_angle",
@@ -11205,6 +11206,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "table_auto_widths" => Some(table_auto_widths_dump()),
         "table_row_flags" => Some(table_row_flags_dump()),
         "slider_draw" => Some(slider_draw_dump()),
+        "slider_label" => Some(slider_label_dump()),
         "slider_int" => Some(slider_int_dump()),
         "color_button" => Some(color_button_dump()),
         "slider_angle" => Some(slider_angle_dump()),
@@ -11671,6 +11673,59 @@ pub fn slider_draw_dump() -> String {
             out.push_str("frame 1 lists 1\n");
             out.push_str("list 0 W\n");
             let body = dump("slider_draw", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+        ctx.end_window();
+        ctx.end_frame();
+    }
+    out
+}
+/// The `slider_label` scenario: the same slider as `slider_draw` with a label that is painted.
+///
+/// `slider_draw` passes `"##s"`, which hides the label behind the identifier, so a slider that reserved
+/// the label's width in the layout and never painted it still matched its golden. This one is the same
+/// frame with `"Label"` visible, which is how that defect reached a running window.
+pub fn slider_label_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/slider_label.glyphs.txt"
+    );
+    let text = std::fs::read_to_string(path).expect("slider_label fixture");
+    let font = Font::from_pinned(&text).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario slider_label\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.io_mut().mouse_pos = None;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 300.0, y: 200.0 }),
+            true,
+        );
+        let mut value = 0.25f32;
+        ctx.slider_float("Label", &mut value, 0.0, 1.0, 120.0);
+        if frame == 1 {
+            out.push_str("frame 1 lists 1\n");
+            out.push_str("list 0 W\n");
+            let body = dump("slider_label", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(line);
                 out.push('\n');

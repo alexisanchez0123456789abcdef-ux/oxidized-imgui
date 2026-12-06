@@ -292,16 +292,20 @@ mod tests {
         let glyph = built.glyph('A').expect("the font glyph");
         assert_eq!(glyph.uv, source.uv);
         assert_eq!(glyph.advance_x, source.advance_x);
-        // The quad is the rectangle's corners in pen space.
+        // The quad is the rectangle's corners in pen space, with the vertical offset moved from the
+        // atlas's convention (up from the baseline, so negative) to the draw list's (down from the top
+        // of the line). The square below fills the whole ascent, which puts its top exactly on the top
+        // of the line: `Y0` is zero, not the atlas's negative offset.
         assert_eq!(
             glyph.offset,
             [
                 source.x0 as f32,
-                source.y0 as f32,
+                10.0 + source.y0 as f32,
                 source.x0 as f32 + source.rect.w as f32,
-                source.y0 as f32 + source.rect.h as f32
+                10.0 + source.y0 as f32 + source.rect.h as f32
             ]
         );
+        assert_eq!(glyph.offset, [0.0, 0.0, 10.0, 10.0]);
         // The advance scales by size over the atlas size, and a character the atlas lacks uses the
         // fallback the way the reference does.
         assert!((built.advance_of('A', 10.0) - 10.0).abs() < 1e-6);

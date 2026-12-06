@@ -107,7 +107,7 @@ The functions fall in three groups:
 
 | group | how many | what they do |
 | --- | --- | --- |
-| faithful | most | ported and verified against the C++ original, vertex by vertex in the 192 conformance scenarios |
+| faithful | most | ported and verified against the C++ original, vertex by vertex in the 193 conformance scenarios |
 | subset | ~40 | ported, with the part of the reference they do not cover written in their own documentation: dockspace without a node tree, columns without dragging, multi-select without keyboard, pickers without a wheel, links without an underline |
 | declared | ~30 | they cannot do anything here, because there is no platform backend, no keyboard navigation, no allocator and no demo windows. They return null or do nothing, and each one says why |
 
