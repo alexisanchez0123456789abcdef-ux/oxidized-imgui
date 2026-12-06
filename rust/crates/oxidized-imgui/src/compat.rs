@@ -808,14 +808,73 @@ impl Context {
         self.last_item_edited
     }
 
-    /// `ImGui::IsItemFocused`: the crate has no keyboard navigation, so no item takes focus.
+    /// `ImGui::IsItemFocused`: the item submitted last is the one keyboard focus sits on.
+    ///
+    /// Focus moves when `set_keyboard_focus_here` asks for it; nothing else moves it, because the
+    /// crate has no arrow key or Tab navigation of its own yet.
+    ///
+    /// What it does not cover: the reference also refuses the dummy item `Begin` submits for the title
+    /// bar while the window is collapsed, and the crate has no such item; and it can be moved by
+    /// keyboard navigation, which is not ported.
     pub fn is_item_focused(&self) -> bool {
-        false
+        self.nav_id == self.last_item_id && self.nav_id != 0
     }
 
-    /// `ImGui::IsAnyItemFocused`, with the same reason.
+    /// `ImGui::IsAnyItemFocused`: something has focus and the navigation highlight is showing.
+    ///
+    /// `set_keyboard_focus_here` hides the highlight, which is why focus can be somewhere and this
+    /// answer false, exactly like the reference.
     pub fn is_any_item_focused(&self) -> bool {
-        false
+        self.nav_id != 0 && self.nav_cursor_visible
+    }
+
+    /// `ImGui::GetFocusID` from `imgui_internal.h`: the identifier keyboard focus sits on.
+    pub fn get_focus_id(&self) -> crate::id::ImGuiID {
+        self.nav_id
+    }
+
+    /// `ImGui::SetKeyboardFocusHere`: the `offset`-th focusable item submitted after this call takes
+    /// keyboard focus, and an inputable one also takes the keyboard.
+    ///
+    /// `offset` counts from one, so zero (the usual call) focuses the very next item and `-1` focuses
+    /// the item submitted before the call —— which is how a caller focuses a widget it has just drawn.
+    ///
+    /// What it does not cover: the reference ignores the call while a drag and drop is active or a
+    /// window is being moved, and it scrolls the window so the focused item is visible; the crate has
+    /// no drag and drop in flight here and does not scroll to the item.
+    pub fn set_keyboard_focus_here(&mut self, offset: i32) {
+        if offset < 0 {
+            // `NavMoveRequestResolveWithLastItem`: the focus goes to what was just submitted.
+            let id = self.last_item_id;
+            if id != 0 {
+                self.nav_focus_result = Some(crate::context::NavFocusResult {
+                    id,
+                    inputable: self.last_item_inputable,
+                });
+            }
+            self.nav_cursor_visible = false;
+            return;
+        }
+        let Some(window) = self.current_window_name() else {
+            return;
+        };
+        self.nav_focus_request = Some(crate::context::NavFocusRequest {
+            counter: offset + 1,
+            window,
+        });
+        // `ImGuiNavMoveFlags_NoSetNavCursorVisible`: asking from code does not show the highlight.
+        self.nav_cursor_visible = false;
+    }
+
+    /// `ImGui::SetNavCursorVisible`: whether focused items draw the navigation highlight.
+    ///
+    /// A window with `NoNavInputs` never shows it, and `io.ConfigNavCursorVisibleAlways` is not
+    /// modelled, so the only override is the window's flag.
+    pub fn set_nav_cursor_visible(&mut self, visible: bool) {
+        let refused = self
+            .current_window_flags()
+            .contains(crate::WindowFlags::NO_NAV_INPUTS);
+        self.nav_cursor_visible = visible && !refused;
     }
 
     /// `ImGui::GetItemClickedCountWithSingleClickDelay`: the click count the input already keeps.
@@ -848,17 +907,12 @@ impl Context {
         since_release - self.io().delta_time < delay && since_release >= delay
     }
 
-    /// `ImGui::SetItemDefaultFocus`: defaults to the item the crate already treats as active, so the
-    /// request is recorded and there is no separate default focus to move.
+    /// `ImGui::SetItemDefaultFocus`: the item a window that is appearing gives focus to.
+    ///
+    /// What it does not cover: the reference only acts while the window is appearing and a navigation
+    /// init request is pending, and the crate has neither yet, so this records nothing. `set_keyboard_focus_here`
+    /// covers the same ground for callers who ask explicitly.
     pub fn set_item_default_focus(&mut self) {}
-
-    /// `ImGui::SetKeyboardFocusHere`, which needs the navigation system the crate does not have.
-    pub fn set_keyboard_focus_here(&mut self) {}
-
-    /// `ImGui::SetNavCursorVisible`, with the same reason.
-    pub fn set_nav_cursor_visible(&mut self, visible: bool) {
-        let _ = visible;
-    }
     // ---- aliases with the exact spelling the header uses -------------------------------------
 
     /// `ImGui::ColorConvertRGBtoHSV`: the header spells the acronym run without a separator, and
@@ -2097,18 +2151,34 @@ mod tests {
         assert!(ctx.is_item_disabled());
         ctx.end_disabled();
         assert!(!ctx.is_item_disabled());
-        // Without navigation there is no focus, and the queries say so instead of guessing.
+        // A window that appears asks for its first focusable item to take the focus, and the request
+        // lands on the frame after the one that submitted it.
+        assert_eq!(ctx.get_focus_id(), 0);
+        ctx.button("b");
+        let focus_target = ctx.get_item_id();
         assert!(!ctx.is_item_focused());
+        ctx.end();
+        ctx.end_frame();
+
+        ctx.new_frame();
+        ctx.begin("W");
+        ctx.button("b");
+        assert_eq!(ctx.get_focus_id(), focus_target);
+        assert!(ctx.is_item_focused());
+        // A window's first focus shows the navigation highlight; hiding it is what makes the two
+        // questions differ.
+        assert!(ctx.is_any_item_focused());
+        ctx.set_nav_cursor_visible(false);
         assert!(!ctx.is_any_item_focused());
+        ctx.set_nav_cursor_visible(true);
+        assert!(ctx.is_any_item_focused());
         assert!(!ctx.is_item_deactivated());
         assert!(!ctx.is_item_edited());
         // No button was released on this frame, and no release was ever recorded.
         assert!(!ctx.is_mouse_released_with_delay(0, 0.1));
         assert!(!ctx.is_mouse_released_with_delay(0, -1.0));
-        // These three exist to keep a caller compiling; none of them may draw or panic.
+        // This one records nothing yet; it must not draw or panic.
         ctx.set_item_default_focus();
-        ctx.set_keyboard_focus_here();
-        ctx.set_nav_cursor_visible(true);
         ctx.end();
         ctx.end_frame();
     }

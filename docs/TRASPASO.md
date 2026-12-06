@@ -293,6 +293,56 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 255): el foco de teclado por API
+
+`IsItemFocused`, `IsAnyItemFocused`, `SetKeyboardFocusHere` y `SetNavCursorVisible` devolvian `false` o no hacian nada.
+Portada la maquinaria de foco del reference, que no es la navegacion con flechas sino su nucleo:
+
+- `g.NavId` y `g.NavCursorVisible`, mas `g.NavWindow` por nombre y `GetFocusID`;
+- **la peticion de inicio**: una ventana que aparece (o recibe el foco) pide que su primer item enfocable tome el foco, y
+  el resultado se aplica al principio de la trama siguiente (`NavInitRequestApplyResult`);
+- **la peticion de tabulacion** de `SetKeyboardFocusHere`: `NavMoveRequestSubmit` con `IsTabbing | Activate | FocusApi`, y
+  el contador `g.NavTabbingCounter` que **se recorre item a item durante el envio** (`NavProcessItemForTabbingRequest`
+  desde `ItemAdd`), no recorriendo un registro de items. La forma `-1` resuelve con el ultimo item enviado;
+- al aplicar (`NavMoveRequestApplyResult`): se limpia el `ActiveId` si no es el destino, se pone `NavId`, y **solo un item
+  inputable se activa** (`ImGuiNavMoveFlags_Activate` se borra para los demas), que es lo que hace que
+  `SetKeyboardFocusHere` meta el cursor en un campo de texto pero solo nombre a un boton.
+
+**Testigo**: `rust/tools/ranges/nav_focus_probe.cpp` (con `build_nav_focus.bat`) conduce al reference 12 tramas: la ventana
+aparece y enfoca su primer item, se pide el foco al campo de texto (enfocado y activado), se pide al boton (solo enfocado),
+se esconde y se muestra el cursor, y la forma `-1` aterriza en la casilla. Vuelca por item `IsItemFocused`/`IsItemActive` y
+por trama `IsAnyItemFocused` + `GetFocusID`: **60 lineas**, comparadas byte a byte por `tests/nav_focus.rs`.
+
+Lo que **no** cubre: mover el foco con flechas, Tab, mando o `SetItemDefaultFocus`; el scroll hasta el item enfocado; y el
+caso del item ficticio de la barra de titulo que `IsItemFocused` descarta.
+
+### ENCONTRADO (ronda 255): el rasterizador de glifos engorda los trazos, y por eso el cero parece un ocho
+
+Saliendo del "el contador de clics no funciona": el contador estaba bien y **el cero se dibuja como un ocho**. El glifo que
+produce el atlas del port no es el del reference, con la misma fuente y el mismo tamano:
+
+```
+reference 0             port 0
+.###.                   .####
+#...#                   ##..#
+#...#                   ##..#
+#.#.#                   #####
+#.#.#                   #####
+#...#                   ##..#
+#...#                   ##..#
+.###.                   .####
+```
+
+Los dos puntos del centro se funden en una banda y el trazo izquierdo sale de 2 px: todo el glifo esta **desplazado media
+pixel y engordado**. El cajon (5x8, `x0 1`, `y0 -8`) y la escala (`stbtt_ScaleForPixelHeight`) coinciden con el reference,
+asi que el defecto esta en el rasterizado: en `raster_glyph`/`raster_scanline`/`raster_oversample` o en el aplanado de las
+curvas.
+
+**Testigo para la unidad siguiente**: `rust/tools/ranges/glyph_bitmap_probe.cpp` (con `build_glyph_bitmap.bat`) vuelca los
+bitmaps del atlas del **reference** para un juego de glifos (`glyph_bitmap.txt`), que es contra lo que hay que comparar; el
+port ya tiene su volcado equivalente en `glyph_bitmap::glyph_bitmap`. La prueba que falta es comparar los dos byte a byte
+para una tabla de glifos, y no puede entrar en verde hasta que el rasterizado coincida.
+
 ### CERRADA (ronda 253): las dos cosas que se veian mal en la ventana
 
 La ventana que el usuario veia tenia dos defectos visibles, y los dos eran de la capa que solo usa el

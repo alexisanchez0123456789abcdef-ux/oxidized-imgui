@@ -112,6 +112,9 @@ impl WindowFlags {
     pub const POPUP: Self = Self(1 << 5);
     /// `ImGuiWindowFlags_NoSavedSettings`: the window writes nothing to the .ini file.
     pub const NO_SAVED_SETTINGS: Self = Self(1 << 8);
+    /// `ImGuiWindowFlags_NoNavInputs`: the window takes no keyboard or gamepad navigation, which also
+    /// keeps the navigation cursor hidden while it is focused.
+    pub const NO_NAV_INPUTS: Self = Self(1 << 9);
 
     pub fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
@@ -612,6 +615,45 @@ pub struct Context {
     pub(crate) deactivated_item: DeactivatedItem,
     /// `g.KeysOwnerData`: who owns each named key, one record per key.
     pub(crate) key_owners: [crate::key_owner::KeyOwner; Key::COUNT],
+    /// `g.NavId`: the item keyboard focus sits on, or zero for none.
+    pub(crate) nav_id: ImGuiID,
+    /// `g.NavCursorVisible`: whether focused items draw the navigation highlight.
+    pub(crate) nav_cursor_visible: bool,
+    /// The tabbing request `SetKeyboardFocusHere` submitted, waiting for the frame's items to walk it.
+    pub(crate) nav_focus_request: Option<NavFocusRequest>,
+    /// Where that request landed, applied at the start of the next frame.
+    pub(crate) nav_focus_result: Option<NavFocusResult>,
+    /// `g.NavWindow`: the window keyboard focus lives in, by name.
+    pub(crate) nav_window: Option<String>,
+    /// `g.NavInitRequest`: a window that appeared wants its first focusable item focused.
+    pub(crate) nav_init_request: bool,
+    /// `g.NavInitResult`: the item that request settled on, applied at the start of the next frame.
+    pub(crate) nav_init_result: ImGuiID,
+    /// Set by an inputable widget just before it records its item, because only an inputable item is
+    /// activated when a tabbing request lands on it.
+    pub(crate) item_inputable: bool,
+    /// Whether the item submitted last was inputable, for the `SetKeyboardFocusHere(-1)` path.
+    pub(crate) last_item_inputable: bool,
+}
+
+/// `ImGuiNavMoveFlags_IsTabbing | ImGuiNavMoveFlags_Activate | ImGuiNavMoveFlags_FocusApi`, the
+/// request `SetKeyboardFocusHere` submits: walk the items submitted this frame and take the one the
+/// counter lands on.
+#[derive(Clone, Debug)]
+pub(crate) struct NavFocusRequest {
+    /// `g.NavTabbingCounter`: how many more items to skip, one when the very next item is the target.
+    pub(crate) counter: i32,
+    /// The window the request was submitted in, so items of another window do not take it.
+    pub(crate) window: String,
+}
+
+/// Where a tabbing request landed.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct NavFocusResult {
+    /// The item the request walked to.
+    pub(crate) id: ImGuiID,
+    /// Whether the reference would activate it as well as focus it.
+    pub(crate) inputable: bool,
 }
 
 /// `ImGuiDeactivatedItemData`: what the item that stopped being active leaves behind for the frame it
@@ -762,6 +804,15 @@ impl Default for Context {
             active_id_has_been_edited_before: false,
             deactivated_item: DeactivatedItem::default(),
             key_owners: [crate::key_owner::KeyOwner::default(); Key::COUNT],
+            nav_id: 0,
+            nav_cursor_visible: true,
+            nav_focus_request: None,
+            nav_focus_result: None,
+            nav_window: None,
+            nav_init_request: false,
+            nav_init_result: 0,
+            item_inputable: false,
+            last_item_inputable: false,
         }
     }
 }
@@ -808,6 +859,25 @@ impl Context {
         // that came up loses its owner on the frame after the release.
         crate::key_owner::promote(&mut self.key_owners, &self.io.keys);
         self.update_mouse_inputs();
+        // `NavUpdate`'s apply step: the item the previous frame's tabbing request walked to takes the
+        // focus, and an inputable one is activated as well (`ImGuiNavMoveFlags_Activate`), which is
+        // what makes `SetKeyboardFocusHere` put the caret in a text field instead of only naming it.
+        if self.nav_init_result != 0 {
+            // `NavInitRequestApplyResult`: focus only, no activation, which is what makes a newly
+            // appearing window show the highlight on its first item without typing into it.
+            self.nav_id = std::mem::take(&mut self.nav_init_result);
+        }
+        if let Some(result) = self.nav_focus_result.take() {
+            // `ClearActiveID()` before the focus lands: the item that had the keyboard is not the one
+            // the move went to, so it stops being active on the frame the focus arrives.
+            if self.active_id != Some(result.id) {
+                self.set_active_id(None);
+            }
+            self.nav_id = result.id;
+            if result.inputable {
+                self.set_active_id(Some(result.id));
+            }
+        }
         self.update_hovered_window();
         // `UpdateHoveredWindowAndCaptureFlags`: a held button belongs to ImGui when its click landed on
         // a window or on an open popup, and the capture flags follow from that, the hover and the
@@ -886,8 +956,45 @@ impl Context {
         self.last_item_active = active;
         self.last_item_edited = false;
         self.last_item_toggled_open = false;
+        self.last_item_inputable = std::mem::take(&mut self.item_inputable);
         if id != 0 && self.deactivated_item.id == id {
             self.deactivated_item.elapse_frame = self.frame_count as u32;
+        }
+        self.walk_nav_focus_request(id);
+    }
+
+    /// `ItemAdd`'s move request hook: while a tabbing request is pending, every item submitted walks
+    /// the counter, and the one it lands on becomes the result applied next frame.
+    ///
+    /// `ImGuiNavMoveFlags_FocusApi` makes every item an acceptable stop, which is why an item does not
+    /// have to be "focusable" here; what it does have to be is not disabled, which the reference checks
+    /// before it calls `NavProcessItemForTabbingRequest` at all.
+    fn walk_nav_focus_request(&mut self, id: crate::id::ImGuiID) {
+        if id == 0 || self.is_disabled() {
+            return;
+        }
+        // `ItemAdd`'s init request: the window that appeared takes the first focusable item it gets.
+        if self.nav_init_request
+            && self.nav_window.as_deref() == self.windows.last().map(|window| window.name.as_str())
+        {
+            self.nav_init_result = id;
+            self.nav_init_request = false;
+        }
+        let Some(request) = self.nav_focus_request.as_mut() else {
+            return;
+        };
+        if self.windows.last().map(|window| window.name.as_str()) != Some(request.window.as_str()) {
+            return;
+        }
+        if request.counter > 0 {
+            request.counter -= 1;
+            if request.counter == 0 {
+                self.nav_focus_result = Some(NavFocusResult {
+                    id,
+                    inputable: self.last_item_inputable,
+                });
+                self.nav_focus_request = None;
+            }
         }
     }
 
@@ -1609,6 +1716,17 @@ impl Context {
             Some(memory) => memory.last_frame + 1 < self.frame_count,
             None => true,
         };
+        // `FocusWindow(...)` then `NavInitWindow(window, false)` when the window is the navigation one:
+        // a window that appears asks for its first focusable item to take the focus, which is why the
+        // first widget of a new window is the one the arrow keys start from.
+        if window_just_activated
+            && !opts.flags.contains(WindowFlags::TOOLTIP)
+            && !opts.flags.contains(WindowFlags::NO_NAV_INPUTS)
+        {
+            self.nav_window = Some(name.to_string());
+            self.nav_init_request = true;
+            self.nav_init_result = 0;
+        }
         let remembered_menu_columns = remembered
             .map(|memory| memory.menu_columns)
             .unwrap_or_default();
@@ -3788,6 +3906,19 @@ impl Context {
     /// `g.ActiveId`: the item that owns the mouse or the keyboard, if any.
     pub fn active_id(&self) -> Option<ImGuiID> {
         self.active_id
+    }
+
+    /// The flags of the window being submitted, or none when no window is open.
+    pub(crate) fn current_window_flags(&self) -> WindowFlags {
+        self.windows
+            .last()
+            .map(|window| window.flags)
+            .unwrap_or(WindowFlags::NONE)
+    }
+
+    /// The name of the window being submitted, which is what a screen-space request has to name.
+    pub(crate) fn current_window_name(&self) -> Option<String> {
+        self.windows.last().map(|window| window.name.clone())
     }
 
     /// `g.LastItemData.ID`: the identifier the item submitted last declared.
@@ -10591,6 +10722,9 @@ impl Context {
         // `IsItemActive` is live, so it is read after the release above, and the edit flag is set on
         // the frame the text changed, which is when `value_changed` is true.
         let still_active = self.active_id == Some(id);
+        // `ImGuiItemFlags_Inputable`: a text field is the item a tabbing request activates, not only
+        // focuses, so the focus result has to know it was one.
+        self.item_inputable = true;
         self.record_item(id, hovered, still_active);
         if value_changed {
             self.mark_item_edited();

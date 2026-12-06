@@ -1,0 +1,60 @@
+frame 0
+T id 93EBA502  focus 0 active 0
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id 00000000
+frame 1
+T id 93EBA502  focus 1 active 0
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id 93EBA502
+frame 2
+T id 93EBA502  focus 1 active 1
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id 93EBA502
+frame 3
+T id 93EBA502  focus 1 active 1
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id 93EBA502
+frame 4
+T id 93EBA502  focus 1 active 1
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id 93EBA502
+frame 5
+T id 93EBA502  focus 0 active 0
+B id A5148585  focus 1 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id A5148585
+frame 6
+T id 93EBA502  focus 0 active 0
+B id A5148585  focus 1 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id A5148585
+frame 7
+T id 93EBA502  focus 1 active 1
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id 93EBA502
+frame 8
+T id 93EBA502  focus 1 active 1
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id 93EBA502
+frame 9
+T id 93EBA502  focus 1 active 1
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 1 focus_id 93EBA502
+frame 10
+T id 93EBA502  focus 1 active 1
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 0 active 0
+  any 0 focus_id 93EBA502
+frame 11
+T id 93EBA502  focus 0 active 0
+B id A5148585  focus 0 active 0
+C id 577F0686  focus 1 active 0
+  any 0 focus_id 577F0686
