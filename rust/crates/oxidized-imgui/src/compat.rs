@@ -624,6 +624,7 @@ impl Context {
             Col::TabSelected => "TabSelected",
             Col::TabUnselected => "Tab",
             Col::TabHovered => "TabHovered",
+            Col::TextLink => "TextLink",
         }
     }
 
@@ -2162,9 +2163,10 @@ mod tests {
         ctx.text_disabled_v("b");
         ctx.text_wrapped_v("c");
         ctx.value("clave", "texto");
-        // A link is a button underneath, so without a click it reports false.
+        // A link reports a press only while the mouse is on it, and the URL form records nothing
+        // unless it is pressed.
         assert!(!ctx.text_link("enlace"));
-        assert!(!ctx.text_link_open_url("https://example.com"));
+        assert!(!ctx.text_link_open_url("https://example.com", None));
         ctx.end();
         ctx.end_frame();
         assert!(!ctx.draw_list().vertices().is_empty());

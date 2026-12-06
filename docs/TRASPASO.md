@@ -49,7 +49,7 @@ comparar.
 - `master` limpio. **PRs fusionados: 437** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **195 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
+- **196 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
 - **283 tests** en veinticuatro binarios.
@@ -292,6 +292,27 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 272): `TextLink`, el enlace con su linea, y el color que hay que guardar en flotantes
+
+`TextLink` era un `Button` disfrazado: marco, relleno y ningun subrayado. Ahora es el del reference: texto sin marco en el
+color de enlace, una linea de 1 px justo debajo (`floor(descent * 0.20)`), el color aclarado mientras el raton esta encima
+(0.3) y mas mientras se mantiene pulsado (0.4) pasando por HSV, y el cursor de mano.
+
+De paso, dos cosas que el widget obligo a arreglar:
+
+- **`ImGuiCol_TextLink`** no existia en el crate. Es un slot mas (`Col::TextLink`, indice 38) y su valor por defecto es
+  `colors[ImGuiCol_TextLink] = colors[ImGuiCol_HeaderActive]`, copiado del slot, como el reference.
+- **El color de enlace se guarda tambien en flotantes** (`Style::text_link_color`). El crate guarda el estilo empaquetado, y
+  el HSV del widget sobre un valor desempaquetado (250/255 en vez de 0.98) movia un canal un paso: el testigo lo delataba
+  con `ffc77735` contra `ffc77835`. Es el unico slot que el crate guarda en flotantes, y esta dicho por que.
+
+`TextLinkOpenURL` pasa a registrar la URL en `Context::opened_urls` (el crate no puede abrir un navegador), muestra la
+direccion como tooltip (`Open '<url>'`) y ofrece «Copy Link», que escribe en `io.clipboard`.
+
+**Testigo**: escenario `text_link` con el enlace en reposo, con el raton encima y pulsado; compara **305 lineas** byte a byte
+—vertices, colores y el rectangulo del item—. El fixture hornea las **cuatro** letras de «Link»: con tres, el reference
+dibujaba su glifo de reserva para la cuarta y el volcado no cuadraba (24 vertices contra 30).
 
 ### CERRADA (ronda 270): `DebugFlashStyleColor`, y el temporizador que faltaba
 

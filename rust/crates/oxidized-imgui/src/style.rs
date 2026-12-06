@@ -56,10 +56,12 @@ pub enum Col {
     TabUnselected,
     /// `ImGuiCol_TabHovered`: the tab under the mouse.
     TabHovered,
+    /// `ImGuiCol_TextLink`: the text of a hyperlink and the line under it.
+    TextLink,
 }
 
 impl Col {
-    pub const COUNT: usize = 38;
+    pub const COUNT: usize = 39;
 
     pub(crate) fn index(self) -> usize {
         match self {
@@ -101,6 +103,7 @@ impl Col {
             Col::TabSelected => 35,
             Col::TabUnselected => 36,
             Col::TabHovered => 37,
+            Col::TextLink => 38,
         }
     }
 }
@@ -191,6 +194,11 @@ pub struct Style {
 
     /// Packed `IM_COL32` values, indexed by [`Col::index`].
     pub colors: [u32; Col::COUNT],
+    /// The authored floats of `ImGuiCol_TextLink`, which `TextLink` needs: the widget nudges the
+    /// colour's value and hue through HSV and packs the result, and unpacking the 8-bit value first
+    /// moves the result by one step in a channel. It is the one slot the crate keeps as floats; the
+    /// packed array carries the same colour for everything that just draws it.
+    pub text_link_color: [f32; 4],
 }
 
 impl Style {
@@ -312,7 +320,10 @@ impl Default for Style {
                 0xFFAD_6933, // TabSelected (pinned from the bar line of the empty tab bar)
                 0xDC94_592E, // TabUnselected (pinned from the second tab of `tab_item_two`)
                 0xCCFA_9642, // TabHovered (pinned from `tab_item_hover`)
+                0xFFFA_9642, // TextLink: `colors[ImGuiCol_TextLink] = colors[ImGuiCol_HeaderActive]`
             ],
+            // `ImVec4(0.26f, 0.59f, 0.98f, 1.00f)`, the authored value of `HeaderActive`.
+            text_link_color: [0.26, 0.59, 0.98, 1.0],
         }
     }
 }

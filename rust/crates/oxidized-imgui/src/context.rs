@@ -618,6 +618,9 @@ pub struct Context {
     /// `ShowStyleSelector`'s `static int style_idx = -1`: which of the three colour sets was picked
     /// last, kept per context because the crate has no function statics.
     pub(crate) style_selector_index: i32,
+    /// The URLs a `TextLinkOpenURL` reported as opened, in order. The crate has no platform backend to
+    /// start a browser with, so the press is recorded here and the host decides what to do with it.
+    pub(crate) opened_urls: Vec<String>,
     /// `g.DebugFlashStyleColorTime`: how much of a `DebugFlashStyleColor` is left, zero when none runs.
     pub(crate) debug_flash_style_time: f32,
     /// `g.DebugFlashStyleColorIdx`: the colour being flashed, `None` for the reference's
@@ -887,6 +890,7 @@ impl Default for Context {
             deactivated_item: DeactivatedItem::default(),
             key_owners: [crate::key_owner::KeyOwner::default(); Key::COUNT],
             style_selector_index: -1,
+            opened_urls: Vec::new(),
             debug_flash_style_time: 0.0,
             debug_flash_style_idx: None,
             debug_flash_style_backup: 0,
@@ -8385,19 +8389,90 @@ impl Context {
         self.set_scroll_y(scroll.max(0.0));
     }
 
-    /// `ImGui::TextLink`: text that behaves like a button and reports a click.
+    /// `ImGui::TextLink`: a bare link, drawn as text with a line under it in the link colour, with no
+    /// frame of any kind. It brightens its value while the mouse is over it (and more while it is held),
+    /// asks for the hand cursor, and reports a press.
     ///
-    /// The reference underlines it and uses the link colour. The port draws it with the text colour
-    /// and reports the click: there is no underline geometry here yet, which is written down rather
-    /// than passed off as done.
+    /// What it does not cover: the reference reads the link colour as an `ImVec4` and nudges its value
+    /// and hue; the crate's style colours are packed, so the same arithmetic runs on the unpacked
+    /// channels and the result is packed again, which is what gets drawn.
     pub fn text_link(&mut self, label: &str) -> bool {
-        self.button(label)
+        if self
+            .windows
+            .last()
+            .map(|window| window.collapsed)
+            .unwrap_or(false)
+        {
+            return false;
+        }
+        let id = self.get_id(label);
+        let base = self.line_text_base_offset();
+        let cursor = self.window().cursor;
+        let pos = Vec2 {
+            x: cursor.x,
+            y: cursor.y + base,
+        };
+        let font = self.font.clone();
+        let size = font.calc_text_size(label, font.size);
+        let max = Vec2 {
+            x: pos.x + size.x,
+            y: pos.y + size.y,
+        };
+        let (hovered, held, pressed) = self.behaviour_at(id, pos, max, false);
+        self.dummy(size);
+        self.record_item(id, hovered, held);
+        if hovered {
+            self.set_mouse_cursor(crate::io::MouseCursor::Hand);
+        }
+
+        // The two colours: the text's, brightened while the link is under the mouse or held, and the
+        // line's, a darker version of it.
+        let authored = self.style.text_link_color;
+        let (mut h, s, mut v) =
+            Context::color_convert_rgb_to_hsv(authored[0], authored[1], authored[2]);
+        if held || hovered {
+            v = (v + if held { 0.4 } else { 0.3 }).clamp(0.0, 1.0);
+            h = (h + 0.02).rem_euclid(1.0);
+        }
+        let (text_r, text_g, text_b) = Context::color_convert_hsv_to_rgb(h, s, v);
+        let (line_r, line_g, line_b) =
+            Context::color_convert_hsv_to_rgb(h, s, (v - 0.20).clamp(0.0, 1.0));
+        let text_colour = self.style.color_u32_from([text_r, text_g, text_b, 1.0]);
+        let line_colour = self.style.color_u32_from([line_r, line_g, line_b, 1.0]);
+
+        // `line_y = bb.Max.y + floor(Descent * 0.20)`: the line sits just under the glyphs.
+        let line_y = max.y + (self.font.descent * 0.20).floor();
+        self.draw_list
+            .add_line_h(pos.x, max.x, line_y, line_colour, 1.0);
+        let clip = self.window().clip_rect;
+        self.draw_list
+            .add_text_in(&font, font.size, pos, text_colour, label, clip, None);
+        pressed
     }
 
-    /// `ImGui::TextLinkOpenURL`: the crate does not open URLs, so this reports the click and leaves
-    /// the opening to the caller.
-    pub fn text_link_open_url(&mut self, label: &str) -> bool {
-        self.text_link(label)
+    /// `ImGui::TextLinkOpenURL`: a link that also says where it goes. A press records the URL in
+    /// [`Context::opened_urls`], because a crate without a platform backend cannot start a browser; the
+    /// host decides what to do with them. It shows the address as a tooltip and offers to copy it.
+    ///
+    /// What it does not cover: the reference calls `PlatformIO.Platform_OpenInShellFn`, which does not
+    /// exist here, and its "Copy Link" goes through the platform clipboard; the crate writes into
+    /// `io.clipboard`, which the host owns.
+    pub fn text_link_open_url(&mut self, label: &str, url: Option<&str>) -> bool {
+        let target = url.unwrap_or(label).to_string();
+        let pressed = self.text_link(label);
+        if pressed {
+            self.opened_urls.push(target.clone());
+        }
+        if self.is_item_hovered() {
+            self.set_item_tooltip(&format!("Open '{target}'"));
+        }
+        if self.begin_popup_context_item("##link") {
+            if self.menu_item("Copy Link###CopyLink") {
+                self.io_mut().clipboard = Some(target);
+            }
+            self.end_popup();
+        }
+        pressed
     }
     /// `ImGui::CollapsingHeader`: a framed, full-width header with a collapsing arrow. Returns true
     /// while it is open, and the caller decides what to draw under it.
@@ -8783,10 +8858,15 @@ impl Context {
         self.set_style_color(crate::style::Col::SeparatorActive, [0.1, 0.4, 0.75, 1.0]);
         self.set_style_color(crate::style::Col::HeaderHovered, [0.26, 0.59, 0.98, 0.8]);
         self.set_style_color(crate::style::Col::HeaderActive, [0.26, 0.59, 0.98, 1.0]);
+        self.style.text_link_color = [0.26, 0.59, 0.98, 1.0];
         self.set_style_color(crate::style::Col::TextSelectedBg, [0.26, 0.59, 0.98, 0.35]);
         self.set_style_color(crate::style::Col::PlotHistogram, [0.9, 0.7, 0.0, 1.0]);
         self.set_style_color(crate::style::Col::PlotLines, [0.61, 0.61, 0.61, 1.0]);
         self.set_style_color(crate::style::Col::PlotLinesHovered, [1.0, 0.43, 0.35, 1.0]);
+        // `colors[ImGuiCol_TextLink] = colors[ImGuiCol_HeaderActive]`: the reference reuses the
+        // header's active colour for links, copying the slot.
+        self.style.colors[crate::style::Col::TextLink.index()] =
+            self.style.colors[crate::style::Col::HeaderActive.index()];
     }
 
     /// `ImGui::StyleColorsLight`: the reference colours, slot by slot.
@@ -8840,6 +8920,10 @@ impl Context {
             crate::style::Col::CheckboxSelectedBg,
             [0.95, 0.97, 1.0, 1.0],
         );
+        // `colors[ImGuiCol_TextLink] = colors[ImGuiCol_HeaderActive]`: the reference reuses the
+        // header's active colour for links, copying the slot.
+        self.style.colors[crate::style::Col::TextLink.index()] =
+            self.style.colors[crate::style::Col::HeaderActive.index()];
     }
 
     /// `ImGui::StyleColorsClassic`: the reference colours, slot by slot.
@@ -8883,6 +8967,10 @@ impl Context {
         self.set_style_color(crate::style::Col::PlotHistogram, [0.9, 0.7, 0.0, 1.0]);
         self.set_style_color(crate::style::Col::PlotLines, [1.0, 1.0, 1.0, 1.0]);
         self.set_style_color(crate::style::Col::PlotLinesHovered, [0.9, 0.7, 0.0, 1.0]);
+        // `colors[ImGuiCol_TextLink] = colors[ImGuiCol_HeaderActive]`: the reference reuses the
+        // header's active colour for links, copying the slot.
+        self.style.colors[crate::style::Col::TextLink.index()] =
+            self.style.colors[crate::style::Col::HeaderActive.index()];
     }
 
     /// `ImGui::TableSetBgColor`: the target and column are accepted, and the crate paints the
