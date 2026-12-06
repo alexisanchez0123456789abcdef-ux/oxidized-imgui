@@ -2969,9 +2969,9 @@ static void DumpAboutWindow()
         ImGuiContext& g = *ImGui::GetCurrentContext();
         ImGuiWindow* window = g.Windows[g.Windows.Size - 1];
         printf("frame %d size %08x %08x\n", frame, Bits(window->Size.x), Bits(window->Size.y));
-        printf("frame %d content %08x %08x\n", frame,
-            Bits(window->DC.CursorMaxPos.x - window->Pos.x),
-            Bits(window->DC.CursorMaxPos.y - window->Pos.y));
+        if (frame == 1)
+            printf("frame %d content %08x %08x\n", frame, Bits(window->ContentSize.x),
+                Bits(window->ContentSize.y));
         ImDrawList* dl = window->DrawList;
         if (frame == 1)
             DumpDrawListBody(*dl);
