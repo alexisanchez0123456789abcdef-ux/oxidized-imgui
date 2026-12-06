@@ -131,12 +131,16 @@ real —identificador `0x11111111`, banderas `IsPlatformWindow | OwnedByApp | Ca
 
 **Por que**: el crate asigna con Rust y no expone un asignador intercambiable.
 
-### Ventanas de demo y debug (9)
+### Ventanas de demo y debug (8)
 
 `ShowDemoWindow`, `ShowMetricsWindow`, `ShowDebugLogWindow`, `ShowIDStackToolWindow`, `ShowAboutWindow`, `ShowStyleEditor`,
-`ShowStyleSelector`, `ShowFontSelector`, `ShowUserGuide`.
+`ShowFontSelector`, `ShowUserGuide`.
 
 **Por que**: son ~2500 lineas de C++ que no se portaron. **Si tu programa llama a `ShowDemoWindow`, no veras nada.**
+
+**`ShowStyleSelector` si funciona**: un combo con Dark, Light y Classic que cambia la paleta y devuelve `true` cuando se
+elige una, verificado contra el reference trama a trama (la geometria del combo, la seleccion y los colores empaquetados de
+las tres paletas).
 
 ### Contexto global (2)
 

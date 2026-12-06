@@ -615,6 +615,9 @@ pub struct Context {
     pub(crate) deactivated_item: DeactivatedItem,
     /// `g.KeysOwnerData`: who owns each named key, one record per key.
     pub(crate) key_owners: [crate::key_owner::KeyOwner; Key::COUNT],
+    /// `ShowStyleSelector`'s `static int style_idx = -1`: which of the three colour sets was picked
+    /// last, kept per context because the crate has no function statics.
+    pub(crate) style_selector_index: i32,
     /// `g.NavId`: the item keyboard focus sits on, or zero for none.
     pub(crate) nav_id: ImGuiID,
     /// `g.NavCursorVisible`: whether focused items draw the navigation highlight.
@@ -876,6 +879,7 @@ impl Default for Context {
             active_id_has_been_edited_before: false,
             deactivated_item: DeactivatedItem::default(),
             key_owners: [crate::key_owner::KeyOwner::default(); Key::COUNT],
+            style_selector_index: -1,
             nav_id: 0,
             nav_cursor_visible: true,
             nav_focus_request: None,

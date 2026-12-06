@@ -293,6 +293,25 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 263): `ShowStyleSelector`, y el combo que cambia la paleta
+
+`ShowStyleSelector` devolvia siempre `false` y no dibujaba nada. Ahora es lo que es en el reference: un `BeginCombo` con
+«Dark», «Light» y «Classic», un `Selectable` por fila, el `SetItemDefaultFocus` de la fila activa, y el cambio de paleta
+(`StyleColorsDark/Light/Classic`) al elegir; devuelve `true` en la trama en que se elige.
+
+El estado que el reference guarda en un `static int` de la funcion vive en el contexto (`style_selector_index`), que es lo
+mismo con un contexto y lo correcto con varios. Lo que **no** cubre: la marca `ImGuiSelectableFlags_SelectOnNav` de las
+filas, porque el crate no tiene navegacion; el camino del raton es el mismo.
+
+**Testigo**: `rust/tools/ranges/style_selector_probe.cpp` (con `build_style_selector.bat`) somete al selector a once tramas
+abriendo el combo y eligiendo la segunda fila, e imprime por trama lo que devolvio y los cinco colores empaquetados en que
+mas difieren las tres paletas (`WindowBg`, `FrameBg`, `Text`, `SliderGrab`, `Button`); `tests/style_selector.rs` repite el
+guion con los mismos once movimientos del raton y compara las **23 lineas** byte a byte. La trama 7 es la que elige «Light»
+y las siguientes muestran los colores de esa paleta.
+
+Nota de herramienta, para la proxima vez: la herramienta `wsl` **traduce las rutas de Windows que aparecen en el texto del
+comando**, asi que un `.bat` escrito desde ella puede acabar con `/mnt/d/...` dentro; se escribe con `translatePaths: false`.
+
 ### CERRADA (ronda 261): el viewport principal, con sus numeros
 
 `GetMainViewport`, `GetWindowViewport` y `FindViewportByID` devolvian un puntero nulo. Ahora hay un tipo `Viewport` de
