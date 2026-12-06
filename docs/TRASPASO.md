@@ -293,6 +293,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CORREGIDO (ronda 276): el testigo del portapapeles, y el corpus entero regenerado
+
+`gen-golden.ps1` se paró en `input_text_clipboard`: el volcado del reference no coincidia con su golden. La causa era el
+propio escenario: el crate de referencia instala en Windows funciones de portapapeles por defecto, asi que el `Ctrl+C` y el
+`Ctrl+V` del escenario hablaban con el **portapapeles real de la maquina**. El golden solo cuadraba cuando su contenido
+coincidia con el de la ejecucion que lo genero.
+
+Arreglado en el driver: el escenario instala ahora `Platform_GetClipboardTextFn` / `Platform_SetClipboardTextFn` sobre un
+buffer en memoria, vaciado al empezar. Dos ejecuciones seguidas dan el mismo MD5, y el volcado nuevo coincide **byte a byte**
+con el golden ya cometido (0 lineas de diferencia), lo que confirma que el golden viejo era correcto y que ahora es
+reproducible.
+
+**Y se regenero el corpus entero**: los 194 escenarios pasan byte a byte contra el reference, y la prueba negativa sigue
+detectando un bit cambiado (`first difference at byte 186`). Es la comprobacion de que trece rondas de cambios no han
+movido ningun golden por detras.
+
 ### CORREGIDO Y ACOTADO (ronda 275): el registro de la ventana cerrada, y por que el About sigue sin golden
 
 **Corregido**: `last_window` se guardaba al principio de `end_window`, asi que la ventana que un helper cierra
