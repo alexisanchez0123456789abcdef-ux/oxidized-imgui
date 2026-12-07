@@ -1307,12 +1307,6 @@ impl Context {
         self.table_set_column_width(column_index, width);
     }
 
-    /// `ImGui::TableAngledHeadersRow`: still a no-op. The pieces are in and the routing that was missing
-    /// is in too (`Context::table_route_to_background`), but the row still trips the cell bookkeeping:
-    /// with a cell open, moving the row's indices to the background channel leaves the cell's own run
-    /// accounting short. `docs/TRASPASO.md` carries the measurement.
-    pub fn table_angled_headers_row(&mut self) {}
-
     // ---- demo and debug windows ---------------------------------------------------------------
 
     /// The reference ships a two thousand line demo window. The crate does not, and each of these

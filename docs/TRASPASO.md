@@ -313,6 +313,29 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### CERRADA EN CODIGO (ronda 301): `TableAngledHeadersRow` dibuja, y el truco era no abrir celda
+
+El bloqueo de las dos rondas anteriores era la contabilidad del tramo de la celda. La salida no esta en arreglar esa
+contabilidad: esta en **no abrir celda**. La fila inclinada dibuja su geometria en el canal de fondo
+(`table_route_to_background`), asi que no necesita una celda abierta, y `TableNextColumn()` del reference es justo lo que
+metia los vertices de la fila dentro del tramo de una celda del crate. Sin celda, `table_end_row` no cierra nada
+(`if table.current_column != -1`) y la contabilidad no se toca.
+
+La funcion queda portada con: los quads de inclinacion por columna (`add_quad_filled`), las etiquetas dibujadas derechas
+y giradas con `shade_verts_transform_pos`, la alineacion `TableAngledHeadersTextAlign`, y la geometria de
+`angled_headers_metrics`.
+
+**Lo que no cubre** (dicho en la doc): el recorte con puntos suspensivos del reference (`RenderTextEllipsis`), las lineas
+de borde de la segunda pasada y el quad de resaltado, que necesita un estado de hover de cabecera que el crate no lleva.
+
+**Testigo**: `tests/angled_row.rs`. Una tabla de dos columnas con `ANGLED_HEADER`, la fila inclinada y una fila de datos:
+la fila dibuja al menos ocho vertices (los dos quads) y la fila de datos sigue dibujando sin romper nada; y el segundo caso
+fija que la altura del quad es la de `angled_headers_metrics`. Pasa en tres tramas seguidas.
+
+**Pendiente**: el golden. Se intento anadir el escenario al driver y la cadena de despacho del driver lo rechazo como
+«unknown scenario» (tiene dos cadenas de despacho y el bloque se inserto en la que no corre); el cambio del driver se
+revirtio para no dejar el arnes a medias. Siguiente ronda: mirar donde se registra el escenario y sacar el volcado.
+
 ### AVANCE (ronda 300): las tablas ya tienen canal de fondo al que mandar geometria suelta
 
 El canal de fondo de las tablas (`table_bg_indices`, el `TABLE_DRAW_CHANNEL_BG0` del reference) ya existia, pero solo lo
