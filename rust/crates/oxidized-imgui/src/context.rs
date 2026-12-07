@@ -115,6 +115,12 @@ impl WindowFlags {
     /// `ImGuiWindowFlags_NoNavInputs`: the window takes no keyboard or gamepad navigation, which also
     /// keeps the navigation cursor hidden while it is focused.
     pub const NO_NAV_INPUTS: Self = Self(1 << 9);
+    /// `ImGuiWindowFlags_AlwaysVerticalScrollbar`: keeps the vertical scrollbar whether the content
+    /// fits or not.
+    pub const ALWAYS_VERTICAL_SCROLLBAR: Self = Self(1 << 14);
+    /// `ImGuiWindowFlags_AlwaysHorizontalScrollbar`: keeps the horizontal scrollbar whether the content
+    /// fits or not. The crate's children do not draw one yet.
+    pub const ALWAYS_HORIZONTAL_SCROLLBAR: Self = Self(1 << 15);
 
     pub fn contains(self, other: Self) -> bool {
         self.0 & other.0 == other.0
@@ -2635,6 +2641,13 @@ impl Context {
     /// Scrolling inside a child is not wired up yet: its content is clipped by culling against its
     /// own rectangle, but the wheel and the scrollbars are still the parent's.
     pub fn begin_child(&mut self, id: &str, size: Vec2, borders: bool) {
+        self.begin_child_ex(id, size, borders, WindowFlags::NONE);
+    }
+
+    /// `ImGui::BeginChild` with window flags: the only ones that change the region are
+    /// `AlwaysVerticalScrollbar`, which keeps its bar whether the content fits or not, and
+    /// `AlwaysHorizontalScrollbar`, which the crate's children do not model yet.
+    pub fn begin_child_ex(&mut self, id: &str, size: Vec2, borders: bool, flags: WindowFlags) {
         let framed = core::mem::take(&mut self.child_frame_style);
         let pad = if framed {
             self.style.frame_padding
@@ -2671,7 +2684,9 @@ impl Context {
         // bar took its width out of the interior.
         let child_rect = inner_rect;
         let mut inner_rect = inner_rect;
-        let scrollbar_y = content_before.y + pad.y * 2.0 > inner_rect.1.y - inner_rect.0.y;
+        // `AlwaysVerticalScrollbar` keeps the bar whether the content fits or not.
+        let scrollbar_y = content_before.y + pad.y * 2.0 > inner_rect.1.y - inner_rect.0.y
+            || flags.contains(WindowFlags::ALWAYS_VERTICAL_SCROLLBAR);
         if scrollbar_y {
             inner_rect.1.x -= self.style.scrollbar_size;
         }
