@@ -9235,9 +9235,10 @@ pub fn tables_column_width_dump() -> String {
 ///
 /// **Not registered yet**: its fixture is in place (`table_angled_headers.glyphs.txt`), the header band is
 /// now drawn (`AddRectFilled(BgClipRect.Min, (BgClipRect.Max.x, RowPosY2))` in the header colour at 25 %)
-/// and the dump lines up down to the row's **vertical position**: the reference's band spans y 70..111 and
-/// the crate's y 68..109, so the whole row sits two pixels higher. Both are 41 tall, so the row's height is
-/// right and what differs is where the table's body starts (its top with an outer border).
+/// and the dump lines up down to the band's **top**: the reference's spans y 68..111 and the crate's
+/// y 68..109, so the band is two pixels SHORTER while starting at the same place. The row's height is what
+/// differs, not its position. The ellipsis path is in (`RenderTextEllipsis`) but in this scenario the
+/// labels fit, so it does not change the dump.
 pub fn table_angled_headers_dump() -> String {
     use oxidized_imgui::tables::{column_flags, table_flags};
     use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
