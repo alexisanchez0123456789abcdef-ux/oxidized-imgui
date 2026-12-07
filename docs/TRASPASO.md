@@ -313,6 +313,32 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### VERIFICADO (ronda 290): el corpus entero despues del arreglo de casillas, y lo que falta del log son barras
+
+**1. El corpus se regenera entero otra vez.** `gen-golden.ps1` corrio hasta el final despues de las rondas 24 a 26 (la
+casilla mezclada incluida): **los 198 escenarios pasan byte a byte** y la prueba negativa sigue cazando el bit cambiado. El
+unico fichero que cambia al regenerar es `progress_bar.glyphs.txt`, que se revierte para no meter ruido. O sea: cambiar el
+color de las casillas marcadas y anadir el estado mezclado no movio ningun golden.
+
+**2. Los vertices que faltaban en el log no son bordes: son barras.** Extrayendo los quads de color `ff4f4f4f` de los dos
+volcados (los que se habian contado como `Border`) se ve que son quads de 3x3 en las esquinas de las barras: **las
+flechas** de la barra de scroll.
+
+- el crate dibuja **4** (una barra: la de la ventana),
+- el reference dibuja **12** (tres barras: la de la ventana y las dos que el hijo del log pide con
+  `AlwaysVerticalScrollbar | AlwaysHorizontalScrollbar`).
+
+El hijo del crate mide 250 x 8, y con 8 de alto su barra no llega al minimo (`scrollbar_size_v < 1.0`) y no se dibuja; el
+reference coloca ese hijo mas alto, con lo que sus dos barras entran y se ven (aunque queden recortadas: sus quads salen
+en y 250, fuera de la ventana que acaba en 216).
+
+**3. Se probo y se revirtio** dibujar el aro del hijo tambien cuando el hijo es `FrameStyle`: el golden de `list_box`
+dijo que no, que el reference no lo dibuja. Asi que la condicion del crate (`borders && !framed`) era correcta y el aro
+que falta no viene de ahi.
+
+Lo siguiente: el alto que el reference le da al hijo del log (`GetContentRegionAvail` en ese punto) frente al que le da el
+crate.
+
 ### LOCALIZADO (ronda 288): falta `ImGuiCol_CheckboxSelectedBg`
 
 La fila de flags de la ventana del log por fin se ha podido comparar casilla a casilla. Extrayendo los marcos
