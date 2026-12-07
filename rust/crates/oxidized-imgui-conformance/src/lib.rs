@@ -9230,6 +9230,78 @@ pub fn tables_column_width_dump() -> String {
     out
 }
 
+/// The `table_angled_headers` scenario: `TableAngledHeadersRow` with every column asking for an angled
+/// header, so the row draws one leaning shape and one turned label per column.
+///
+/// **Not registered yet**: the reference's dump is ready (the driver writes 388 lines with the labels
+/// baked), but the glyph fixture the crate side needs has not been produced yet, so the two dumps cannot
+/// be compared. The traspaso says what is missing.
+pub fn table_angled_headers_dump() -> String {
+    use oxidized_imgui::tables::{column_flags, table_flags};
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/tables_column_width.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("angled headers fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario table_angled_headers\n");
+
+    for frame in 0..3 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_flags(
+            WindowFlags::NO_MOVE | WindowFlags::NO_SCROLLBAR | WindowFlags::NO_RESIZE,
+        );
+        ctx.begin_window_ex(
+            "W",
+            Some(Vec2 { x: 60.0, y: 60.0 }),
+            Some(Vec2 { x: 320.0, y: 160.0 }),
+            true,
+        );
+        ctx.begin_table(
+            "T",
+            3,
+            table_flags::BORDERS_INNER_V
+                | table_flags::BORDERS_OUTER_H
+                | table_flags::BORDERS_OUTER_V,
+            Vec2 { x: 0.0, y: 0.0 },
+        );
+        let angled = column_flags::ANGLED_HEADER | column_flags::WIDTH_FIXED;
+        ctx.table_setup_column("Alpha", angled, 90.0);
+        ctx.table_setup_column("Beta", angled, 90.0);
+        ctx.table_setup_column("C", angled, 90.0);
+        ctx.table_angled_headers_row();
+        ctx.table_next_row();
+        ctx.table_next_column();
+        ctx.text("A");
+        ctx.table_next_column();
+        ctx.text("B");
+        ctx.table_next_column();
+        ctx.text("C");
+        ctx.end_table();
+        ctx.end_window();
+        if frame == 2 {
+            let body = dump("table_angled_headers", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(&format!("{line}\n"));
+            }
+        }
+        ctx.end_frame();
+    }
+    out
+}
+
 /// The `text_link` scenario: `TextLink` at rest, hovered and held. It draws no frame, so the dump shows
 /// the text in the link colour and the line under it, which brightens with the mouse.
 pub fn text_link_dump() -> String {
