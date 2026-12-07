@@ -493,6 +493,12 @@ pub struct Context {
     debug_item_picker_mouse_button: usize,
     /// `g.DebugItemPickerBreakId`: the item the picker clicked on.
     debug_item_picker_break_id: ImGuiID,
+    /// `g.DebugLogFlags`: which debug events are recorded.
+    debug_log_flags: u32,
+    /// `g.DebugLogBuf`: the text the debug log has recorded.
+    debug_log_buffer: crate::text_index::TextBuffer,
+    /// `g.DebugLogIndex`: the line index over that buffer.
+    debug_log_index: crate::text_index::TextIndex,
     active_id: Option<ImGuiID>,
     /// `ActiveIdClickOffset`: where inside the window (or the grip) the drag started.
     active_click_offset: Vec2,
@@ -842,6 +848,9 @@ impl Default for Context {
             debug_item_picker_active: false,
             debug_item_picker_mouse_button: 0,
             debug_item_picker_break_id: 0,
+            debug_log_flags: 0,
+            debug_log_buffer: crate::text_index::TextBuffer::new(),
+            debug_log_index: crate::text_index::TextIndex::new(),
             active_id: None,
             active_click_offset: Vec2::default(),
             item_states: Vec::new(),
@@ -8443,6 +8452,50 @@ impl Context {
         let centre = centre_y_ratio.clamp(0.0, 1.0);
         let scroll = target - self.style.window_padding.y * 2.0 * centre;
         self.set_scroll_y(scroll.max(0.0));
+    }
+
+    /// `g.DebugLogFlags`: which debug events are recorded. Zero by default, so nothing is.
+    pub fn debug_log_flags(&self) -> u32 {
+        self.debug_log_flags
+    }
+
+    /// `g.DebugLogFlags` setter.
+    pub fn set_debug_log_flags(&mut self, flags: u32) {
+        self.debug_log_flags = flags;
+    }
+
+    /// `IMGUI_DEBUG_LOG_XXX(...)`: records a line when its event bit is on, indexing the new line as it
+    /// arrives. The reference's three output bits are not honoured, because a crate has no TTY or
+    /// debugger console of its own; the line is always kept in the buffer.
+    ///
+    /// The name carries the `line` suffix because the compatibility trait's `debug_log` is
+    /// `ImGui::DebugLog`, which goes to the log *capture* (`LogText`) instead, and an inherent method of
+    /// the same name would shadow it.
+    pub fn debug_log_line(&mut self, flags: u32, text: &str) {
+        if self.debug_log_flags & flags == 0 {
+            return;
+        }
+        let old_size = self.debug_log_buffer.size();
+        self.debug_log_buffer.append(text);
+        let new_size = self.debug_log_buffer.size();
+        let base = self.debug_log_buffer.text().to_string();
+        self.debug_log_index.append(&base, old_size, new_size);
+    }
+
+    /// `g.DebugLogBuf`: everything the log has recorded so far.
+    pub fn debug_log_text(&self) -> &str {
+        self.debug_log_buffer.text()
+    }
+
+    /// `g.DebugLogIndex`: one entry per line of [`Context::debug_log_text`].
+    pub fn debug_log_index(&self) -> &crate::text_index::TextIndex {
+        &self.debug_log_index
+    }
+
+    /// `g.DebugLogBuf.clear()` and `g.DebugLogIndex.clear()`.
+    pub fn clear_debug_log(&mut self) {
+        self.debug_log_buffer.clear();
+        self.debug_log_index.clear();
     }
 
     /// `ImGui::DebugStartItemPicker`: turns on the item picker, which the next frames update by
