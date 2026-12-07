@@ -313,6 +313,33 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MEDIDO (ronda 303): la fixture del crate existe y la diferencia son SEIS glifos de puntos suspensivos
+
+Con la fixture escrita en su sitio (`tests/fixtures/table_angled_headers.glyphs.txt`, 831 bytes, con las letras
+`A l p h a B e t C`), los dos volcados ya se pueden comparar linea a linea:
+
+| | reference | crate |
+|---|---|---|
+| vertices | **120** | **96** |
+| comandos | 4 | 3 |
+
+La diferencia son **24 vertices = 6 glifos**. Y son exactamente los de los puntos suspensivos: el reference dibuja cada
+etiqueta con `RenderTextEllipsis`, que cuando el texto no cabe en el recorte lo corta y anade `...`; con `Alpha` (5
+letras) y `Beta` (4) recortadas por `clip_width = max_label_width - padding.y`, son **dos** etiquetas con sus `...` = 6
+glifos. El crate las dibuja enteras.
+
+La funcion del reference esta leida (`imgui.cpp:4165`): mide el ancho de `EllipsisChar`, calcula cuanto texto cabe en
+`ImMax(pos_max.x, ellipsis_max_x) - ellipsis_width - pos_min.x`, dibuja ese trozo y luego el caracter de puntos
+suspensivos en `pos_min.x + text_size_clipped_x`. Portarla pide tres piezas que el crate no tiene tal cual:
+`CalcTextSizeA` con ancho de corte y devolucion del punto de corte, `RenderTextClippedEx` con desplazamiento, y
+`RenderChar` suelto.
+
+**Camino de la fixture, para que no se repita el atasco**: `WriteGlyphFixture` aborta en silencio si no puede abrir el
+fichero, y `cmd.exe /c "... ruta\con\dobles\barras ..."` desde el tool de WSL no llega a Windows como ruta valida. La
+forma que funciona es un `.bat` con la ruta completa entre comillas (queda `out/run_angled.bat`).
+
+**El escenario sigue sin registrar**, con la razon y la medida en su doc.
+
 ### PREPARADO (ronda 302): el escenario del reference ya vuelca, falta la fixture de glifos del crate
 
 Dos cosas que la ronda anterior no sabia:
