@@ -293,6 +293,30 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 279): el registro de depuracion (`DebugLogFlags` y su buffer)
+
+Portada la tuberia que el reference usa para `ShowDebugLogWindow`, que es lo siguiente: `ImGuiDebugLogFlags_` completo
+—los trece bits de evento (`EventError` 1<<0 hasta `EventTable` 1<<12), la mascara `EventMask_` y los tres bits de salida
+(`OutputToTTY`, `OutputToDebugger`, `OutputToTestEngine`)— y el par `g.DebugLogBuf` / `g.DebugLogIndex` sobre los
+`TextBuffer` / `TextIndex` que el crate ya tenia.
+
+`Context::debug_log_line(flags, text)` es el equivalente de las macros `IMGUI_DEBUG_LOG_XXX`: la linea se guarda **solo si
+su bit esta encendido**, y el indice de lineas se actualiza segun llega. `debug_log_text()`, `debug_log_index()`,
+`clear_debug_log()` y el par `debug_log_flags()` / `set_debug_log_flags()` completan la superficie.
+
+Dos cosas dichas en la doc y no fingidas: los tres bits de salida **no** se honran (un crate no tiene TTY ni consola del
+depurador propios; la linea se queda en el buffer), y el metodo lleva sufijo `line` porque el `debug_log` del trait de
+compatibilidad es `ImGui::DebugLog`, que escribe en la *captura* de log (`LogText`), no en este buffer.
+
+**Testigo**: `tests/debug_log.rs`, dos pruebas —una linea se guarda solo con su bit encendido y el indice sigue al buffer
+(dos lineas, comienzos correctos, y `clear` lo vacia), y la mascara cubre los trece bits sin repetirlos y deja fuera los
+tres de salida—. Las dos pasan.
+
+Nota de proceso: al escribir `debug_log.rs` sobrescribi por error `text_index.rs`, que **ya existia** con `TextBuffer` y
+`TextIndex`. Se restauro desde git antes de nada (`git checkout --`), se comprobo que su contenido sigue intacto (160
+lineas, `TextBuffer::append`, `TextIndex::append`, `line_begin`, `line_end`, `line_count`, `clear` y sus tests) y esta
+ronda se rehizo encima. La regla de leer antes de escribir existe por esto.
+
 ### PARCIAL (ronda 278): `DebugStartItemPicker`, el selector de items
 
 Portado el par del reference: `DebugStartItemPicker` (metodo `start_item_picker`, porque el trait expone el nombre del
