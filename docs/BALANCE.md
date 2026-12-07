@@ -60,6 +60,28 @@ Con testigo propio, y para que no se lea como una lista de deseos:
 - **Ventana visible**: el ejemplo `panel`, que hacía falta porque los dos ejemplos `hello` chocaban
   de nombre y el de ventana había desaparecido del `target`.
 
+## Estado final de esta campaña (verificado, no prometido)
+
+Corrido entero el último día de trabajo:
+
+```
+cargo fmt --all -- --check            limpio
+cargo clippy --all-targets -D warnings  0 errores
+cargo test                            317 pruebas, 0 fallos
+report.ps1 -Check                     PASS
+api-coverage.ps1                      377 de 377, 0 ausentes
+gen-golden.ps1                        los 198 escenarios coinciden byte a byte
+```
+
+El único fichero que cambia al regenerar el corpus es `progress_bar.glyphs.txt`, que se revierte
+para no meter ruido.
+
+**La meta, tal como estaba escrita —«portar de verdad las 35 funciones que siguen siendo no-ops»—
+no se alcanzó.** Se bajó de 35 a **8**; de esas 8, seis no son portables sin backend o son cambios
+de diseño (ver la tabla de arriba), `ShowDemoWindow` es un proyecto y `EndDragDropTarget` espera a
+su bloque. Lo que queda abierto y medido: los 2 px de la banda del encabezado inclinado, las letras
+del borde del backend de winit y la demo.
+
 ## Cómo se comprueba todo esto
 
 ```
