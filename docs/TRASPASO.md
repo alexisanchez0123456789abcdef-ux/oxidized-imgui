@@ -313,6 +313,27 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MEDIDO (ronda 319): `render()` y `render_lists()` dan lo mismo, asi que la trama queda descartada
+
+Sonda (temporal, borrada) que compara las dos salidas del contexto para la escena del panel, con el tamano real de la
+ventana:
+
+```
+render_lists: 1
+  Panel: vtx 44 cmds 2 max_x 416
+render: 1
+  Panel: vtx 44 cmds 2 max_x 416
+```
+
+Identicas. Las dos dan **una sola lista**, dos comandos, y ningun vertice pasa de x = 416.
+
+Con esto la trama de ImGui queda **descartada del todo** como origen de las letras del borde: no hay geometria ahi ni en
+`render_lists` ni en `render`. Lo que queda es el camino del backend: el muestreo del rasterizador en las columnas del
+borde o el volcado del buffer a la superficie (un desfase de fila explicaria columnas en los dos bordes).
+
+Queda escrito con las dos salidas medidas. Es el ultimo punto donde se miro; el objetivo se cierra con esto pendiente y
+la medida exacta para retomarlo.
+
 ### ARREGLADO A MEDIAS (ronda 318): el buffer se cubre entero, pero las letras del borde siguen
 
 El `zip` del runner de winit paraba en el lado corto, asi que cuando la superficie es mas grande que el rasterizador
