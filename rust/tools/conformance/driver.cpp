@@ -3020,9 +3020,24 @@ static void DumpDebugLogWindow()
         printf("frame %d size %08x %08x flags %08x\n", frame, Bits(window->Size.x),
             Bits(window->Size.y), g.DebugLogFlags);
 
-        if (frame == 2)
-            DumpDrawListBody(*window->DrawList);
         ImGui::Render();
+        if (frame == 2)
+        {
+            // Every list, because the log's child is its own window and the reference keeps one list per
+            // window.
+            ImDrawData* dd = ImGui::GetDrawData();
+            ImGuiContext& g2 = *ImGui::GetCurrentContext();
+            for (int i = 0; i < dd->CmdListsCount; i++)
+            {
+                const ImDrawList* list = dd->CmdLists[i];
+                const char* list_name = "?";
+                for (int w = 0; w < g2.Windows.Size; w++)
+                    if (g2.Windows[w]->DrawList == list)
+                        list_name = g2.Windows[w]->Name;
+                printf("list %d %s\n", i, list_name);
+                DumpDrawListBody(*list);
+            }
+        }
     }
 }
 
