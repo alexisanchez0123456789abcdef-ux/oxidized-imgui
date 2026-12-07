@@ -3006,7 +3006,9 @@ static void DumpDebugLogWindow()
     g.DebugLogFlags = ImGuiDebugLogFlags_EventIO;
     IMGUI_DEBUG_LOG_IO("first line");
     IMGUI_DEBUG_LOG_IO("second line");
-    for (int frame = 0; frame < 2; frame++)
+    // Three frames: the width follows the content and the bar one frame behind, so the second one is
+    // not settled yet.
+    for (int frame = 0; frame < 3; frame++)
     {
         io.DeltaTime = 0.1f;
         io.MousePos = ImVec2(0.0f, 0.0f);
@@ -3017,7 +3019,8 @@ static void DumpDebugLogWindow()
         ImGuiWindow* window = ImGui::FindWindowByName("Dear ImGui Debug Log");
         printf("frame %d size %08x %08x flags %08x\n", frame, Bits(window->Size.x),
             Bits(window->Size.y), g.DebugLogFlags);
-        if (frame == 1)
+
+        if (frame == 2)
             DumpDrawListBody(*window->DrawList);
         ImGui::Render();
     }
