@@ -313,6 +313,29 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MEDIDO (ronda 317): la trama no tiene geometria fuera del panel; el defecto esta en el camino de pintado
+
+Sonda en Rust (temporal, ya borrada) que reproduce la escena del ejemplo `panel` fuera de pantalla y mira **todos** los
+vertices de **todas** las listas:
+
+```
+list Panel: vtx 144 max_x 416 at Vec2 { x: 416.0, y: 16.0 }
+```
+
+O sea: en la trama de ImGui **no hay un solo vertice** mas alla de x = 416, que es el borde derecho del panel. Las letras
+sueltas del borde derecho de la ventana **no vienen de la geometria de ImGui**, vienen del camino de pintado del backend:
+
+- se descarto que fuera cosa de forzar el tamano con `place2.ps1`: capturando **sin** tocar el tamano (818x572) las
+  letras siguen;
+- el runner si sigue el tamano real (`inner_size` cada trama, `resize` con su evento) y limpia a `BACKGROUND` antes de
+  pintar, asi que el fondo deberia ser plano donde no hay geometria.
+
+Con eso el sospechoso queda acotado al muestreo/mezcla del rasterizador del backend en la zona sin geometria (o a que el
+`clear` no cubre todo el buffer tras un cambio de tamano).
+
+**Lo que si queda hecho y en el arbol**: el ejemplo con ventana `panel` (ronda anterior), la captura
+`panel_r317.png`/`panel_r318.png`, y esta medida, que evita que el siguiente se ponga a buscar en la geometria.
+
 ### ARREGLADO (ronda 316): hay ventana otra vez, y el defecto B se reproduce
 
 La ventana se habia perdido por una **colision de nombres**: `oxidized-imgui` tiene un ejemplo `hello` que escribe un PNG
