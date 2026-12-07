@@ -512,6 +512,8 @@ pub struct Context {
     debug_log_buffer: crate::text_index::TextBuffer,
     /// `g.DebugLogIndex`: the line index over that buffer.
     debug_log_index: crate::text_index::TextIndex,
+    /// `ref_saved_style`: the copy the style editor compares against and reverts to.
+    style_saved: crate::style::Style,
     /// `ImGuiMetricsConfig::ShowDebugLog`: whether the metrics window opened the log window.
     metrics_show_debug_log: bool,
     /// `ImGuiMetricsConfig::ShowIDStackTool`.
@@ -886,6 +888,7 @@ impl Default for Context {
             debug_log_flags: 0,
             debug_log_buffer: crate::text_index::TextBuffer::new(),
             debug_log_index: crate::text_index::TextIndex::new(),
+            style_saved: crate::style::Style::default(),
             metrics_show_debug_log: false,
             metrics_show_id_stack_tool: false,
             metrics_selected_window: None,
@@ -8786,6 +8789,207 @@ impl Context {
         if pos_x + size.x <= self.work_rect_max_x() {
             self.same_line();
         }
+    }
+
+    /// The style editor's "Revert Ref": puts the saved copy back. The window does it from its button;
+    /// this entry point exists so a caller (and the test) can do the same without clicking.
+    pub fn revert_style_to_saved(&mut self) {
+        self.style = self.style_saved.clone();
+    }
+
+    /// `ImGui::ShowStyleEditor`: the window where the style's sizes are edited, with a saved copy to
+    /// revert to.
+    ///
+    /// What it does not cover: the reference's `Colors` tab (a `ColorEdit4` per slot with the inline
+    /// picker and the `Export` dump), its `Fonts` section with the atlas tree, and the fields the crate's
+    /// `Style` does not have (`FontSizeBase`, `FontScaleMain`, `TabBarOverlineSize`, `TreeLinesSize`,
+    /// `ColorMarkerSize`, `ImageRounding`, ...). What it does cover is every size the crate's style
+    /// actually holds.
+    pub fn style_editor_window(&mut self) {
+        let began = self.begin_window_impl(
+            "Dear ImGui Style Editor",
+            None,
+            None,
+            WindowOptions {
+                title: Some("Dear ImGui Style Editor"),
+                background: true,
+                open: None,
+                collapsible: true,
+                flags: WindowFlags::ALWAYS_AUTO_RESIZE,
+            },
+        );
+        if !began {
+            self.end_window();
+            return;
+        }
+        let width = self.window().size.x;
+        self.push_item_width(width * 0.5);
+
+        self.separator_text("General");
+        if self.show_style_selector("Colors##Selector") {
+            self.style_saved = self.style.clone();
+        }
+        self.show_font_selector("Fonts##Selector");
+
+        // The borders are shown as switches, which is what the reference does with its simplified row.
+        let border_default = self.style.window_border_size.max(1.0);
+        let mut window_border = self.style.window_border_size > 0.0;
+        if self.checkbox("WindowBorder", &mut window_border) {
+            self.style.window_border_size = if window_border { border_default } else { 0.0 };
+        }
+        self.same_line();
+        let mut frame_border = self.style.frame_border_size > 0.0;
+        if self.checkbox("FrameBorder", &mut frame_border) {
+            self.style.frame_border_size = if frame_border { border_default } else { 0.0 };
+        }
+        self.same_line();
+        let mut popup_border = self.style.popup_border_size > 0.0;
+        if self.checkbox("PopupBorder", &mut popup_border) {
+            self.style.popup_border_size = if popup_border { border_default } else { 0.0 };
+        }
+
+        // The saved copy: save takes a snapshot, revert puts it back.
+        if self.button("Save Ref") {
+            self.style_saved = self.style.clone();
+        }
+        self.same_line();
+        if self.button("Revert Ref") {
+            self.style = self.style_saved.clone();
+        }
+        self.same_line();
+        self.text_disabled("(Save/Revert in local non-persistent storage)");
+
+        self.separator_text("Details");
+        let tabs_open = self.begin_tab_bar("##tabs");
+        if tabs_open && self.begin_tab_item("Sizes") {
+            self.separator_text("Main");
+            let mut window_padding = [self.style.window_padding.x, self.style.window_padding.y];
+            if self.slider_float2("WindowPadding", &mut window_padding, 0.0, 20.0) {
+                self.style.window_padding = Vec2 {
+                    x: window_padding[0],
+                    y: window_padding[1],
+                };
+            }
+            let mut frame_padding = [self.style.frame_padding.x, self.style.frame_padding.y];
+            if self.slider_float2("FramePadding", &mut frame_padding, 0.0, 20.0) {
+                self.style.frame_padding = Vec2 {
+                    x: frame_padding[0],
+                    y: frame_padding[1],
+                };
+            }
+            let mut item_spacing = [self.style.item_spacing.x, self.style.item_spacing.y];
+            if self.slider_float2("ItemSpacing", &mut item_spacing, 0.0, 20.0) {
+                self.style.item_spacing = Vec2 {
+                    x: item_spacing[0],
+                    y: item_spacing[1],
+                };
+            }
+            let mut inner = [
+                self.style.item_inner_spacing.x,
+                self.style.item_inner_spacing.y,
+            ];
+            if self.slider_float2("ItemInnerSpacing", &mut inner, 0.0, 20.0) {
+                self.style.item_inner_spacing = Vec2 {
+                    x: inner[0],
+                    y: inner[1],
+                };
+            }
+            let mut indent = self.style.indent_spacing;
+            if self.slider_float("IndentSpacing", &mut indent, 0.0, 30.0, 0.0) {
+                self.style.indent_spacing = indent;
+            }
+            let mut grab = self.style.grab_min_size;
+            if self.slider_float("GrabMinSize", &mut grab, 1.0, 20.0, 0.0) {
+                self.style.grab_min_size = grab;
+            }
+
+            self.separator_text("Borders");
+            for (label, field) in [
+                ("WindowBorderSize", 0),
+                ("ChildBorderSize", 1),
+                ("PopupBorderSize", 2),
+                ("FrameBorderSize", 3),
+            ] {
+                let mut value = match field {
+                    0 => self.style.window_border_size,
+                    1 => self.style.child_border_size,
+                    2 => self.style.popup_border_size,
+                    _ => self.style.frame_border_size,
+                };
+                if self.slider_float(label, &mut value, 0.0, 3.0, 0.0) {
+                    match field {
+                        0 => self.style.window_border_size = value,
+                        1 => self.style.child_border_size = value,
+                        2 => self.style.popup_border_size = value,
+                        _ => self.style.frame_border_size = value,
+                    }
+                }
+            }
+
+            self.separator_text("Rounding");
+            for (label, field) in [
+                ("WindowRounding", 0),
+                ("ChildRounding", 1),
+                ("FrameRounding", 2),
+                ("PopupRounding", 3),
+                ("GrabRounding", 4),
+                ("ScrollbarRounding", 5),
+                ("TabRounding", 6),
+            ] {
+                let mut value = match field {
+                    0 => self.style.window_rounding,
+                    1 => self.style.child_rounding,
+                    2 => self.style.frame_rounding,
+                    3 => self.style.popup_rounding,
+                    4 => self.style.grab_rounding,
+                    5 => self.style.scrollbar_rounding,
+                    _ => self.style.tab_rounding,
+                };
+                if self.slider_float(label, &mut value, 0.0, 12.0, 0.0) {
+                    match field {
+                        0 => self.style.window_rounding = value,
+                        1 => self.style.child_rounding = value,
+                        2 => self.style.frame_rounding = value,
+                        3 => self.style.popup_rounding = value,
+                        4 => self.style.grab_rounding = value,
+                        5 => self.style.scrollbar_rounding = value,
+                        _ => self.style.tab_rounding = value,
+                    }
+                }
+            }
+
+            self.separator_text("Scrollbar");
+            let mut size = self.style.scrollbar_size;
+            if self.slider_float("ScrollbarSize", &mut size, 1.0, 20.0, 0.0) {
+                self.style.scrollbar_size = size;
+            }
+            let mut padding = self.style.scrollbar_padding;
+            if self.slider_float("ScrollbarPadding", &mut padding, 0.0, 10.0, 0.0) {
+                self.style.scrollbar_padding = padding;
+            }
+
+            self.separator_text("Windows");
+            let mut title_align = [
+                self.style.window_title_align.x,
+                self.style.window_title_align.y,
+            ];
+            if self.slider_float2("WindowTitleAlign", &mut title_align, 0.0, 1.0) {
+                self.style.window_title_align = Vec2 {
+                    x: title_align[0],
+                    y: title_align[1],
+                };
+            }
+            let mut hover = self.style.window_border_hover_padding;
+            if self.slider_float("WindowBorderHoverPadding", &mut hover, 1.0, 20.0, 0.0) {
+                self.style.window_border_hover_padding = hover;
+            }
+            self.end_tab_item();
+        }
+        if tabs_open {
+            self.end_tab_bar();
+        }
+        self.pop_item_width();
+        self.end_window();
     }
 
     /// `ImGui::ShowMetricsWindow`: the debugger window. It shows the frame's cost, how much it drew, and
