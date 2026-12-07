@@ -35,6 +35,10 @@ static void FrameFlagsRow(const char* tag)
         SameLineOrWrap(size);
         int bit = 1 << (i == 11 ? 11 : i);
         ImGui::CheckboxFlags(names[i], &all, bit);
+        const ImVec2 mn = ImGui::GetItemRectMin();
+        const ImVec2 mx = ImGui::GetItemRectMax();
+        printf("  box %d %s x %08x %08x y %08x\n", i, names[i], bits(mn.x - w->Pos.x),
+            bits(mx.x - w->Pos.x), bits(mn.y - w->Pos.y));
     }
     printf("%s row start %08x end %08x avail %08x\n", tag, bits(start - w->Pos.y),
         bits(w->DC.CursorPos.y - w->Pos.y), bits(ImGui::GetContentRegionAvail().y));

@@ -313,6 +313,31 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MEDIDO (ronda 292): el reference reparte las trece casillas en CINCO lineas, el crate en tres
+
+La sonda `flagsrow_probe.cpp` imprime ahora tambien el rectangulo de cada casilla. En el reference, con la misma ventana de
+266 x 156, la fila sale asi (x e y relativas a la ventana):
+
+```
+Errors        8..125   y 8      Clipper      8..80    y 31     IO        8..45    y 54
+ActiveId    133..212   y 8      Docking     86..160   y 31     Font     53..104   y 54
+                                Focus      168..226   y 31     Nav     112..156   y 54
+                                                               Popup   164..218   y 54
+Selection     8..94    y 77     InputRouting 8..115   y 100
+Table       102..160   y 77
+Viewport    168..247   y 77
+```
+
+O sea **cinco lineas** (2, 3, 4, 3 y 1 casillas), no tres. El crate, en el mismo ancho de ventana, mete cuatro o cinco
+por linea. Y hay un dato que no cuadra a primera vista: la casilla `Errors` mide **117** de ancho cuando su etiqueta son
+seis letras; con cuadro de 19 y separacion de 4 deberia andar por 63. Eso apunta a que el rectangulo del item de una
+casilla en el reference **no** es cuadro+etiqueta, o a que la sonda mide despues de que `SameLineOrWrap` haya movido el
+cursor.
+
+Lo siguiente, ya muy acotado: medir en el reference el ancho de una casilla sola (sin `SameLineOrWrap` de por medio) y
+compararlo con el del crate (`square + item_inner_spacing + text`). Si el del reference es mayor, el fallo esta en como el
+crate calcula el tamano que pasa a `SameLineOrWrap`, no en la comparacion.
+
 ### MEDIDO (ronda 291): la fila de flags del reference ocupa cuatro lineas, la del crate tres
 
 Sonda nueva, `flagsrow_probe.cpp` (con su `build_flagsrow.bat` y `run_flagsrow.bat`): reproduce la fila de flags del log
