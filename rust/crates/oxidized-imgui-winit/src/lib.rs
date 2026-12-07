@@ -217,7 +217,13 @@ impl App {
         let Ok(mut buffer) = surface.buffer_mut() else {
             return;
         };
-        for (destination, source) in buffer.iter_mut().zip(self.rasterizer.pixels()) {
+        // The surface can be larger than the rasterizer for a frame after a resize (the resize event
+        // arrives before the next frame is laid out), and `zip` stops at the shorter side, which leaves
+        // the tail of the buffer holding whatever was there: that is the garbage that showed at the
+        // window's right edge. Every pixel of the buffer gets a value, the background beyond the frame.
+        let pixels = self.rasterizer.pixels();
+        for (index, destination) in buffer.iter_mut().enumerate() {
+            let source = pixels.get(index).copied().unwrap_or(BACKGROUND);
             // `softbuffer` wants `0x00RRGGBB` and the crate packs `0xAABBGGRR`.
             let red = source & 0xFF;
             let green = (source >> 8) & 0xFF;
