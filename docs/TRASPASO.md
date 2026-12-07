@@ -313,6 +313,26 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### ARREGLADO (ronda 316): hay ventana otra vez, y el defecto B se reproduce
+
+La ventana se habia perdido por una **colision de nombres**: `oxidized-imgui` tiene un ejemplo `hello` que escribe un PNG
+sin ventana, y `oxidized-imgui-winit` tenia **otro** ejemplo `hello` que abre ventana; cargo se queda con uno y el de
+ventana desaparecio del `target`. El de winit pasa a llamarse **`panel`** (y lleva escrito en su doc por que), asi que
+ahora:
+
+```
+cargo run -p oxidized-imgui-winit --example panel
+```
+
+abre una ventana de verdad. Verificado: se abrio, se coloco con `place2.ps1` y se capturo
+(`/mnt/d/Espacio de trabajo/.probe/panel_r317.png`, 900x620, ventana `Oxidized-ImGui`).
+
+**Y el defecto B se reproduce**: en el borde derecho de la ventana (x≈880..900) hay **letras sueltas** a distintas
+alturas (`e`, `l`, `x`, `p`, `a`, `n`, `ll`, `a`, `n`...), que son colas de palabras dibujadas fuera del recorte de su
+ventana. El panel de ImGui vive en x 16..416, asi que ese texto esta muy lejos de su sitio y **no** esta recortado.
+
+Con esto el defecto B deja de ser una observacion de un binario perdido y pasa a ser **reproducible en un comando**.
+
 ### ACLARADO (ronda 315): la ventana de la ronda 48 ya no existe en el arbol
 
 Intentando reproducir el **defecto B** (texto fuera del recorte) resulta que **no hay ninguna ventana que abrir** en los
