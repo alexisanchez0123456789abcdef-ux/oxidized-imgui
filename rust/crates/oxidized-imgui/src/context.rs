@@ -8859,8 +8859,13 @@ impl Context {
         // The row's own band, across every column: `AddRectFilled(BgClipRect.Min, (BgClipRect.Max.x,
         // RowPosY2), GetColorU32(ImGuiCol_TableHeaderBg, 0.25f))`. It goes to the background channel with
         // the shapes, so the cells' runs stay whole.
+        // `BgClipRect.Min` is the table's body top, which for this row is `RowPosY1`: using the clip's
+        // own top would start the band one border higher than the reference.
         let (band_min, band_max) = (
-            table.inner_clip.0,
+            Vec2 {
+                x: table.inner_clip.0.x,
+                y: table.row_pos_y1,
+            },
             Vec2 {
                 x: table.inner_clip.1.x,
                 y: row_bottom,

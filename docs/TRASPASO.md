@@ -313,6 +313,31 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MEDIDO (ronda 306): no es la altura de la fila, es DONDE empieza el cuerpo de la tabla
+
+La ronda anterior dijo «dos pixeles de alto». Medido mejor, no es eso:
+
+| | reference | crate |
+|---|---|---|
+| banda | `y 70..111` | `y 68..109` |
+| alto | 41 | 41 |
+
+El alto coincide **exactamente** (41), asi que `RowPosY2` esta bien y lo que difiere es la **posicion**: la fila entera
+del crate esta dos pixeles mas arriba, o sea que el **cuerpo de la tabla** empieza en `y = 68` donde el reference empieza
+en `y = 70`.
+
+Eso apunta a la disposicion de la tabla con borde exterior: el cuerpo tiene que empezar por debajo del borde
+(`OuterRect.Min + BorderSize` y ademas el padding), no en el borde mismo. Es de la familia de `tables_borders`, no de la
+fila inclinada.
+
+Cambio que si entra: la banda toma su borde superior de **`RowPosY1`** y no del `inner_clip`, que es lo que hace el
+reference (`row_r.Min.y = BgClipRect.Min.y`, y para esta fila eso es su propio `RowPosY1`). En este escenario da lo
+mismo (los dos valen 68) pero es la definicion correcta y evita que la banda se vaya un borde arriba en cuanto se arregle
+el cuerpo de la tabla.
+
+**Testigo**: `tests/angled_row.rs` sigue pasando. El escenario sigue sin registrar; su doc lleva ahora las dos filas de
+la tabla de arriba.
+
 ### AVANCE (ronda 305): la banda del encabezado inclinado ya se dibuja, y la diferencia queda en 2 px de alto
 
 La banda `0x40..` del volcado **era de la propia fila**: en `TableAngledHeadersRowEx` el reference hace
