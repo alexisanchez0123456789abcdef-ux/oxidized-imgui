@@ -313,6 +313,34 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MEDIDO (ronda 293): la casilla del crate mide exactamente lo mismo que la del reference
+
+Sonda nueva `checkboxwidth_probe.cpp` (con `build_checkboxwidth.bat` y `run_checkboxwidth.bat`): dibuja **una** casilla
+(`Checkbox("Errors")`) en una ventana de 266 x 156 y saca su rectangulo de item, el texto y el alto de marco.
+
+Reference:
+
+```
+f0..f1 rect 8,8..73,27  size 65 x 19  text 42  frame 19  inner spacing 4  workmax 258
+```
+
+Crate, con la misma ventana (prueba de scratch, ya borrada):
+
+```
+rect (68,68)..(133,87)  size 65 x 19  text 42  frame 19
+```
+
+**Identicos**: 65 = 19 (cuadro) + 4 (separacion) + 42 (texto), la formula `cuadro + item_inner_spacing + texto` se
+confirma en los dos lados. Asi que la casilla y su tamano **no** son el problema de la fila de flags.
+
+Y una correccion a la ronda anterior: la sonda de la fila imprime rectangulos que **no cuadran con su propia medicion de
+una casilla sola** (dice que `Errors` mide 117 cuando sola mide 65). Pasa a imprimir tambien el cursor y el
+`CursorPosPrevLine` antes de cada casilla, y aun asi el par nombre/rectangulo no cuadra: **la sonda de la fila tiene un
+fallo que hay que arreglar antes de sacar mas conclusiones de ella**. La de una casilla sola es la fiable.
+
+Lo siguiente: arreglar esa sonda (probablemente mide el item anterior cuando la casilla se recicla) y, con ella fiable,
+comparar donde rompe la fila en los dos lados.
+
 ### MEDIDO (ronda 292): el reference reparte las trece casillas en CINCO lineas, el crate en tres
 
 La sonda `flagsrow_probe.cpp` imprime ahora tambien el rectangulo de cada casilla. En el reference, con la misma ventana de
