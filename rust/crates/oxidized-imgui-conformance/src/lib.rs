@@ -9235,9 +9235,9 @@ pub fn tables_column_width_dump() -> String {
 ///
 /// **Not registered yet**: its fixture is in place (`table_angled_headers.glyphs.txt`), the header band is
 /// now drawn (`AddRectFilled(BgClipRect.Min, (BgClipRect.Max.x, RowPosY2))` in the header colour at 25 %)
-/// and the dump lines up down to that band's **height**: the reference's row ends at y 111 and the crate's
-/// at 109, so `RowPosY2` comes out two pixels shorter. That difference is in the row's height, not in the
-/// row's drawing.
+/// and the dump lines up down to the row's **vertical position**: the reference's band spans y 70..111 and
+/// the crate's y 68..109, so the whole row sits two pixels higher. Both are 41 tall, so the row's height is
+/// right and what differs is where the table's body starts (its top with an outer border).
 pub fn table_angled_headers_dump() -> String {
     use oxidized_imgui::tables::{column_flags, table_flags};
     use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
