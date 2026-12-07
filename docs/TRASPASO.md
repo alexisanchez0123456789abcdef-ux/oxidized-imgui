@@ -313,6 +313,25 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### CORREGIDO (ronda 312): el «defecto A» no existe; el atlas de la galeria esta bien
+
+Dos correcciones a la lectura de la ronda anterior, las dos mirando mas de cerca:
+
+**1. Las etiquetas NO estan desplazadas.** En `hello` los widgets son anchos: `drag_float("Valor")` usa el ancho de item
+por defecto (casi el del panel) y su etiqueta va **detras**, que es lo que hace ImGui. Lo mismo `Deslizador` (200 px, que
+se le pasan a mano) y `Texto`. Medido en la captura: el slider de 200 acaba en x≈190 y `Deslizador` empieza en x≈235. El
+«desplazamiento» era el ancho del widget, no un error. Queda tachado: el defecto A **no existe**.
+
+**2. El atlas de la galeria esta bien.** `target/gallery-atlas.png` (512x512) muestra los glifos 32..126 en una sola fila,
+legibles y bien empaquetados. Asi que el texto corrupto de `gallery.png` no viene del atlas ni de los UV que reparte el
+empaquetador: viene de como el **recorrido de dibujo muestrea** esa textura al pintar la trama (o de que la trama no se
+limpia entre pasadas).
+
+Lo que sigue abierto, con esta evidencia:
+
+- **defecto B**: restos de texto fuera del recorte de su ventana, pegados al borde derecho de la ventana del sistema;
+- **defecto C**: el muestreo del texto en la galeria, con el atlas descartado como causa.
+
 ### MIRADO (ronda 311): las GUIs, con capturas, y dos defectos que solo se ven asi
 
 Se levantaron las dos GUIs visibles del proyecto y se miraron.
