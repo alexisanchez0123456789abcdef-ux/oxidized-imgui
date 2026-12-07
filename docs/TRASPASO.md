@@ -313,6 +313,25 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### CERRADA (ronda 294): `ShowIDStackToolWindow`, con la pila y sus etiquetas
+
+Portada la ventana del reference: el id del item bajo el raton (`0x%08X`), la marca de ayuda con su tooltip, las dos
+casillas (`Hex-encode non-ASCII` y `Ctrl+C: copy path`), el `*COPIED*` que parpadea, la linea `- Path "<ruta>"` y la tabla
+de tres columnas (`Seed`, `PushID`, `Result`) con la ultima celda resaltada con `ImGuiCol_Header`.
+
+La diferencia esta —y esta dicha— en **de donde salen las etiquetas**. El reference no las guarda: las pide de vuelta una
+a una con `IMGUI_DEBUG_HOOK_ID_INFO`, y su tabla sale de esa consulta (vacia hasta que responde). El crate **guarda la
+etiqueta junto a la pila** (`id_stack_labels`, empujada y sacada en `push_id`/`push_override_id`/`pop_id`), asi que sus filas
+estan llenas desde la primera trama y los dos volcados no se pueden comparar byte a byte. Tampoco se modela el `Shortcut`
+de Ctrl+C (el crate no tiene enrutado global de teclas).
+
+Lo que no se ha tocado: las otras dos ventanas de debug (`ShowMetricsWindow`, `ShowDemoWindow`) siguen siendo no-ops, y
+`ShowIDStackToolWindow` era la mas pequena de las tres (unas 80 lineas de C++ frente a las ~400 de Metrics).
+
+**Testigo**: `tests/id_stack_tool.rs`. Comprueba que `id_stack_snapshot()` devuelve la pila con sus etiquetas y los hashes
+correctos (dos niveles, `Level` y `Row`, con el hash que da `get_id`), que se vacia al sacarlos, y que la ventana se llama
+«Dear ImGui ID Stack Tool» y mide ocho lineas de texto de alto. Pasa.
+
 ### MEDIDO (ronda 293): la casilla del crate mide exactamente lo mismo que la del reference
 
 Sonda nueva `checkboxwidth_probe.cpp` (con `build_checkboxwidth.bat` y `run_checkboxwidth.bat`): dibuja **una** casilla

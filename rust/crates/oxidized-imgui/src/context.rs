@@ -362,6 +362,10 @@ pub enum SliderTextFormat {
 #[derive(Debug)]
 pub struct Context {
     id_stack: Vec<ImGuiID>,
+    /// The label each `PushID` was given, when it had one. The reference never keeps them: its ID stack
+    /// tool asks the labels back through an ID hook, one query per level. The crate keeps them here, which
+    /// is why its tool can show the path directly.
+    id_stack_labels: Vec<Option<String>>,
     frame_count: u64,
     last_frame_draw_calls: usize,
     style: Style,
@@ -508,6 +512,12 @@ pub struct Context {
     debug_log_buffer: crate::text_index::TextBuffer,
     /// `g.DebugLogIndex`: the line index over that buffer.
     debug_log_index: crate::text_index::TextIndex,
+    /// `ImGuiIDStackTool::OptHexEncodeNonAsciiChars`: whether the tool shows ids for non-ASCII names.
+    id_tool_hex_encode: bool,
+    /// `ImGuiIDStackTool::OptCopyToClipboardOnCtrlC`.
+    id_tool_copy_on_ctrl_c: bool,
+    /// `ImGuiIDStackTool::CopyToClipboardLastTime`, as a `g.Time` stamp.
+    id_tool_copied_at: Option<f64>,
     /// The reference's `NextItemData.ItemFlagsSet & ImGuiItemFlags_MixedValue`: the next box is drawn
     /// as mixed, which `CheckboxFlags` asks for when its flags are only partly on.
     next_item_mixed: bool,
@@ -803,6 +813,7 @@ impl Default for Context {
     fn default() -> Self {
         Self {
             id_stack: Vec::new(),
+            id_stack_labels: Vec::new(),
             frame_count: 0,
             last_frame_draw_calls: 0,
             style: Style::default(),
@@ -869,6 +880,9 @@ impl Default for Context {
             debug_log_flags: 0,
             debug_log_buffer: crate::text_index::TextBuffer::new(),
             debug_log_index: crate::text_index::TextIndex::new(),
+            id_tool_hex_encode: false,
+            id_tool_copy_on_ctrl_c: true,
+            id_tool_copied_at: None,
             next_item_mixed: false,
             debug_log_skipped_errors: 0,
             debug_log_auto_disable_frames: 0,
@@ -1668,16 +1682,28 @@ impl Context {
     pub fn push_id(&mut self, label: &str) {
         let id = self.get_id(label);
         self.id_stack.push(id);
+        self.id_stack_labels.push(Some(label.to_string()));
     }
 
     /// Closes the innermost scope (`ImGui::PopID`).
     /// `PushOverrideID`: put an id on the stack as is, without hashing it onto the current one.
     fn push_override_id(&mut self, id: ImGuiID) {
         self.id_stack.push(id);
+        self.id_stack_labels.push(None);
     }
 
     pub fn pop_id(&mut self) {
         self.id_stack.pop();
+        self.id_stack_labels.pop();
+    }
+
+    /// The stack the ID tool shows: one entry per open scope, with the label it was opened with.
+    pub fn id_stack_snapshot(&self) -> Vec<(Option<String>, ImGuiID)> {
+        self.id_stack
+            .iter()
+            .zip(self.id_stack_labels.iter())
+            .map(|(id, label)| (label.clone(), *id))
+            .collect()
     }
 
     pub fn id_stack_depth(&self) -> usize {
@@ -8751,6 +8777,125 @@ impl Context {
         if pos_x + size.x <= self.work_rect_max_x() {
             self.same_line();
         }
+    }
+
+    /// `ImGui::ShowIDStackToolWindow`: the window that explains the ID stack behind the item under the
+    /// mouse. It lists one row per open `PushID`: the seed it hashed onto, the label it was pushed with,
+    /// and the result.
+    ///
+    /// What it does not cover: the reference never keeps the labels, so it asks them back one query at a
+    /// time through `IMGUI_DEBUG_HOOK_ID_INFO`, and its table comes out of that (with an empty label until
+    /// the query answers). The crate keeps the labels next to the stack, so its rows are filled from the
+    /// first frame and the two dumps cannot be compared byte for byte. The `Shortcut` that copies the path
+    /// with Ctrl+C is also not modelled: the crate has no key routing for a global shortcut.
+    pub fn id_stack_tool_window(&mut self, open: Option<&mut bool>) {
+        let default_size = Vec2 {
+            x: 0.0,
+            y: self.font.size * 8.0,
+        };
+        let began = self.begin_window_impl(
+            "Dear ImGui ID Stack Tool",
+            None,
+            Some(default_size),
+            WindowOptions {
+                title: Some("Dear ImGui ID Stack Tool"),
+                background: true,
+                open,
+                collapsible: true,
+                flags: WindowFlags::NONE,
+            },
+        );
+        if !began {
+            self.end_window();
+            return;
+        }
+
+        let hovered = self.hovered_id_last_frame.unwrap_or(0);
+        self.text(&format!("0x{hovered:08X}"));
+        self.same_line();
+        self.text_disabled("(?)");
+        self.set_item_tooltip(
+            "Hover an item with the mouse to display elements of the ID Stack leading to the item's final ID.\nEach level of the stack correspond to a PushID() call.\nAll levels of the stack are hashed together to make the final ID of a widget (ID displayed at the bottom level of the stack).",
+        );
+
+        let mut hex = self.id_tool_hex_encode;
+        if self.checkbox("Hex-encode non-ASCII", &mut hex) {
+            self.id_tool_hex_encode = hex;
+        }
+        self.same_line();
+        let mut copy = self.id_tool_copy_on_ctrl_c;
+        if self.checkbox("Ctrl+C: copy path", &mut copy) {
+            self.id_tool_copy_on_ctrl_c = copy;
+        }
+        self.same_line();
+        let flash = self
+            .id_tool_copied_at
+            .map(|at| self.time - at >= 0.0 && self.time - at < 0.75_f64)
+            .unwrap_or(false);
+        let colour = if flash {
+            [1.0, 1.0, 0.3, 1.0]
+        } else {
+            [0.0, 0.0, 0.0, 0.0]
+        };
+        self.text_colored_v("*COPIED*", colour);
+
+        let path = self.id_stack_path();
+        self.text(&format!("- Path \"{path}\""));
+        self.separator();
+
+        let levels = self.id_stack_snapshot();
+        // `ImGuiTableFlags_Borders`: both rings, inner and outer.
+        let table_flags = crate::tables::table_flags::BORDERS_INNER_H
+            | crate::tables::table_flags::BORDERS_INNER_V
+            | crate::tables::table_flags::BORDERS_OUTER_H
+            | crate::tables::table_flags::BORDERS_OUTER_V;
+        if !levels.is_empty() && self.begin_table("##table", 3, table_flags, Vec2::default()) {
+            let id_width = self.calc_text_size("0xDDDDDDDD").x;
+            self.table_setup_column("Seed", crate::tables::column_flags::WIDTH_FIXED, id_width);
+            self.table_setup_column("PushID", crate::tables::column_flags::WIDTH_STRETCH, 0.0);
+            self.table_setup_column("Result", crate::tables::column_flags::WIDTH_FIXED, id_width);
+            self.table_headers_row();
+            let mut seed = 0u32;
+            for (index, (label, id)) in levels.iter().enumerate() {
+                self.table_next_column();
+                self.text(&format!("0x{seed:08X}"));
+                self.table_next_column();
+                match label {
+                    Some(label) if !label.is_empty() => self.text_unformatted(label),
+                    _ => self.text(&format!("0x{id:08X}")),
+                }
+                self.table_next_column();
+                self.text(&format!("0x{id:08X}"));
+                if index + 1 == levels.len() {
+                    // `TableSetBgColor(ImGuiTableBgTarget_CellBg, GetColorU32(ImGuiCol_Header))`.
+                    let colour = self.style.color_u32(crate::style::Col::Header);
+                    self.table_set_bg_color(0, colour, -1);
+                }
+                seed = *id;
+            }
+            self.end_table();
+        }
+        self.end_window();
+    }
+
+    /// `DebugItemPathQuery_GetResultAsPath`: the labels joined by `/`, or the stack's last hash when there
+    /// is nothing to show.
+    fn id_stack_path(&self) -> String {
+        let levels = self.id_stack_snapshot();
+        if levels.is_empty() {
+            return String::new();
+        }
+        let mut path = String::new();
+        for (index, (label, id)) in levels.iter().enumerate() {
+            if index > 0 {
+                path.push('/');
+            }
+            match label {
+                Some(label) if !label.is_empty() => path.push_str(label),
+                _ => path.push_str(&format!("0x{id:08X}")),
+            }
+        }
+        path
     }
 
     /// `ImGui::DebugStartItemPicker`: turns on the item picker, which the next frames update by
