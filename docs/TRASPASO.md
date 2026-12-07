@@ -313,6 +313,31 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### AVANCE (ronda 300): las tablas ya tienen canal de fondo al que mandar geometria suelta
+
+El canal de fondo de las tablas (`table_bg_indices`, el `TABLE_DRAW_CHANNEL_BG0` del reference) ya existia, pero solo lo
+usaban las filas y las celdas a traves de un trozo de codigo repetido tres veces. Ahora hay una entrada
+**`Context::table_route_to_background(start)`** que hace el movimiento en un sitio: corta los indices desde `start`, los
+descuenta del comando y los mete en el canal de fondo.
+
+Eso es exactamente lo que la fila inclinada necesita para que sus quads y sus etiquetas no caigan dentro del tramo de una
+celda.
+
+**Lo que sigue roto**: la fila se volvio a montar con ese canal y sigue petando en el mismo sitio, ahora al reves —con la
+celda abierta, sacar indices de su tramo deja la contabilidad de `table_end_column` corta:
+
+```
+panicked at context.rs:7418: attempt to subtract with overflow
+```
+
+Asi que el bloqueo no era solo "faltaba un canal": falta que la celda **sepa** que su tramo empezo vacio y que lo que se
+dibujo dentro de la fila no es suyo. El siguiente paso es guardar el tramo de la celda con su `cmd` asociado (o cerrar la
+celda antes de dibujar la fila, que es lo que hace el reference de otra forma: dibuja en BG0 **sin** que la celda exista).
+
+**Testigo**: `tests/angled_row.rs` prueba el camino del canal: en una tabla, una forma dibujada y mandada al fondo con
+`table_route_to_background`, y despues una celda con texto, sin que la contabilidad del tramo de la celda reviente. Y el
+segundo caso fija que la altura del quad es la que dice `angled_headers_metrics`. Pasan.
+
 ### BLOQUEO MEDIDO (ronda 299): dibujar entre columnas rompe el reparto de vertices de las tablas
 
 Se escribio `table_angled_headers_row_ex` entera —los quads de inclinacion con `add_quad_filled`, las etiquetas
