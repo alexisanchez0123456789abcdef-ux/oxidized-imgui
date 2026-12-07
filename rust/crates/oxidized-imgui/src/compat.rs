@@ -1307,8 +1307,12 @@ impl Context {
         self.table_set_column_width(column_index, width);
     }
 
-    /// `ImGui::TableAngledHeadersRow`: the angled header needs rotated text, which the crate has no
-    /// geometry for.
+    /// `ImGui::TableAngledHeadersRow`: still a no-op. The pieces are in —`DrawList::add_quad_filled`,
+    /// `DrawList::shade_verts_transform_pos` and `tables::angled_headers_metrics`— and the row itself was
+    /// written and reverted: drawing between columns trips the crate's per-column vertex routing
+    /// (`cmd.elem_count -= tail.len()` goes negative, because the row's vertices fall inside the cell's
+    /// run). The reference keeps those vertices in `TABLE_DRAW_CHANNEL_BG0`, which the crate's tables do
+    /// not have. `docs/TRASPASO.md` carries the measurement.
     pub fn table_angled_headers_row(&mut self) {}
 
     // ---- demo and debug windows ---------------------------------------------------------------

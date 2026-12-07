@@ -313,6 +313,31 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### BLOQUEO MEDIDO (ronda 299): dibujar entre columnas rompe el reparto de vertices de las tablas
+
+Se escribio `table_angled_headers_row_ex` entera —los quads de inclinacion con `add_quad_filled`, las etiquetas
+dibujadas derechas y giradas con `shade_verts_transform_pos`, y el campo nuevo
+`Style::table_angled_headers_text_align` con el valor del reference `(0.5, 0.0)`— y **al ejecutarla peta**:
+
+```
+thread 'the_angled_row_...' panicked at context.rs:7407: attempt to subtract with overflow
+        cmd.elem_count -= tail.len() as u32;
+```
+
+La causa no es la funcion, es la contabilidad de las tablas del crate: cada celda se lleva sus vertices a un canal por
+columna (`table_indices`), y `table_end_column` descuenta del comando los indices de ese tramo
+(`idx_buffer.split_off(cell_index_start)`). La fila inclinada dibuja **despues** de `TableNextColumn()` y **antes** del
+contenido de la celda, asi que sus vertices caen dentro del tramo de la celda y el descuento sale negativo.
+
+Para portar la funcion hay que decidir antes **donde van los vertices que no son de una celda**: el reference los deja en
+el splitter del canal de fondo de la tabla (`TABLE_DRAW_CHANNEL_BG0`), que el crate no tiene. Ese es el siguiente paso, y
+es una pieza de las tablas, no de la fila.
+
+La fila queda **fuera** del codigo (se revirtio) para no dejar una funcion que peta. Lo que si entra es el campo
+`Style::table_angled_headers_text_align` con su valor por defecto, porque lo lee la fila y el `Style` no lo tenia.
+
+**Testigo**: `tests/style_angled_align.rs` comprueba que el campo arranca en `(0.5, 0.0)` y que se puede cambiar. Pasa.
+
 ### PIEZA (ronda 298): la geometria de `TableAngledHeadersRow` y el quad relleno
 
 Dos piezas mas de la fila inclinada, las que se pueden fijar sin arrastrar toda la funcion:
