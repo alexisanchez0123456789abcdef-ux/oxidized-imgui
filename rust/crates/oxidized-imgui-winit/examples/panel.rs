@@ -1,6 +1,11 @@
-//! A window with a few widgets in it, which is the shortest thing that proves the backend works.
+//! The windowed example: a real `winit` window with a few widgets in it, which is what a screenshot
+//! can be taken of.
 //!
-//! Run with `cargo run -p oxidized-imgui-winit --example hello`. It needs a display; on a machine
+//! It is called `panel` and not `hello` on purpose: `oxidized-imgui` has an example called `hello`
+//! that writes a PNG without opening a window, and two examples with the same name collide in the
+//! build (cargo keeps one and drops the other, which is how the windowed one disappeared).
+//!
+//! Run with `cargo run -p oxidized-imgui-winit --example panel`. It needs a display; on a machine
 //! without one it fails at the window creation step, which is `winit` doing its job.
 
 use oxidized_imgui::{Context, Vec2};
