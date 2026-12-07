@@ -313,6 +313,27 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### AVANCE (ronda 305): la banda del encabezado inclinado ya se dibuja, y la diferencia queda en 2 px de alto
+
+La banda `0x40..` del volcado **era de la propia fila**: en `TableAngledHeadersRowEx` el reference hace
+
+```cpp
+draw_list->AddRectFilled(ImVec2(table->BgClipRect.Min.x, row_r.Min.y),
+                         ImVec2(table->BgClipRect.Max.x, row_r.Max.y), GetColorU32(ImGuiCol_TableHeaderBg, 0.25f));
+```
+
+Eso ya esta portado (con el alfa redondeado de la ronda anterior) y va al canal de fondo con los quads
+(`table_route_to_background`), asi que las celdas no se enteran.
+
+Con la banda puesta, los dos volcados coinciden **hasta el vertice 14** y la primera diferencia es de **dos pixeles en
+la altura**: la banda del reference acaba en `y = 111` (`0x42de`) y la del crate en `y = 109` (`0x42da`). El ancho y el
+color coinciden. O sea: lo que no cuadra es `RowPosY2` de esa fila (su alto), no su dibujo.
+
+**Testigo**: `tests/angled_row.rs` sigue pasando (la fila dibuja sus quads y la fila de datos no se rompe), y el vertice
+14 medido es lo que dice donde esta el siguiente trabajo: la altura de fila del encabezado inclinado.
+
+El escenario sigue sin registrar; su doc lleva ahora la medida exacta (`y 111` contra `y 109`).
+
 ### ARREGLADO (ronda 304): el quad relleno usa el pixel blanco y la banda del encabezado redondea su alfa
 
 Comparando vertice a vertice el escenario de la ronda anterior salieron dos defectos reales, los dos ya corregidos:

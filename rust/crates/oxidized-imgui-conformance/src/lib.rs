@@ -9233,9 +9233,11 @@ pub fn tables_column_width_dump() -> String {
 /// The `table_angled_headers` scenario: `TableAngledHeadersRow` with every column asking for an angled
 /// header, so the row draws one leaning shape and one turned label per column.
 ///
-/// **Not registered yet**: its fixture is in place (`table_angled_headers.glyphs.txt`) and the reference's
-/// dump lines up to the labels, which differ by exactly six glyphs: the two labels that the reference clips
-/// with `RenderTextEllipsis` (`Alpha` and `Beta`) and the crate draws whole. That piece is what is missing.
+/// **Not registered yet**: its fixture is in place (`table_angled_headers.glyphs.txt`), the header band is
+/// now drawn (`AddRectFilled(BgClipRect.Min, (BgClipRect.Max.x, RowPosY2))` in the header colour at 25 %)
+/// and the dump lines up down to that band's **height**: the reference's row ends at y 111 and the crate's
+/// at 109, so `RowPosY2` comes out two pixels shorter. That difference is in the row's height, not in the
+/// row's drawing.
 pub fn table_angled_headers_dump() -> String {
     use oxidized_imgui::tables::{column_flags, table_flags};
     use oxidized_imgui::{Context, Font, Vec2, WindowFlags};

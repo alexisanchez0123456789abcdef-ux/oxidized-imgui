@@ -8847,19 +8847,31 @@ impl Context {
         let flip_label = angle_degrees < 0.0;
 
         self.table_next_row_flags(crate::tables::table_flags::ROW_HEADERS, metrics.row_height);
-        let Some(table) = self.table.as_ref() else {
+        let Some(table) = self.table.take() else {
             return;
         };
         let row_bottom = table.row_pos_y2;
         // `GetColorU32(ImGuiCol_TableHeaderBg, 0.25f)`: the style keeps that colour as a packed field,
-        // so the alpha is scaled here.
+        // so the alpha is scaled here. It is scaled as a float and then rounded, not truncated.
         let header_bg = self.style.table_header_bg;
-        // `GetColorU32(col, 0.25f)`: the alpha is scaled as a float and then rounded, not truncated.
         let alpha = (((header_bg >> 24) & 0xFF) as f32 * 0.25 + 0.5) as u32;
         let bg_colour = (header_bg & 0x00FF_FFFF) | (alpha.min(255) << 24);
-        let text_colour = self.style.color_u32(crate::style::Col::Text);
-        let align = self.style.table_angled_headers_text_align;
-        let ascent = self.font.ascent;
+        // The row's own band, across every column: `AddRectFilled(BgClipRect.Min, (BgClipRect.Max.x,
+        // RowPosY2), GetColorU32(ImGuiCol_TableHeaderBg, 0.25f))`. It goes to the background channel with
+        // the shapes, so the cells' runs stay whole.
+        let (band_min, band_max) = (
+            table.inner_clip.0,
+            Vec2 {
+                x: table.inner_clip.1.x,
+                y: row_bottom,
+            },
+        );
+        if band_min.y < band_max.y && band_min.x < band_max.x {
+            let band_start = self.draw_list.idx_buffer.len();
+            self.draw_list
+                .add_rect_filled(band_min, band_max, bg_colour);
+            self.table_route_to_background(band_start);
+        }
         let columns: Vec<(String, f32, f32)> = table
             .columns
             .iter()
@@ -8868,6 +8880,10 @@ impl Context {
             })
             .map(|column| (column.name.clone(), column.min_x, column.max_x))
             .collect();
+        self.table = Some(table);
+        let text_colour = self.style.color_u32(crate::style::Col::Text);
+        let align = self.style.table_angled_headers_text_align;
+        let ascent = self.font.ascent;
 
         for (name, min_x, max_x) in columns {
             // The shape: the row's bottom edge and the same edge moved up by the lean vector.
