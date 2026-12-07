@@ -4483,6 +4483,31 @@ impl Context {
         self.font.calc_text_size(text, self.font.size)
     }
 
+    /// `ImFont::CalcTextSizeA` with a wrap width: the width of the longest prefix that fits `avail`, and
+    /// the index of the first character left out. `RenderTextEllipsis` uses it to know where to cut a label
+    /// so the `...` fits after it.
+    pub fn calc_text_size_cut(&self, text: &str, avail: f32) -> (f32, usize) {
+        let mut width = 0.0f32;
+        for (index, ch) in text.char_indices() {
+            let advance = self
+                .font
+                .glyph(ch)
+                .map(|glyph| glyph.advance_x)
+                .unwrap_or(0.0);
+            if width + advance > avail && index > 0 {
+                return (width, index);
+            }
+            width += advance;
+        }
+        (width, text.len())
+    }
+
+    /// `ImFont::RenderChar`: one character on its own, which is what draws the ellipsis after a cut label.
+    pub fn render_char(&mut self, pos: Vec2, ch: char, colour: u32) {
+        self.draw_list
+            .add_text(&self.font, self.font.size, pos, colour, &ch.to_string());
+    }
+
     /// `GetTextLineHeight`: one line of text, which is the font size.
     pub fn text_line_height(&self) -> f32 {
         self.font.size
