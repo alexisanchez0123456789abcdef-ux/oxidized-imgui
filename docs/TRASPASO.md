@@ -293,6 +293,27 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### PARCIAL (ronda 281): `ShowDebugLogWindow`
+
+Portada la ventana entera del reference: la casilla `All` (todos los bits de evento menos `InputRouting`) con su
+tooltip, las **trece** casillas de flags con el resaltado del rojo cuando hay errores saltados y el Shift+clic que las
+deja encendidas dos tramas (`DebugLogAutoDisableFrames`), la fila `Clear` / `Copy` / `Configure Outputs..` con su popup
+(los tres bits de salida, el del test engine deshabilitado), y el hijo `##log` con las dos barras forzadas que dibuja una
+linea por entrada del indice y se queda abajo (`GetScrollY() >= GetScrollMaxY()`).
+
+De paso hicieron falta dos piezas: `same_line_or_wrap(size)` (el ayudante que pone el siguiente item en la misma linea
+solo mientras cabe en el rectangulo de trabajo) y el **autoajuste por eje** de `SetNextWindowSize` —un cero en un eje pide
+que la ventana se ajuste al contenido en ese eje y mantenga el otro—, que es como esta ventana tiene alto fijo y ancho que
+sigue a sus lineas.
+
+**Testigo**: `tests/debug_log_window.rs`, dos pruebas —la ventana se llama «Dear ImGui Debug Log» y mide doce lineas de
+texto de alto; y una casilla sin clic deja su bit como estaba—. Las dos pasan.
+
+**Por que no lleva golden todavia**: el volcado no cuadra, y la diferencia esta medida. La ventana del crate sale **14
+pixeles mas estrecha** que la del reference (252 contra 266 en la trama 1, con la misma altura de 156): son exactamente el
+ancho de la barra vertical que el hijo del log mantiene siempre. El escenario `debug_log_window` del driver y
+`debug_log_window_dump()` quedan **sin registrar**, con la nota puesta, para cerrarlo midiendo de donde sale ese ancho.
+
 ### CERRADA (ronda 280): `BeginChild` con flags, y las barras forzadas
 
 El crate solo tenia `begin_child(id, tamano, bordes)`: sin forma de pedir los flags del reference. Ahora tiene

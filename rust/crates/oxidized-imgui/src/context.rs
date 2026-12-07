@@ -505,6 +505,12 @@ pub struct Context {
     debug_log_buffer: crate::text_index::TextBuffer,
     /// `g.DebugLogIndex`: the line index over that buffer.
     debug_log_index: crate::text_index::TextIndex,
+    /// `g.DebugLogSkippedErrors`: errors the log dropped, which the Errors box highlights.
+    debug_log_skipped_errors: usize,
+    /// `g.DebugLogAutoDisableFrames`: frames left before the auto-disabled flags go back off.
+    debug_log_auto_disable_frames: usize,
+    /// `g.DebugLogAutoDisableFlags`: the flags a Shift+click turned on for two frames.
+    debug_log_auto_disable_flags: u32,
     active_id: Option<ImGuiID>,
     /// `ActiveIdClickOffset`: where inside the window (or the grip) the drag started.
     active_click_offset: Vec2,
@@ -857,6 +863,9 @@ impl Default for Context {
             debug_log_flags: 0,
             debug_log_buffer: crate::text_index::TextBuffer::new(),
             debug_log_index: crate::text_index::TextIndex::new(),
+            debug_log_skipped_errors: 0,
+            debug_log_auto_disable_frames: 0,
+            debug_log_auto_disable_flags: 0,
             active_id: None,
             active_click_offset: Vec2::default(),
             item_states: Vec::new(),
@@ -1972,6 +1981,11 @@ impl Context {
                 x: (content.x + pad.x * 2.0).min(self.io.display_size.x),
                 y: (content.y + pad.y * 2.0 + decoration).min(self.io.display_size.y),
             };
+        } else if size.is_some_and(|asked| asked.x == 0.0) {
+            // `SetNextWindowSize` with a zero on one axis asks the window to fit its content on that
+            // axis and keep the other, which is how the debug log window gets a fixed height and a width
+            // that follows its lines.
+            size_full.x = (content.x + pad.x * 2.0).min(self.io.display_size.x);
         }
         // `CalcWindowSizeAfterConstraint`: the minimum a popup is given keeps it at least as wide
         // as the box it belongs to.
@@ -8511,6 +8525,186 @@ impl Context {
     pub fn clear_debug_log(&mut self) {
         self.debug_log_buffer.clear();
         self.debug_log_index.clear();
+    }
+
+    /// `ImGui::ShowDebugLogWindow`: the window the debug log's own flags and its last lines live in.
+    ///
+    /// What it does not cover: the reference draws each line through
+    /// `DebugTextUnformattedWithLocateItem`, which also turns a hovered `0x...` in the line into a
+    /// highlight of that item through `DebugLocateItem`; the crate draws the lines as plain text. The
+    /// window is also fixed to its default height, because the crate has no `SetNextWindowSize` with a
+    /// first-use condition.
+    pub fn debug_log_window(&mut self, open: Option<&mut bool>) {
+        let default_size = Vec2 {
+            x: 0.0,
+            y: self.font.size * 12.0,
+        };
+        let began = self.begin_window_impl(
+            "Dear ImGui Debug Log",
+            None,
+            Some(default_size),
+            WindowOptions {
+                title: Some("Dear ImGui Debug Log"),
+                background: true,
+                open,
+                collapsible: true,
+                flags: WindowFlags::NONE,
+            },
+        );
+        if !began {
+            self.end_window();
+            return;
+        }
+
+        // `CheckboxFlags("All", ...)` over every event bit except the spammy input routing one.
+        let mut flags = self.debug_log_flags;
+        let all = crate::debug_log::EVENT_MASK & !crate::debug_log::EVENT_INPUT_ROUTING;
+        if self.checkbox_flags("All", &mut flags, all) {
+            self.debug_log_flags = flags;
+        }
+        self.set_item_tooltip("(except InputRouting which is spammy)");
+
+        const FLAGS: [(&str, u32); 13] = [
+            ("Errors", crate::debug_log::EVENT_ERROR),
+            ("ActiveId", crate::debug_log::EVENT_ACTIVE_ID),
+            ("Clipper", crate::debug_log::EVENT_CLIPPER),
+            ("Docking", crate::debug_log::EVENT_DOCKING),
+            ("Focus", crate::debug_log::EVENT_FOCUS),
+            ("IO", crate::debug_log::EVENT_IO),
+            ("Font", crate::debug_log::EVENT_FONT),
+            ("Nav", crate::debug_log::EVENT_NAV),
+            ("Popup", crate::debug_log::EVENT_POPUP),
+            ("Selection", crate::debug_log::EVENT_SELECTION),
+            ("Table", crate::debug_log::EVENT_TABLE),
+            ("Viewport", crate::debug_log::EVENT_VIEWPORT),
+            ("InputRouting", crate::debug_log::EVENT_INPUT_ROUTING),
+        ];
+        for (name, bit) in FLAGS {
+            // `ShowDebugLogFlag`: the box sits on the same line as the previous one while it fits, and
+            // Shift+click only turns it on for two frames.
+            let size = Vec2 {
+                x: self.get_frame_height()
+                    + self.style.item_inner_spacing.x
+                    + self.calc_text_size(name).x,
+                y: self.get_frame_height(),
+            };
+            self.same_line_or_wrap(size);
+            let highlight =
+                bit == crate::debug_log::EVENT_ERROR && self.debug_log_skipped_errors > 0;
+            let saved_text = self.style.colors[crate::style::Col::Text.index()];
+            if highlight {
+                // `ImLerp(colour, red, 0.30)` in the packed channels.
+                let lerp = |channel: u32| -> u32 {
+                    let from = ((saved_text >> channel) & 0xFF) as f32;
+                    let to = if channel == 0 { 0.0 } else { 255.0 };
+                    (from + (to - from) * 0.30) as u32
+                };
+                self.style.colors[crate::style::Col::Text.index()] =
+                    (saved_text & 0xFF00_0000) | (lerp(16) << 16) | (lerp(8) << 8) | lerp(0);
+            }
+            let mut flags = self.debug_log_flags;
+            let changed = self.checkbox_flags(name, &mut flags, bit);
+            if changed {
+                self.debug_log_flags = flags;
+                if self.io.key_shift && flags & bit != 0 {
+                    self.debug_log_auto_disable_frames = 2;
+                    self.debug_log_auto_disable_flags |= bit;
+                }
+            }
+            if highlight {
+                self.style.colors[crate::style::Col::Text.index()] = saved_text;
+                self.set_item_tooltip(&format!(
+                    "{} past errors skipped.",
+                    self.debug_log_skipped_errors
+                ));
+            } else {
+                self.set_item_tooltip(
+                    "Hold Shift when clicking to enable for 2 frames only (useful for spammy log entries)",
+                );
+            }
+        }
+
+        if self.small_button("Clear") {
+            self.clear_debug_log();
+            self.debug_log_skipped_errors = 0;
+        }
+        self.same_line();
+        if self.small_button("Copy") {
+            self.io.clipboard = Some(self.debug_log_buffer.text().to_string());
+        }
+        self.same_line();
+        if self.small_button("Configure Outputs..") {
+            self.open_popup("Outputs");
+        }
+        if self.begin_popup("Outputs", None) {
+            for (name, bit) in [
+                ("OutputToTTY", crate::debug_log::OUTPUT_TO_TTY),
+                ("OutputToDebugger", crate::debug_log::OUTPUT_TO_DEBUGGER),
+            ] {
+                let mut flags = self.debug_log_flags;
+                if self.checkbox_flags(name, &mut flags, bit) {
+                    self.debug_log_flags = flags;
+                }
+            }
+            self.begin_disabled();
+            let mut flags = self.debug_log_flags;
+            if self.checkbox_flags(
+                "OutputToTestEngine",
+                &mut flags,
+                crate::debug_log::OUTPUT_TO_TEST_ENGINE,
+            ) {
+                self.debug_log_flags = flags;
+            }
+            self.end_disabled();
+            self.end_popup();
+        }
+
+        // The lines live in a bordered child that keeps both bars, whatever its content.
+        let size = Vec2 { x: 0.0, y: 0.0 };
+        self.begin_child_ex(
+            "##log",
+            size,
+            true,
+            WindowFlags::ALWAYS_VERTICAL_SCROLLBAR | WindowFlags::ALWAYS_HORIZONTAL_SCROLLBAR,
+        );
+        let line_count = self.debug_log_index.line_count();
+        let text = self.debug_log_buffer.text().to_string();
+        let lines: Vec<String> = (0..line_count)
+            .map(|line| self.debug_log_index.line_begin(&text, line).to_string())
+            .map(|rest| {
+                let end = rest.find('\n').unwrap_or(rest.len());
+                let mut line = rest[..end].to_string();
+                line.push('\n');
+                line
+            })
+            .collect();
+        for line in &lines {
+            self.text_unformatted(line);
+        }
+        // `if (GetScrollY() >= GetScrollMaxY()) SetScrollHereY(1.0f);` keeps the newest line in view.
+        let (scroll_y, scroll_max_y) = {
+            let window = self.window();
+            (window.scroll.y, window.scroll_max.y)
+        };
+        if scroll_y >= scroll_max_y {
+            self.set_scroll_here_y_with_ratio(1.0);
+        }
+        self.end_child();
+        self.end_window();
+    }
+
+    /// `SameLineOrWrap`: keeps the next item on the current line only while it fits in the work rect.
+    fn same_line_or_wrap(&mut self, size: Vec2) {
+        let Some(window) = self.windows.last() else {
+            return;
+        };
+        if !window.has_item {
+            return;
+        }
+        let pos_x = window.last_max.x + self.style.item_spacing.x;
+        if pos_x + size.x <= self.work_rect_max_x() {
+            self.same_line();
+        }
     }
 
     /// `ImGui::DebugStartItemPicker`: turns on the item picker, which the next frames update by
