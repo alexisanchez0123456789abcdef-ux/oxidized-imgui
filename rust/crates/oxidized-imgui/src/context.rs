@@ -1493,6 +1493,12 @@ impl Context {
     /// `g.Time`: seconds accumulated from `DeltaTime`, kept as the reference's `double`.
     /// Replaces the font used for drawing, e.g. with one built from a pinned glyph table.
     pub fn set_font_for_drawing(&mut self, font: crate::font::Font) {
+        // A font built from an atlas knows where that atlas keeps its opaque white texel, and every
+        // untextured draw has to sample exactly that one: without this the fills take whatever texel the
+        // draw list's default happens to point at, which in a hand-built atlas is a glyph's pixel.
+        if let Some(white_uv) = font.white_uv {
+            self.draw_list.white_uv = white_uv;
+        }
         self.font = font;
     }
 

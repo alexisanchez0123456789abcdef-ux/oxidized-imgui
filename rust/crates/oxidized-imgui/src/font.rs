@@ -25,6 +25,9 @@ pub const ELLIPSIS_CHAR: char = '.';
 
 #[derive(Clone, Debug)]
 pub struct Font {
+    /// `ImFontAtlas::TexUvWhitePixel` of the atlas this font was built from: the texel every untextured
+    /// draw samples. A hand-made font has none, and the draw list keeps its default.
+    pub white_uv: Option<Vec2>,
     /// `ImFontBaked::Size`.
     pub size: f32,
     /// `ImFontBaked::Ascent`.
@@ -114,6 +117,7 @@ impl Font {
             ],
             fallback_advance: 7.0,
             name: DEFAULT_FONT_NAME.to_string(),
+            white_uv: None,
         }
     }
 
@@ -173,6 +177,7 @@ impl Font {
             glyphs,
             fallback_advance,
             name: DEFAULT_FONT_NAME.to_string(),
+            white_uv: None,
         })
     }
 
@@ -234,6 +239,10 @@ impl Font {
                 .map(|glyph| glyph.advance_x)
                 .unwrap_or(0.0),
             name: DEFAULT_FONT_NAME.to_string(),
+            white_uv: Some(Vec2 {
+                x: atlas.white_uv[0],
+                y: atlas.white_uv[1],
+            }),
         }
     }
 
