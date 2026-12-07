@@ -313,6 +313,28 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### ACLARADO (ronda 315): la ventana de la ronda 48 ya no existe en el arbol
+
+Intentando reproducir el **defecto B** (texto fuera del recorte) resulta que **no hay ninguna ventana que abrir** en los
+ejemplos actuales:
+
+- `--example hello` de `oxidized-imgui` escribe `target/hello.png` y termina (es el camino sin ventana);
+- `--example hello_compat` de `oxidized-imgui-winit` escribe `target/hello_compat.png` y termina igual;
+- la galeria, idem.
+
+O sea: la captura de la ronda 48 (`gui_r311.png`, una ventana con `Panel`, `Pulsar`, `pulsado 0 veces`, `Valor`,
+`Deslizador`, `Texto`) salio de un binario que **ya no se construye** — probablemente `hello.exe` de antes de que el
+ejemplo homonimo de `oxidized-imgui` ocupara ese nombre (cargo avisa de la colision de nombres: las dos crates tienen un
+ejemplo llamado `hello`).
+
+Consecuencia para el **defecto B**: los restos de texto pegados al borde derecho **no se pueden reproducir** con lo que
+hay en el arbol. Queda como observacion de una captura de un binario que ya no existe, y lo que hay que hacer para
+retomarlo es **volver a tener una ventana**: un ejemplo con ventana en `oxidized-imgui-winit` con nombre propio (por
+ejemplo `panel`), para que la captura sea reproducible.
+
+**Testigo de esta ronda**: ninguno nuevo; se comprobo con `ls` de los `.exe` y con la salida de cada ejemplo, y la
+galeria (que si existe) sigue limpia.
+
 ### CERRADO (ronda 314): la galeria se ve limpia, con captura
 
 La ronda anterior arreglo la mitad: el texel blanco se publicaba desde la fuente al `DrawList` del contexto, pero **cada
