@@ -2685,6 +2685,16 @@ impl Context {
         };
         let host = parent.name.clone();
         let pos = parent.cursor;
+        // `GetContentRegionAvail`: a zero on an axis asks the region to fill what is left of its host,
+        // which is how `BeginChild("##log", ImVec2(0, 0))` takes the rest of the window.
+        let avail = Vec2 {
+            x: parent.content_origin.x + parent.content_size.x - parent.cursor.x,
+            y: parent.content_origin.y + parent.content_size.y - parent.cursor.y,
+        };
+        let size = Vec2 {
+            x: if size.x <= 0.0 { avail.x } else { size.x },
+            y: if size.y <= 0.0 { avail.y } else { size.y },
+        };
         // BeginChild names the window %s/%s_%08X: the host's name, the child's and its id.
         let child_name = format!("{host}/{id}_{:08X}", self.get_id(id));
         let inner_rect = (

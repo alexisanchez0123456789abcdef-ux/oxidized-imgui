@@ -293,6 +293,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 286): un hijo con tamano cero ocupa lo que queda
+
+`BeginChild(id, ImVec2(0, 0))` significa en el reference «ocupa lo que queda del padre» (`GetContentRegionAvail`). El
+crate usaba el tamano tal cual, asi que el hijo se quedaba en 0x0 y **no se dibujaba**: medido con una prueba, el
+`avail` era (284, 167) y el hijo salia con (0, 0).
+
+Arreglado en `begin_child_ex`: un eje a cero (o negativo) toma el `avail` del host. Medido en la ventana del log, el hijo
+pasa de 0x0 a (250, 8) —el hueco real que le deja la fila de flags— y en el volcado aparece un quad de borde mas.
+
+**Testigo**: `tests/child_fill.rs`, que abre una ventana, escribe una linea, pide un hijo a cero y exige que el hijo
+tenga el tamano que quedaba (y que no colapse). Pasa. Los 198 goldens siguen verdes.
+
+**Lo que sigue sin golden**: el volcado del log. Con el hijo ya colocado, lo que falta es de **color**, no de geometria:
+el reference pinta `87050505` (`ScrollbarBg`) 12 vertices que el crate no pinta, y 32 vertices de `Border` del aro del
+hijo. La histograma esta en el traspaso de la ronda anterior; el escenario sigue sin registrar con la nota.
+
 ### MEDIDO (ronda 285): al log le falta el hijo, y la histograma de colores lo dice
 
 El escenario `debug_log_window` ahora vuelca **todas** las listas de la trama (`list N nombre`, como los escenarios de
