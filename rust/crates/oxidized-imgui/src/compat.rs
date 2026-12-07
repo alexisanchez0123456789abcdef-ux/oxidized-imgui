@@ -1316,8 +1316,10 @@ impl Context {
     /// The reference ships a two thousand line demo window. The crate does not, and each of these
     /// says so by doing nothing rather than pretending to draw a window that is not there.
     pub fn show_demo_window(&mut self, _open: Option<&mut bool>) {}
-    /// `ImGui::ShowMetricsWindow`, not available.
-    pub fn show_metrics_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowMetricsWindow`: the debugger window.
+    pub fn show_metrics_window(&mut self, open: Option<&mut bool>) {
+        self.metrics_window(open);
+    }
     /// `ImGui::ShowDebugLogWindow`, not available.
     pub fn show_debug_log_window(&mut self, _open: Option<&mut bool>) {}
     /// `ImGui::ShowIDStackToolWindow`: the window that explains the ID stack behind the item under the
