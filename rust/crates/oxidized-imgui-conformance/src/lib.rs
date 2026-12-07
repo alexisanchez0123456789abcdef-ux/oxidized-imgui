@@ -9233,16 +9233,16 @@ pub fn tables_column_width_dump() -> String {
 /// The `table_angled_headers` scenario: `TableAngledHeadersRow` with every column asking for an angled
 /// header, so the row draws one leaning shape and one turned label per column.
 ///
-/// **Not registered yet**: the reference's dump is ready (the driver writes 388 lines with the labels
-/// baked), but the glyph fixture the crate side needs has not been produced yet, so the two dumps cannot
-/// be compared. The traspaso says what is missing.
+/// **Not registered yet**: its fixture is in place (`table_angled_headers.glyphs.txt`) and the reference's
+/// dump lines up to the labels, which differ by exactly six glyphs: the two labels that the reference clips
+/// with `RenderTextEllipsis` (`Alpha` and `Beta`) and the crate draws whole. That piece is what is missing.
 pub fn table_angled_headers_dump() -> String {
     use oxidized_imgui::tables::{column_flags, table_flags};
     use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
 
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/tests/fixtures/tables_column_width.glyphs.txt"
+        "/tests/fixtures/table_angled_headers.glyphs.txt"
     );
     let glyphs = std::fs::read_to_string(path).expect("angled headers fixture");
     let font = Font::from_pinned(&glyphs).expect("font fixture");
