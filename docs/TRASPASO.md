@@ -293,6 +293,36 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### LOCALIZADO (ronda 288): falta `ImGuiCol_CheckboxSelectedBg`
+
+La fila de flags de la ventana del log por fin se ha podido comparar casilla a casilla. Extrayendo los marcos
+(`FrameBg`) de los dos volcados como quads:
+
+- carril del crate: `68,87`, `120,87`, `193,87`, luego `68,110`, `148,110`, `228,110`, ...
+- carril del reference: `120,87`, `193,87`, luego `68,110`, `148,110`, `228,110`, ...
+
+Todo coincide **menos la primera casilla**: el crate pinta un marco mas, en `(68,87)..(87,106)`, con `ff1a1a1a`. En el
+reference esa misma casilla existe pero con **`ff3c3228`**.
+
+Y la causa esta en `imgui_widgets.cpp` (linea 1307):
+
+```cpp
+ImU32 bg_col = GetColorU32((held && hovered) ? ImGuiCol_FrameBgActive : hovered ? ImGuiCol_FrameBgHovered
+    : (mixed_value || checked) ? ImGuiCol_CheckboxSelectedBg : ImGuiCol_FrameBg);
+```
+
+O sea: una casilla **marcada** (o en estado mezclado) no rellena su marco con `FrameBg` sino con
+**`ImGuiCol_CheckboxSelectedBg`**, un slot que **el crate no tiene** (`imgui.h:1883`). Su valor por defecto es
+`ImLerp(FrameBg, FrameBgHovered, 0.65)` en el tema oscuro — que es exactamente el `ff3c3228` medido.
+
+Eso significa que en el crate **toda casilla marcada se dibuja con el color equivocado**, no solo esta. Los goldens de
+`checkbox` y `checkbox_flags` pasan porque sus casillas estan sin marcar (o marcadas por clic y el marco no cambia en el
+volcado que se compara), pero el defecto es general.
+
+Lo siguiente, ya con nombre y linea: portar `ImGuiCol_CheckboxSelectedBg` (slot, indice y los tres valores por defecto),
+usarlo en `checkbox` cuando este marcada o mezclada, y anadir el estado **mezclado** (`ImGuiItemFlags_MixedValue`, que en
+`CheckboxFlags` se activa cuando `!all_on && any_on` y dibuja un cuadrado relleno dentro del marco).
+
 ### MEDIDO (ronda 287): al log le queda la fila de flags, no el hijo
 
 Con el hijo ya colocado (ronda anterior), la ventana del log sigue sin cuadrar y el motivo ha cambiado de sitio. Lo que
