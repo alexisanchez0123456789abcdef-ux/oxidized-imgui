@@ -46,6 +46,12 @@ The C++ tree is the oracle: compatibility means "the Rust does what this code do
 the reference, the issues and the diff against `ocornut/imgui` in one place. Provenance, scope and
 the sync policy are in [`FORK.md`](FORK.md); the plan is in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
+## Estado del port
+Qué está hecho, qué no y por qué: [`docs/BALANCE.md`](docs/BALANCE.md). Ahí están las tres compuertas
+(cobertura de API 377/377, 198 goldens byte a byte, 317 pruebas), las **ocho** funciones que siguen
+siendo no-ops con su razón una por una, y lo que queda abierto con su medida. El recorrido completo,
+ronda a ronda, está en [`docs/TRASPASO.md`](docs/TRASPASO.md).
+
 ## License
 
 MIT, as upstream ([`LICENSE.txt`](LICENSE.txt)); the Dear ImGui copyright notice is preserved.
