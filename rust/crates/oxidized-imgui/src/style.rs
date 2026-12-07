@@ -191,6 +191,8 @@ pub struct Style {
     /// `Style::WindowTitleAlign`: where the title sits inside its layout rectangle. Only the
     /// default `(0.0, 0.5)` — flush left, vertically centred — is modelled.
     pub window_title_align: Vec2,
+    /// `ImGuiStyle::TableAngledHeadersTextAlign`: where an angled header's label sits inside its cell.
+    pub table_angled_headers_text_align: Vec2,
 
     /// Packed `IM_COL32` values, indexed by [`Col::index`].
     pub colors: [u32; Col::COUNT],
@@ -279,6 +281,7 @@ impl Default for Style {
             symbol_arrow_size_factor: Vec2 { x: 0.72, y: 0.40 },
             symbol_arrow_thickness_factor: 0.30,
             window_title_align: Vec2 { x: 0.0, y: 0.5 },
+            table_angled_headers_text_align: Vec2 { x: 0.5, y: 0.0 },
             display_window_padding: Vec2 { x: 19.0, y: 19.0 },
             display_safe_area_padding: Vec2 { x: 3.0, y: 3.0 },
             colors: [

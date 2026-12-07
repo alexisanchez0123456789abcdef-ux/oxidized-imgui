@@ -1307,10 +1307,6 @@ impl Context {
         self.table_set_column_width(column_index, width);
     }
 
-    /// `ImGui::TableAngledHeadersRow`: the angled header needs rotated text, which the crate has no
-    /// geometry for.
-    pub fn table_angled_headers_row(&mut self) {}
-
     // ---- demo and debug windows ---------------------------------------------------------------
 
     /// The reference ships a two thousand line demo window. The crate does not, and each of these
