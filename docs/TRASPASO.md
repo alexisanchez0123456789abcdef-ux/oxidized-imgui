@@ -313,6 +313,29 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MIRADO (ronda 311): las GUIs, con capturas, y dos defectos que solo se ven asi
+
+Se levantaron las dos GUIs visibles del proyecto y se miraron.
+
+**1. La ventana de verdad** (`cargo run -p oxidized-imgui-winit --example hello`, captura
+`/mnt/d/Espacio de trabajo/.probe/gui_r311.png`, 900x620, ventana colocada con `place2.ps1`):
+
+- el texto se lee bien: titulo, `Pulsar`, `pulsado 0 veces`, `Valor`, `Deslizador`, `Texto` y el contenido del campo;
+- **defecto A**: las etiquetas de los widgets aparecen **desplazadas a la derecha**, lejos de su widget (`Valor` a x≈300 con
+  su slider a la izquierda, lo mismo `Texto`). Pinta a que el ancho de item vigente es mucho mayor que el del widget;
+- **defecto B**: el contenido se sale por el **borde derecho de la ventana del sistema** y deja restos sueltos (una franja
+  vertical en x≈880 y letras sueltas `o`, `it`, `e`, `c`, `+`, `r` pegadas al borde).
+
+**2. La galeria del rasterizador por software** (`--example gallery`, que escribe el mismo su PNG en
+`rust/target/gallery.png`, 400x300, 320 triangulos):
+
+- **defecto C**: el texto sale **corrupto**: se adivinan `Off`, `On`, `One`, `Two`, `0,500`, `42`, `60%`, `Pick me`, `A`,
+  `B`, pero alrededor hay manchas ilegibles donde deberia haber palabras. En la ventana de winit, con el mismo motor, el
+  texto se lee: asi que el problema es del camino de la galeria (atlas o UV de los glifos), no del rasterizador en si.
+
+Nada de esto lo cazan los goldens: los tres son de disposicion de etiquetas y de muestreo de la textura, y los escenarios
+comparados no los tocan. Queda escrito con las rutas de las dos imagenes para la siguiente ronda.
+
 ### ARREGLADO (ronda 310): los quads del encabezado van opacos; la banda del 25 % es otra cosa
 
 Mirando los vertices **por color** en vez de por orden salio el error: en el crate habia **16** vertices con el color
