@@ -313,6 +313,28 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### PIEZA (ronda 308): las dos primitivas del recorte con puntos suspensivos, y el corpus certificado
+
+**1. El corpus, entero, despues de tocar el quad y la banda.** `gen-golden.ps1` corrio hasta el final tras las rondas 41
+a 43 (el UV blanco de `add_quad_filled` y la banda del encabezado): **los 198 escenarios siguen pasando byte a byte**; el
+unico fichero que cambia al regenerar es `progress_bar.glyphs.txt`, que se revierte como siempre.
+
+**2. Las dos primitivas que pide `RenderTextEllipsis`:**
+
+- **`Context::calc_text_size_cut(text, avail) -> (ancho, indice)`**: el `ImFont::CalcTextSizeA` con ancho de corte.
+  Recorre los glifos sumando avances y devuelve el prefijo que cabe y donde se corto. Siempre deja al menos un glifo
+  (`index > 0`), como el reference.
+- **`Context::render_char(pos, ch, color)`**: un caracter suelto, que es como el reference dibuja los puntos suspensivos
+  tras el trozo cortado.
+
+**Testigo**: `tests/ellipsis.rs`, dos casos. Con la fixture (todos los avances valen 7): `Alpha` con 35 de hueco da
+`(35.0, 5)`, con 21 da `(21.0, 3)`, con 0.5 da `(7.0, 1)` y con 100 no se corta. Y `render_char` de un glifo horneado
+anade exactamente **4 vertices** (un quad). Pasan.
+
+Lo que falta para usarlas en la fila: el equivalente de `RenderTextClippedEx` con desplazamiento (dibujar el prefijo y
+luego el caracter en `pos_min.x + text_size_clipped_x`), y que la fuente tenga el caracter de puntos suspensivos: si no
+esta, el reference cae al primer glifo, y eso **no** esta modelado (por eso el test usa `A`).
+
 ### MEDIDO (ronda 306): no es la altura de la fila, es DONDE empieza el cuerpo de la tabla
 
 La ronda anterior dijo «dos pixeles de alto». Medido mejor, no es eso:
