@@ -508,6 +508,9 @@ pub struct Context {
     debug_log_buffer: crate::text_index::TextBuffer,
     /// `g.DebugLogIndex`: the line index over that buffer.
     debug_log_index: crate::text_index::TextIndex,
+    /// The reference's `NextItemData.ItemFlagsSet & ImGuiItemFlags_MixedValue`: the next box is drawn
+    /// as mixed, which `CheckboxFlags` asks for when its flags are only partly on.
+    next_item_mixed: bool,
     /// `g.DebugLogSkippedErrors`: errors the log dropped, which the Errors box highlights.
     debug_log_skipped_errors: usize,
     /// `g.DebugLogAutoDisableFrames`: frames left before the auto-disabled flags go back off.
@@ -866,6 +869,7 @@ impl Default for Context {
             debug_log_flags: 0,
             debug_log_buffer: crate::text_index::TextBuffer::new(),
             debug_log_index: crate::text_index::TextIndex::new(),
+            next_item_mixed: false,
             debug_log_skipped_errors: 0,
             debug_log_auto_disable_frames: 0,
             debug_log_auto_disable_flags: 0,
@@ -11506,7 +11510,14 @@ impl Context {
     /// The reference draws a dash for the partial case; the port has no mixed mark yet, so a partial
     /// bitfield reads as unchecked.
     pub fn checkbox_flags(&mut self, label: &str, flags: &mut u32, flags_value: u32) -> bool {
-        let mut state = (*flags & flags_value) == flags_value;
+        let all_on = (*flags & flags_value) == flags_value;
+        let any_on = (*flags & flags_value) != 0;
+        // `ImGuiItemFlags_MixedValue`: a box whose flags are only partly on is drawn as a mixed box,
+        // which is a different fill and a square inside the frame instead of a tick.
+        if !all_on && any_on {
+            self.next_item_mixed = true;
+        }
+        let mut state = all_on;
         let pressed = self.checkbox(label, &mut state);
         if pressed {
             if state {
@@ -11541,21 +11552,36 @@ impl Context {
             // what turns the release into `IsItemDeactivatedAfterEdit`.
             self.mark_item_edited();
         }
-        // `RenderFrame` over the square: a checked box paints it with the selected colour, which the
-        // reference derives as a lerp of the two frame colours.
+        // `RenderFrame` over the square: a checked or mixed box paints it with the selected colour,
+        // which the reference derives as a lerp of the two frame colours.
+        let mixed = core::mem::take(&mut self.next_item_mixed);
         let check_min = pos;
         let check_max = Vec2 {
             x: pos.x + square,
             y: pos.y + square,
         };
-        let frame_colour = if *value {
+        let frame_colour = if mixed || *value {
             crate::style::Col::CheckboxSelectedBg
         } else {
             crate::style::Col::FrameBg
         };
         self.draw_list
             .add_rect_filled(check_min, check_max, self.style.color_u32(frame_colour));
-        if *value {
+        if mixed {
+            // A mixed box fills an inner square with the check colour: `pad = max(1, trunc(square/3.6))`.
+            let pad = (square / 3.6).trunc().max(1.0);
+            self.draw_list.add_rect_filled(
+                Vec2 {
+                    x: check_min.x + pad,
+                    y: check_min.y + pad,
+                },
+                Vec2 {
+                    x: check_max.x - pad,
+                    y: check_max.y - pad,
+                },
+                self.style.color_u32(crate::style::Col::CheckMark),
+            );
+        } else if *value {
             let pad = (square / 6.0).trunc().max(1.0);
             let sz0 = square - pad * 2.0;
             // `RenderCheckMark`: a three point polyline, thickness a fifth of its box, ends
