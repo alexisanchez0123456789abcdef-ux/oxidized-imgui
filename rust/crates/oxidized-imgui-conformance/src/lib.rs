@@ -9293,9 +9293,9 @@ pub fn text_link_dump() -> String {
 /// The `debug_log_window` scenario: `ShowDebugLogWindow` with two lines in the log and the IO event
 /// enabled. Its height is fixed at twelve text lines and its width follows the lines.
 ///
-/// **Not registered yet**: the window's own size and bar now match, but the log's child does not draw in
-/// it (the reference paints its border and its bar), so the dumps do not line up. The traspaso carries
-/// the diagnosis with the colour histogram that proves which pieces are missing.
+/// **Not registered yet**: the window's own size, bar and child size now match, but the colours of the
+/// bar and of the child's border still differ, so the dumps do not line up. The traspaso carries the
+/// colour histogram that shows which vertices are missing.
 pub fn debug_log_window_dump() -> String {
     use oxidized_imgui::{Context, Font, Vec2, debug_log};
 
