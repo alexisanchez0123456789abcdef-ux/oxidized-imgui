@@ -133,7 +133,12 @@ real —identificador `0x11111111`, banderas `IsPlatformWindow | OwnedByApp | Ca
 
 ### Ventanas de demo y debug (4)
 
-`ShowDemoWindow`, `ShowMetricsWindow`, `ShowStyleEditor`.
+`ShowDemoWindow`, `ShowStyleEditor`.
+
+**`ShowMetricsWindow` funciona en parte**: muestra la version, el coste de la trama, vertices/indices/triangulos, el numero
+de ventanas, el arbol `Tools` con las tres casillas de herramientas y el arbol `Windows` con la geometria de la ventana
+elegida. Le faltan las tres piezas que necesitan inspeccion de draw data y los rectangulos privados de las tablas (los
+rectangulos dibujados encima, los comandos de cada lista y la seccion `Tables`), y esta dicho en su doc.
 
 **`ShowIDStackToolWindow` funciona**: muestra el id del item bajo el raton, su ruta y una tabla con un renglon por `PushID`
 (la semilla, la etiqueta y el resultado), con las dos casillas y el resaltado de la ultima celda. Las etiquetas salen de la

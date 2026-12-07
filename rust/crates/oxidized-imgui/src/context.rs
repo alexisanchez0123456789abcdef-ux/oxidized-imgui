@@ -512,6 +512,12 @@ pub struct Context {
     debug_log_buffer: crate::text_index::TextBuffer,
     /// `g.DebugLogIndex`: the line index over that buffer.
     debug_log_index: crate::text_index::TextIndex,
+    /// `ImGuiMetricsConfig::ShowDebugLog`: whether the metrics window opened the log window.
+    metrics_show_debug_log: bool,
+    /// `ImGuiMetricsConfig::ShowIDStackTool`.
+    metrics_show_id_stack_tool: bool,
+    /// Which row of the windows listing was clicked.
+    metrics_selected_window: Option<usize>,
     /// `ImGuiIDStackTool::OptHexEncodeNonAsciiChars`: whether the tool shows ids for non-ASCII names.
     id_tool_hex_encode: bool,
     /// `ImGuiIDStackTool::OptCopyToClipboardOnCtrlC`.
@@ -880,6 +886,9 @@ impl Default for Context {
             debug_log_flags: 0,
             debug_log_buffer: crate::text_index::TextBuffer::new(),
             debug_log_index: crate::text_index::TextIndex::new(),
+            metrics_show_debug_log: false,
+            metrics_show_id_stack_tool: false,
+            metrics_selected_window: None,
             id_tool_hex_encode: false,
             id_tool_copy_on_ctrl_c: true,
             id_tool_copied_at: None,
@@ -8777,6 +8786,112 @@ impl Context {
         if pos_x + size.x <= self.work_rect_max_x() {
             self.same_line();
         }
+    }
+
+    /// `ImGui::ShowMetricsWindow`: the debugger window. It shows the frame's cost, how much it drew, and
+    /// a tree of the windows with their geometry, plus the switches for the other debug tools.
+    ///
+    /// What it does not cover: the reference draws every window's rectangles over the frame
+    /// (`ShowWindowsRectsType` and the foreground draw list), walks each window's draw lists command by
+    /// command, and has a whole `Tables` section with each table's internal rectangles. The crate shows
+    /// the numbers and the geometry it tracks, and leaves out those three, which need draw-data
+    /// inspection and the tables' private rects. The frame rate is `1 / delta_time`, not the reference's
+    /// rolling average.
+    pub fn metrics_window(&mut self, open: Option<&mut bool>) {
+        let began = self.begin_window_impl(
+            "Dear ImGui Metrics/Debugger",
+            None,
+            None,
+            WindowOptions {
+                title: Some("Dear ImGui Metrics/Debugger"),
+                background: true,
+                open,
+                collapsible: true,
+                flags: WindowFlags::ALWAYS_AUTO_RESIZE,
+            },
+        );
+        if !began {
+            self.end_window();
+            return;
+        }
+
+        // Basic info.
+        self.text(&format!(
+            "Dear ImGui {} ({})",
+            crate::IMGUI_VERSION,
+            crate::IMGUI_VERSION_NUM
+        ));
+        let fps = if self.io.delta_time > 0.0 {
+            1.0 / self.io.delta_time
+        } else {
+            0.0
+        };
+        self.text(&format!(
+            "Application average {:.3} ms/frame ({:.1} FPS)",
+            if fps > 0.0 { 1000.0 / fps } else { 0.0 },
+            fps
+        ));
+        let lists = self.render_lists();
+        let vertices: usize = lists.iter().map(|(_, list)| list.vertices().len()).sum();
+        let indices: usize = lists.iter().map(|(_, list)| list.indices().len()).sum();
+        self.text(&format!(
+            "{vertices} vertices, {indices} indices ({} triangles)",
+            indices / 3
+        ));
+        self.text(&format!(
+            "{} visible windows, {} current allocations",
+            self.windows.len(),
+            0
+        ));
+        self.separator();
+
+        // Tools.
+        if self.tree_node("Tools") {
+            let mut picker = self.debug_item_picker_active;
+            if self.checkbox("Show Item Picker", &mut picker) {
+                self.debug_item_picker_active = picker;
+            }
+            let mut log = self.metrics_show_debug_log;
+            if self.checkbox("Show Debug Log", &mut log) {
+                self.metrics_show_debug_log = log;
+            }
+            let mut tool = self.metrics_show_id_stack_tool;
+            if self.checkbox("Show ID Stack Tool", &mut tool) {
+                self.metrics_show_id_stack_tool = tool;
+            }
+            self.tree_pop();
+        }
+
+        // The windows, with the geometry the crate tracks.
+        if self.tree_node("Windows") {
+            let names: Vec<String> = lists.iter().map(|(name, _)| name.clone()).collect();
+            let mut selected: Option<usize> = None;
+            for (index, name) in names.iter().enumerate() {
+                if self.selectable(name, self.metrics_selected_window == Some(index)) {
+                    selected = Some(index);
+                    self.metrics_selected_window = Some(index);
+                }
+            }
+            if let Some(index) = selected {
+                // The geometry the window had when this frame closed, if it is still known.
+                let geometry = self.last_window().and_then(|window| {
+                    (window.name == names[index]).then_some((
+                        window.pos,
+                        window.size,
+                        window.flags.0,
+                        window.content_extent,
+                    ))
+                });
+                if let Some((pos, size, flags, content)) = geometry {
+                    self.text(&format!("Pos: {:.0},{:.0}", pos.x, pos.y));
+                    self.text(&format!("Size: {:.0},{:.0}", size.x, size.y));
+                    self.text(&format!("Flags: 0x{flags:08X}"));
+                    self.text(&format!("Content: {:.0},{:.0}", content.x, content.y));
+                }
+            }
+            self.tree_pop();
+        }
+        self.end_window();
     }
 
     /// `ImGui::ShowIDStackToolWindow`: the window that explains the ID stack behind the item under the

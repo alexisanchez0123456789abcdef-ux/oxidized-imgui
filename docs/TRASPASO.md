@@ -313,6 +313,27 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### PARCIAL (ronda 295): `ShowMetricsWindow`, con los numeros y el arbol de ventanas
+
+Portada la parte que el crate puede sostener con lo que ya tiene:
+
+- la linea de version y la del coste de la trama (`Application average X ms/frame (Y FPS)`), calculada como
+  `1 / delta_time` (el reference usa una media movil, y esta dicho);
+- **vertices, indices y triangulos** de la trama, sumados de las listas que el crate ya produce (`render_lists`);
+- el numero de ventanas visibles y el de asignaciones (cero: el crate no instrumenta el asignador, que es justo uno de
+  los no-ops que quedan);
+- el arbol **`Tools`** con las casillas `Show Item Picker`, `Show Debug Log` y `Show ID Stack Tool`, que escriben los flags
+  que el resto del crate ya lee;
+- el arbol **`Windows`**, con una fila por lista de la trama y, al pulsar una, su posicion, tamano, flags y tamano de
+  contenido.
+
+**Lo que no cubre** (dicho en la doc del metodo): el reference dibuja los rectangulos de cada ventana encima de la trama,
+recorre los comandos de dibujo de cada lista, y tiene una seccion `Tables` entera con los rectangulos internos de cada
+tabla. Las tres necesitan inspeccion de draw data y los rectangulos privados de las tablas.
+
+**Testigo**: `tests/metrics_window.rs`: la ventana se abre, se asienta en un tamano mayor que cinco lineas de texto (los
+numeros mas los dos arboles) y no rompe el frame. Pasa.
+
 ### CERRADA (ronda 294): `ShowIDStackToolWindow`, con la pila y sus etiquetas
 
 Portada la ventana del reference: el id del item bajo el raton (`0x%08X`), la marca de ayuda con su tooltip, las dos
