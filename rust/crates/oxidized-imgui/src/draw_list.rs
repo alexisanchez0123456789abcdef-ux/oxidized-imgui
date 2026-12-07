@@ -2385,6 +2385,23 @@ impl DrawList {
     /// is the only path the goldens used to cover before `rect_filled_aa`. A fractional coordinate
     /// makes the reference fall through to `AddConvexPolyFilled(points, 4, col, JoinMiter)`: 8 vertices
     /// (4 opaque inner, 4 alpha-free outer half a fringe away) and 30 indices.
+    /// `AddQuadFilled`: a filled quadrilateral, its four corners in order. The two triangles are wound
+    /// the way the reference winds them, because the dumps compare indices as well as positions.
+    pub fn add_quad_filled(&mut self, a: Vec2, b: Vec2, c: Vec2, d: Vec2, col: ImU32) {
+        let base = self.vtx_buffer.len() as u16;
+        let uv = [
+            Vec2 { x: 0.0, y: 0.0 },
+            Vec2 { x: 0.0, y: 1.0 },
+            Vec2 { x: 1.0, y: 1.0 },
+            Vec2 { x: 1.0, y: 0.0 },
+        ];
+        for (pos, uv) in [(a, uv[0]), (b, uv[1]), (c, uv[2]), (d, uv[3])] {
+            self.vtx_buffer.push(DrawVert { pos, uv, col });
+        }
+        self.idx_buffer
+            .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
+    }
+
     pub fn add_rect_filled(&mut self, min: Vec2, max: Vec2, col: ImU32) {
         const A_MASK: u32 = 0xFF00_0000;
         if (col & A_MASK) == 0 {
