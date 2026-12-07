@@ -9290,6 +9290,64 @@ pub fn text_link_dump() -> String {
     out
 }
 
+/// The `debug_log_window` scenario: `ShowDebugLogWindow` with two lines in the log and the IO event
+/// enabled. Its height is fixed at twelve text lines and its width follows the lines.
+///
+/// **Not registered yet**: the crate's window comes out 14 pixels narrower than the reference's -- the
+/// width of the vertical scrollbar the log's child keeps -- so the layouts do not line up. The traspaso
+/// carries the diagnosis.
+pub fn debug_log_window_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, debug_log};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/debug_log_window.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("debug log fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+    let line_uvs = parse_line_uvs(&glyphs);
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(line_uvs);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario debug_log_window\n");
+
+    ctx.set_debug_log_flags(debug_log::EVENT_IO);
+    ctx.debug_log_line(debug_log::EVENT_IO, "first line\n");
+    ctx.debug_log_line(debug_log::EVENT_IO, "second line\n");
+
+    for frame in 0..2 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+        ctx.io_mut().mouse_down[0] = false;
+        ctx.begin_frame();
+        ctx.set_next_window_pos(Vec2 { x: 60.0, y: 60.0 });
+        ctx.debug_log_window(None);
+        let (size, flags) = ctx
+            .last_window()
+            .map(|window| (window.size, ctx.debug_log_flags()))
+            .unwrap_or_default();
+        out.push_str(&format!(
+            "frame {frame} size {:08x} {:08x} flags {:08x}\n",
+            size.x.to_bits(),
+            size.y.to_bits(),
+            flags
+        ));
+        if frame == 1 {
+            let body = dump("debug_log_window", ctx.draw_list());
+            for line in body.lines().skip(2) {
+                out.push_str(&format!("{line}\n"));
+            }
+        }
+        ctx.end_frame();
+    }
+    out
+}
+
 /// The `child_scroll_flags` scenario: `BeginChild` with and without `AlwaysVerticalScrollbar`. Without
 /// the flag a region only grows a bar when its content does not fit; with it the bar is always there.
 pub fn child_scroll_flags_dump() -> String {

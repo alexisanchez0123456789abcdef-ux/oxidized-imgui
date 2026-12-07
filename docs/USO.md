@@ -133,7 +133,11 @@ real —identificador `0x11111111`, banderas `IsPlatformWindow | OwnedByApp | Ca
 
 ### Ventanas de demo y debug (4)
 
-`ShowDemoWindow`, `ShowMetricsWindow`, `ShowDebugLogWindow`, `ShowIDStackToolWindow`, `ShowStyleEditor`.
+`ShowDemoWindow`, `ShowMetricsWindow`, `ShowIDStackToolWindow`, `ShowStyleEditor`.
+
+**`ShowDebugLogWindow` funciona** (la casilla `All`, las trece de flags con su resaltado y el Shift+clic, `Clear`/`Copy`/`Configure Outputs..`
+con su popup y el hijo del log con las dos barras), aunque **su testigo contra el reference esta pendiente**: la ventana
+sale 14 pixeles mas estrecha, que es el ancho de la barra vertical del hijo. Esta diagnosticado en el traspaso.
 
 **`DebugStartItemPicker` funciona**: el selector de items sigue al item que estaba bajo el raton cuando acabo la trama
 anterior, dibuja su tooltip con el id, se cancela con Escape, reasigna su boton con Ctrl+Shift y, al pulsar, **apunta el

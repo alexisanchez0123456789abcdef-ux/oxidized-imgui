@@ -2979,6 +2979,50 @@ static void DumpAboutWindow()
     }
 }
 
+// debug_log_window: `ShowDebugLogWindow` with two lines in the log and the IO event enabled, which is
+// the window the log's own flags live in.
+static void DumpDebugLogWindow()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario debug_log_window\n");
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    static char bake_order[95];
+    for (int i = 0; i < 95; i++)
+        bake_order[i] = (char)(32 + i);
+    for (int i = 0; i < 95; i++)
+        baked->FindGlyph((ImWchar)(unsigned char)bake_order[i]);
+    ImGui::NewFrame();
+    ImGui::EndFrame();
+    WriteWindowIconsFixture(font, bake_order, 95);
+
+    ImGuiContext& g = *ImGui::GetCurrentContext();
+    g.DebugLogFlags = ImGuiDebugLogFlags_EventIO;
+    IMGUI_DEBUG_LOG_IO("first line");
+    IMGUI_DEBUG_LOG_IO("second line");
+    for (int frame = 0; frame < 2; frame++)
+    {
+        io.DeltaTime = 0.1f;
+        io.MousePos = ImVec2(0.0f, 0.0f);
+        io.MouseDown[0] = false;
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::ShowDebugLogWindow(NULL);
+        ImGuiWindow* window = ImGui::FindWindowByName("Dear ImGui Debug Log");
+        printf("frame %d size %08x %08x flags %08x\n", frame, Bits(window->Size.x),
+            Bits(window->Size.y), g.DebugLogFlags);
+        if (frame == 1)
+            DumpDrawListBody(*window->DrawList);
+        ImGui::Render();
+    }
+}
+
 // child_scroll_flags: `BeginChild` with and without `AlwaysVerticalScrollbar`. Without the flag the
 // region only grows a bar when its content does not fit; with it the bar is always there.
 static void FrameChildScroll(const char* tag, bool always, bool dump)
@@ -11494,6 +11538,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "about_window") == 0)
     {
         DumpAboutWindow();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "debug_log_window") == 0)
+    {
+        DumpDebugLogWindow();
         ImGui::DestroyContext();
         return 0;
     }
