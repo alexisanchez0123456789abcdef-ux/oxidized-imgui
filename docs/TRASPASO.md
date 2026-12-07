@@ -313,6 +313,22 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### ARREGLADO (ronda 310): los quads del encabezado van opacos; la banda del 25 % es otra cosa
+
+Mirando los vertices **por color** en vez de por orden salio el error: en el crate habia **16** vertices con el color
+`404a4747` (la banda al 25 %) y en el reference **4**. Los otros doce eran **los tres quads de inclinacion**, que el
+reference pinta con `request->BgColor0` = `GetColorU32(ImGuiCol_TableHeaderBg)` **sin escalar el alfa** (opacos,
+`ff4a4747`). El crate los pintaba con el mismo color translucido de la banda.
+
+Corregido: los quads usan `Style::table_header_bg` tal cual y solo la banda detras lleva el 25 %.
+
+**Lo que sigue**: el primer vertice distinto es la esquina inferior de la banda, `y 111` en el reference y `y 109` en el
+crate. Como la fila empieza igual (68) y la banda mide 41 en el crate, lo que falta son **2 px de alto de fila**
+(`RowPosY2`), con `max_label_width` y `heading_height` iguales en las dos partes. Ese resto queda aparcado con la medida
+escrita: el golden de este escenario **no** se registra todavia.
+
+**Testigo**: `tests/angled_row.rs` y `tests/ellipsis.rs` siguen pasando (316 tests).
+
 ### CERRADA (ronda 309): el recorte con puntos suspensivos, y el glifo de reserva
 
 La fila inclinada ya corta las etiquetas como el reference:
