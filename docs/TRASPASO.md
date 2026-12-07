@@ -293,6 +293,31 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### VERIFICADO (ronda 283): el corpus entero regenerado, y el About del log medido hasta el vertice
+
+Dos cosas, ninguna de codigo nuevo:
+
+**1. El corpus se regenera entero.** `gen-golden.ps1` corrio hasta el final despues de las rondas 16 a 19: **los 198
+escenarios pasan byte a byte** contra el reference y la prueba negativa sigue cazando un bit cambiado (`first difference at
+byte 186`). Es la comprobacion de que las piezas nuevas (tuberia del log, flags del hijo, autoajuste con barra) no movieron
+ningun golden. El unico fichero que cambia al regenerar es `progress_bar.glyphs.txt`, que gana cuatro filas de glifos
+porque el driver hornea mas caracteres que cuando se genero; se revirtio para no meter ruido (los volcados son identicos
+con y sin esas filas).
+
+**2. La ventana del log, medida vertice a vertice.** Con el tamano ya igual (266 x 156, ronda anterior), lo que queda no es
+la ventana sino su contenido:
+
+- El **clip coincide exacto**: `cmd 1 clip 42740000 429e0000 439b8000 43570000` en los dos.
+- El **primer comando** tambien: 327 elementos en los dos (el fondo, el borde y la barra de la ventana).
+- El **segundo comando** no: 816 elementos en el crate contra 1110 en el reference. Y el primer quad de contenido esta un
+  pixel mas abajo (y 80 contra y 79, mismo color `87050505`).
+- Los numeros de la ventana coinciden: `pos` 60, `TitleBarHeight` 19, `WindowPadding` 8, borde 1, `InnerRect.Min.y` 79,
+  `CursorStartPos` del reference = pos + (8, 27) = (68, 87).
+
+Asi que el pixel que falta no viene del título ni del relleno: viene de como el crate coloca el primer item de contenido
+frente a como lo hace `Begin` (que arranca en `CursorStartPos`), y de ahi los 294 elementos de diferencia. Es la medida
+exacta que necesita la proxima ronda; el escenario `debug_log_window` sigue sin registrar.
+
 ### CORREGIDO Y ACOTADO (ronda 282): el autoajuste por eje suma la barra
 
 La ventana del log salia 14 pixeles mas estrecha que la del reference y la causa era el **autoajuste por eje**: al
