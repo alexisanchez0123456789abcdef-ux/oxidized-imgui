@@ -8941,12 +8941,14 @@ impl Context {
                 x: bottom_right.x + metrics.header_angled_vector.x,
                 y: bottom_right.y + metrics.header_angled_vector.y,
             };
+            // The shapes use `request->BgColor0`, which is `GetColorU32(ImGuiCol_TableHeaderBg)` with no
+            // alpha scaling; only the band behind them is the 25 % one.
             self.draw_list.add_quad_filled(
                 bottom_right,
                 bottom_left,
                 top_left,
                 top_right,
-                bg_colour,
+                self.style.table_header_bg,
             );
 
             // The label: drawn upright, then turned about its pivot.
