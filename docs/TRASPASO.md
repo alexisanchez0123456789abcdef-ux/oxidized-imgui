@@ -313,6 +313,27 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### ARREGLADO (ronda 313): el texel blanco del atlas, que es el defecto C
+
+El texto «corrupto» de la galeria no era el texto: eran **los rellenos**. Todo lo que no lleva textura (marcos, fondos,
+separadores) se dibuja con el **texel blanco** del atlas, y el crate lo tenia **fijado a mano** en
+`DEFAULT_WHITE_UV = (0.0009765625, 0.00390625)`: la fila **1** de un atlas de 512. El atlas que construye
+`build_atlas` pone su texel blanco en la fila **0**, `(0.0009765625, 0.0009765625)`. Un texel de diferencia, y en la
+galeria ese texel cae dentro de los glifos: cada marco salia con la cobertura de un glifo, que es la «mota» gris que se
+veia alrededor de las palabras.
+
+Arreglo: `Font` guarda ahora el texel blanco del atlas del que se construyo (`white_uv: Option<Vec2>`, lo pone
+`from_atlas`), y `Context::set_font_for_drawing` se lo pasa al `DrawList` al instalar la fuente. Un `Font` hecho a mano
+(`from_pinned`, la fuente por defecto de referencia) no publica ninguno y el `DrawList` se queda con el suyo.
+
+**Testigo**: `tests/white_uv.rs`. Construye el atlas del ProggyClean que trae el repositorio, comprueba que
+`Font::from_atlas` publica el mismo texel que el atlas, y que tras `set_font_for_drawing` el `DrawList` **cambia** su
+texel blanco al del atlas (y afirma explicitamente que el de antes era distinto, para que el test no pueda pasar por
+casualidad). Pasa. 317 tests en total.
+
+Es el mismo patron que el defecto A de la ronda anterior: un valor por defecto razonable que solo esta mal cuando lo
+construye un tercero.
+
 ### CORREGIDO (ronda 312): el «defecto A» no existe; el atlas de la galeria esta bien
 
 Dos correcciones a la lectura de la ronda anterior, las dos mirando mas de cerca:
