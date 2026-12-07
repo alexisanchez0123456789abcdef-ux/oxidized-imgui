@@ -2455,6 +2455,30 @@ impl DrawList {
         );
     }
 
+    /// `ImGui::ShadeVertsTransformPos`: turns every vertex from `start` to `end` around `pivot_in` by
+    /// `(cos_a, sin_a)` and moves it to `pivot_out`. `TableAngledHeadersRow` draws each label upright and
+    /// then calls this on the vertices it just added, which is how the reference angles its headers.
+    pub fn shade_verts_transform_pos(
+        &mut self,
+        start: usize,
+        end: usize,
+        pivot_in: Vec2,
+        cos_a: f32,
+        sin_a: f32,
+        pivot_out: Vec2,
+    ) {
+        let end = end.min(self.vtx_buffer.len());
+        for vertex in self.vtx_buffer.iter_mut().take(end).skip(start) {
+            let x = vertex.pos.x - pivot_in.x;
+            let y = vertex.pos.y - pivot_in.y;
+            // `ImRotate`: (x*cos - y*sin, x*sin + y*cos).
+            vertex.pos = Vec2 {
+                x: x * cos_a - y * sin_a + pivot_out.x,
+                y: x * sin_a + y * cos_a + pivot_out.y,
+            };
+        }
+    }
+
     pub fn vertices(&self) -> &[DrawVert] {
         &self.vtx_buffer
     }

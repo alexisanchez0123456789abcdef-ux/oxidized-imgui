@@ -313,6 +313,33 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### PIEZA (ronda 297): la transformada de vertices que giran las cabeceras inclinadas
+
+`TableAngledHeadersRow` del reference no tiene un "dibuja texto rotado": dibuja cada etiqueta **derecha** dentro de un
+rectangulo de recorte, apunta el indice del primer y ultimo vertice que acaba de anadir, y despues **gira esos vertices**
+alrededor de un pivote y los lleva a su sitio:
+
+```cpp
+void ImGui::ShadeVertsTransformPos(ImDrawList* draw_list, int vert_start_idx, int vert_end_idx,
+    const ImVec2& pivot_in, float cos_a, float sin_a, const ImVec2& pivot_out)
+{
+    ImDrawVert* vert_start = draw_list->VtxBuffer.Data + vert_start_idx;
+    ImDrawVert* vert_end = draw_list->VtxBuffer.Data + vert_end_idx;
+    for (ImDrawVert* vertex = vert_start; vertex < vert_end; ++vertex)
+        vertex->pos = ImRotate(vertex->pos- pivot_in, cos_a, sin_a) + pivot_out;
+}
+```
+
+Esa pieza esta portada como `DrawList::shade_verts_transform_pos(start, end, pivot_in, cos_a, sin_a, pivot_out)`, con el
+rango de vertices de destino y sin tocar los de fuera.
+
+**Testigo**: `tests/verts_transform.rs`, dos casos. Un cuarto de vuelta sobre el origen lleva `(x, y)` a `(-y, x)` en los
+cuatro vertices de un rectangulo; y con pivote `(1,1)`, `cos = -1`, `sin = 0` y desplazamiento `(5,0)` el rectangulo girado
+queda donde le toca y **el segundo rectangulo de la lista no se mueve**. Pasan.
+
+Lo que falta para cerrar `TableAngledHeadersRow` (siguiente ronda): los quads de fondo por columna, `RenderTextEllipsis` con
+su recorte, la alineacion `TableAngledHeadersTextAlign` y las lineas de borde entre cabeceras.
+
 ### PARCIAL (ronda 296): `ShowStyleEditor`, con los tamanos del crate
 
 Portada la ventana con lo que el estilo del crate **si** tiene: `SeparatorText("General")`, el selector de paletas
