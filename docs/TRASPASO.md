@@ -293,6 +293,26 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CERRADA (ronda 289): el estado mezclado de las casillas
+
+Portado `ImGuiItemFlags_MixedValue` para las casillas. `CheckboxFlags` lo pide cuando sus flags estan **solo en parte**
+(`!all_on && any_on`); la casilla entonces:
+
+- rellena su marco con **`ImGuiCol_CheckboxSelectedBg`** y no con `FrameBg` (cosa que la ronda anterior localizo en
+  `imgui_widgets.cpp:1307`);
+- dibuja un **cuadrado relleno** dentro con el color de la marca (`pad = max(1, trunc(square / 3.6))`), en vez del tick.
+
+**Testigo**: `tests/checkbox_mixed.rs`, tres casos —una casilla a medias usa el color de seleccion, una vacia usa el color
+de marco, y una marcada tambien usa el de seleccion—. Pasa. Los 198 goldens siguen verdes.
+
+**Y el efecto en el volcado del log**: la diferencia baja de **1547 a 516 lineas**, y la histograma de `ff1a1a1a` pasa de 52
+a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccionada) ya sale 8 en los dos. Queda:
+
+- el **aro del borde del hijo** (32 vertices de `Border`, 16 de `Border` transparente), y
+- la **pista de la barra de la ventana** (12 vertices de `ScrollbarBg`).
+
+El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
+
 ### LOCALIZADO (ronda 288): falta `ImGuiCol_CheckboxSelectedBg`
 
 La fila de flags de la ventana del log por fin se ha podido comparar casilla a casilla. Extrayendo los marcos
