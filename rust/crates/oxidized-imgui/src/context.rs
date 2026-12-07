@@ -4503,9 +4503,17 @@ impl Context {
     }
 
     /// `ImFont::RenderChar`: one character on its own, which is what draws the ellipsis after a cut label.
+    ///
+    /// A character the font does not hold falls back to the first glyph it has, like the reference's
+    /// `FallbackGlyph`: that is what happens when a label is clipped and the atlas has no ellipsis.
     pub fn render_char(&mut self, pos: Vec2, ch: char, colour: u32) {
+        let drawn = if self.font.glyph(ch).is_some() {
+            ch
+        } else {
+            self.font.fallback_char()
+        };
         self.draw_list
-            .add_text(&self.font, self.font.size, pos, colour, &ch.to_string());
+            .add_text(&self.font, self.font.size, pos, colour, &drawn.to_string());
     }
 
     /// `GetTextLineHeight`: one line of text, which is the font size.
@@ -8973,8 +8981,33 @@ impl Context {
                 };
                 let start = self.draw_list.vertices().len();
                 let index_start = self.draw_list.idx_buffer.len();
-                self.draw_list
-                    .add_text(&self.font, font_size, upright_min, text_colour, line);
+                // `RenderTextEllipsis`: when the label does not fit the clip, draw the prefix that does and
+                // then the ellipsis character right after it.
+                if label_size.x > clip_width {
+                    let ellipsis_width = self
+                        .font
+                        .glyph(crate::font::ELLIPSIS_CHAR)
+                        .or_else(|| self.font.glyph(self.font.fallback_char()))
+                        .map(|glyph| glyph.advance_x)
+                        .unwrap_or(0.0);
+                    let avail = (clip_width - ellipsis_width).max(1.0);
+                    let (clipped_width, cut) = self.calc_text_size_cut(line, avail);
+                    self.draw_list.add_text(
+                        &self.font,
+                        font_size,
+                        upright_min,
+                        text_colour,
+                        &line[..cut],
+                    );
+                    let ellipsis_pos = Vec2 {
+                        x: upright_min.x + clipped_width,
+                        y: upright_min.y,
+                    };
+                    self.render_char(ellipsis_pos, crate::font::ELLIPSIS_CHAR, text_colour);
+                } else {
+                    self.draw_list
+                        .add_text(&self.font, font_size, upright_min, text_colour, line);
+                }
                 let end = self.draw_list.vertices().len();
                 self.table_route_to_background(index_start);
                 line_off_curr_x += if flip_label {

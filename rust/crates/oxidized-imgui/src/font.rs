@@ -20,6 +20,9 @@ pub struct Glyph {
 pub const DEFAULT_FONT_NAME: &str = "ProggyClean.ttf";
 
 /// A font's metrics at its reference size, plus the glyphs that were pinned.
+/// `ImFont::EllipsisChar`: the character a clipped label ends with.
+pub const ELLIPSIS_CHAR: char = '.';
+
 #[derive(Clone, Debug)]
 pub struct Font {
     /// `ImFontBaked::Size`.
@@ -171,6 +174,12 @@ impl Font {
             fallback_advance,
             name: DEFAULT_FONT_NAME.to_string(),
         })
+    }
+
+    /// The first glyph the font holds, which is what `ImFont::FallbackGlyph` points at: a character with
+    /// no glyph of its own is drawn with it.
+    pub fn fallback_char(&self) -> char {
+        self.glyphs.first().map(|(c, _)| *c).unwrap_or('?')
     }
 
     pub fn glyph(&self, c: char) -> Option<&Glyph> {

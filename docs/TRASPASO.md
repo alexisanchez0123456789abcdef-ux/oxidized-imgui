@@ -313,6 +313,27 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### CERRADA (ronda 309): el recorte con puntos suspensivos, y el glifo de reserva
+
+La fila inclinada ya corta las etiquetas como el reference:
+
+- si `label_size.x > clip_width`, mide el ancho del caracter de puntos suspensivos (`Font::ELLIPSIS_CHAR`), calcula el
+  hueco que queda (`clip_width - ellipsis_width`, minimo 1), pide a `calc_text_size_cut` el prefijo que cabe, lo dibuja y
+  coloca el caracter justo despues (`upright_min.x + clipped_width`);
+- si cabe entera, se dibuja entera, como antes.
+
+Y con eso llego la pieza que faltaba para que un caracter sin glifo no desaparezca: **`render_char` cae al primer glifo
+de la fuente** (`Font::fallback_char`), que es lo que hace `ImFont::FallbackGlyph` en el reference. Es lo que pasa cuando
+se recorta una etiqueta y la fuente no tiene el punto: el reference dibuja su primer glifo, no un hueco.
+
+**Testigo**: `tests/ellipsis.rs` (tres casos ahora). Ademas de los cortes exactos, el tercero comprueba que un caracter
+que la fuente **no** tiene (el punto) se dibuja igual con el glifo de reserva y cuesta **un quad (4 vertices)**. Pasa.
+
+**Lo medido en el escenario**: el recorte **no se activa** con el (los rotulos `Alpha` y `Beta` caben en su hueco), asi
+que el volcado sigue en 100 vertices contra los 120 del reference y la diferencia sigue siendo la banda dos pixeles corta
+(`y 68..109` contra `y 68..111`): es la **altura de la fila**, no su posicion, que es lo que las dos rondas anteriores
+discreparon.
+
 ### PIEZA (ronda 308): las dos primitivas del recorte con puntos suspensivos, y el corpus certificado
 
 **1. El corpus, entero, despues de tocar el quad y la banda.** `gen-golden.ps1` corrio hasta el final tras las rondas 41

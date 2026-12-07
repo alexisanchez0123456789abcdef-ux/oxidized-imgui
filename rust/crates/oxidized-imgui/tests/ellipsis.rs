@@ -33,6 +33,27 @@ fn the_cut_leaves_the_glyphs_that_fit_and_reports_where_it_stopped() {
 }
 
 #[test]
+fn the_fallback_character_is_the_first_the_font_holds() {
+    // The fixture bakes A l p h a B e t C, so the fallback is the first of them and there is no period.
+    let mut ctx = context_with_fixture();
+    ctx.io_mut().delta_time = 0.1;
+    ctx.begin_frame();
+    ctx.begin_window_ex(
+        "W",
+        Some(Vec2 { x: 0.0, y: 0.0 }),
+        Some(Vec2 { x: 200.0, y: 100.0 }),
+        true,
+    );
+    let before = ctx.draw_list().vertices().len();
+    // A character the font does not hold is drawn with the fallback glyph, so it still costs one quad.
+    ctx.render_char(Vec2 { x: 10.0, y: 10.0 }, '.', 0xFFFFFFFF);
+    let after = ctx.draw_list().vertices().len();
+    ctx.end_window();
+    ctx.end_frame();
+    assert_eq!(after - before, 4, "the fallback glyph is a quad too");
+}
+
+#[test]
 fn render_char_draws_the_one_character_the_ellipsis_needs() {
     let mut ctx = context_with_fixture();
     ctx.io_mut().delta_time = 0.1;
