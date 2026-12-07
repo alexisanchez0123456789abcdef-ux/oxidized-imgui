@@ -1320,8 +1320,11 @@ impl Context {
     pub fn show_metrics_window(&mut self, _open: Option<&mut bool>) {}
     /// `ImGui::ShowDebugLogWindow`, not available.
     pub fn show_debug_log_window(&mut self, _open: Option<&mut bool>) {}
-    /// `ImGui::ShowIDStackToolWindow`, not available.
-    pub fn show_id_stack_tool_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowIDStackToolWindow`: the window that explains the ID stack behind the item under the
+    /// mouse.
+    pub fn show_id_stack_tool_window(&mut self, open: Option<&mut bool>) {
+        self.id_stack_tool_window(open);
+    }
     /// `ImGui::ShowAboutWindow`: the About box, with the reference's body.
     pub fn show_about_window(&mut self, open: Option<&mut bool>) {
         self.about_window(open);

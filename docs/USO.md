@@ -133,7 +133,11 @@ real —identificador `0x11111111`, banderas `IsPlatformWindow | OwnedByApp | Ca
 
 ### Ventanas de demo y debug (4)
 
-`ShowDemoWindow`, `ShowMetricsWindow`, `ShowIDStackToolWindow`, `ShowStyleEditor`.
+`ShowDemoWindow`, `ShowMetricsWindow`, `ShowStyleEditor`.
+
+**`ShowIDStackToolWindow` funciona**: muestra el id del item bajo el raton, su ruta y una tabla con un renglon por `PushID`
+(la semilla, la etiqueta y el resultado), con las dos casillas y el resaltado de la ultima celda. Las etiquetas salen de la
+propia pila del crate (el reference las pide con un hook), asi que su volcado no es identico al del reference.
 
 **`ShowDebugLogWindow` funciona** (la casilla `All`, las trece de flags con su resaltado y el Shift+clic, `Clear`/`Copy`/`Configure Outputs..`
 con su popup y el hijo del log con las dos barras), aunque **su testigo contra el reference esta pendiente**: la ventana
