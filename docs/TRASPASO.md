@@ -313,6 +313,28 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### CERRADO (ronda 314): la galeria se ve limpia, con captura
+
+La ronda anterior arreglo la mitad: el texel blanco se publicaba desde la fuente al `DrawList` del contexto, pero **cada
+ventana crea el suyo** (`new_window_draw_list`) y ese seguia naciendo con el valor por defecto de la fila 1. Por eso la
+galeria seguia igual.
+
+Ahora el contexto guarda el texel blanco de la fuente instalada (`Context::white_uv`) y **todas** las listas que crea lo
+adoptan: las de ventana y la del propio contexto en cada `begin_frame`. Un contexto sin fuente sigue con el valor por
+defecto de la lista, que es el que fijan los escenarios de conformance (por eso sus volcados no cambian).
+
+**Lo que se ve, medido con la propia imagen** (`rust/target/gallery.png`, 400x300, 320 triangulos; copia en
+`/mnt/d/Espacio de trabajo/.probe/gallery_r315.png`):
+
+- antes: motas grises alrededor de cada palabra, textos a medio tapar y los marcos sucios;
+- ahora: `Widgets`, `Off`, `On`, `One`, `Two`, `0,500`, `42`, `60%`, `Pick me`, `A`, `B` **legibles**, los marcos limpios,
+  el slider y las barras del histograma solidos y el fondo plano.
+
+El `md5` de la imagen cambia de `846cc663b4c92a8eea9f2bfbccd9dee2` a `d445a9537d20a98c1b10ada2caa3c7f5`, y el tamano del
+PNG no (480403 bytes): cambian pixeles, no la estructura.
+
+**Testigo**: `tests/white_uv.rs` sigue pasando (315..317 tests) y la comprobacion visual es la imagen.
+
 ### ARREGLADO (ronda 313): el texel blanco del atlas, que es el defecto C
 
 El texto «corrupto» de la galeria no era el texto: eran **los rellenos**. Todo lo que no lleva textura (marcos, fondos,

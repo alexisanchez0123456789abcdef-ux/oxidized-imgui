@@ -520,6 +520,9 @@ pub struct Context {
     metrics_show_id_stack_tool: bool,
     /// Which row of the windows listing was clicked.
     metrics_selected_window: Option<usize>,
+    /// The atlas' white texel, once a font built from an atlas has been installed: every draw list the
+    /// context creates adopts it, because an untextured fill has to sample exactly that texel.
+    white_uv: Option<Vec2>,
     /// `ImGuiIDStackTool::OptHexEncodeNonAsciiChars`: whether the tool shows ids for non-ASCII names.
     id_tool_hex_encode: bool,
     /// `ImGuiIDStackTool::OptCopyToClipboardOnCtrlC`.
@@ -892,6 +895,7 @@ impl Default for Context {
             metrics_show_debug_log: false,
             metrics_show_id_stack_tool: false,
             metrics_selected_window: None,
+            white_uv: None,
             id_tool_hex_encode: false,
             id_tool_copy_on_ctrl_c: true,
             id_tool_copied_at: None,
@@ -1497,6 +1501,7 @@ impl Context {
         // untextured draw has to sample exactly that one: without this the fills take whatever texel the
         // draw list's default happens to point at, which in a hand-built atlas is a glyph's pixel.
         if let Some(white_uv) = font.white_uv {
+            self.white_uv = Some(white_uv);
             self.draw_list.white_uv = white_uv;
         }
         self.font = font;
@@ -1735,6 +1740,12 @@ impl Context {
         // `_FringeScale` at pixel density 1.
         draw_list.fringe_scale = 1.0;
         draw_list.tex_uv_lines.clone_from(&self.line_uv_lines);
+        // A new list takes the white texel the context is using, which `set_font_for_drawing` moved to
+        // the font's atlas. A context that has not been given a font yet still has the zeroed one, and
+        // that must not overwrite the list's own default.
+        if let Some(white_uv) = self.white_uv {
+            draw_list.white_uv = white_uv;
+        }
         draw_list
     }
 
