@@ -313,6 +313,31 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MEDIDO (ronda 320): las entradas del alto de la fila inclinada son iguales en los dos lados
+
+Sonda nueva `tablework_probe.cpp` (con `build_tablework.bat` y su `tablework.txt`): monta la tabla del escenario
+`table_angled_headers` y saca las rectas de la tabla **y** las entradas que deciden el alto de la fila.
+
+Reference, estable en las tres tramas:
+
+```
+outer 68,68 372,68   inner 68   work 68   clip 68..219   rowY1 68   border 1
+angledMax 39.0       CalcTextSize("Alpha") 35.0   fontSize 13   cellPadding 4, 2
+```
+
+Y el crate llega a las **mismas** entradas: `max_label_width` = 35 + 4 = **39** y `header_height` = 13 + 8 = **21**, que con
+el angulo de −50° dan `trunc(|39·sin + 21·cos|)` = `trunc(41.16)` = **41**.
+
+Pero la banda del reference mide **43** (`y 68..111`). Con `RowPosY1 = 68` y `row_height = 41`,
+`RowPosY2 = max(68+4, 68+41) = 109`, no 111. Faltan exactamente **`CellPadding.y` = 2**.
+
+Asi que la diferencia no esta ni en las entradas ni en la formula: esta en **cuando** se mueve `RowPosY2` entre
+`TableNextRow` y el momento en que la fila dibuja su banda. Ese es el dato que falta, y es el que hay que mirar en
+`TableBeginRow`/`TableNextColumn` del reference (el crate ya tiene `begin_row` con la formula escrita, asi que el
+sospechoso es el orden, no la aritmetica).
+
+**Lo que queda en el arbol**: la sonda y su salida, y esta medida, que descarta las tres entradas.
+
 ### MEDIDO (ronda 319): `render()` y `render_lists()` dan lo mismo, asi que la trama queda descartada
 
 Sonda (temporal, borrada) que compara las dos salidas del contexto para la escena del panel, con el tamano real de la
