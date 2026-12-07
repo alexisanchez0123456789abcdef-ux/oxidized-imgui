@@ -1316,8 +1316,13 @@ impl Context {
     pub fn show_metrics_window(&mut self, open: Option<&mut bool>) {
         self.metrics_window(open);
     }
-    /// `ImGui::ShowDebugLogWindow`, not available.
-    pub fn show_debug_log_window(&mut self, _open: Option<&mut bool>) {}
+    /// `ImGui::ShowDebugLogWindow`: the window that lists what the debug log recorded.
+    ///
+    /// What it does not cover is said in `debug_log_window`: the window's own size, bar and child still
+    /// differ from the reference's, which is why its golden is not registered yet.
+    pub fn show_debug_log_window(&mut self, open: Option<&mut bool>) {
+        self.debug_log_window(open);
+    }
     /// `ImGui::ShowIDStackToolWindow`: the window that explains the ID stack behind the item under the
     /// mouse.
     pub fn show_id_stack_tool_window(&mut self, open: Option<&mut bool>) {

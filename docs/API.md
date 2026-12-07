@@ -137,3 +137,8 @@ Mapa completo, generado comparando las 377 declaraciones de `imgui.h` con los `p
 | **Otros** | 17 | `Render`, `GetDrawData`, `SetTooltip`, `Shortcut`, `TabItemButton` | mixto |
 
 **Lo que mas valor tiene para reescribir software cerrado**: los bloques de **arboles, scroll, texto, estilo y tablas** son **35 funciones** que se pueden hacer sobre maquinaria ya verificada, sin tocar el motor. El de **foco e item** (17) necesita navegacion por teclado, que es una pieza entera.
+
+> La tabla de arriba es el **plan** con el que se empezo el port y esta desfasada: casi todo lo que
+> lista ya esta hecho. El estado medido de hoy —cobertura 377/377, goldens 198, tests 317, y **las 8
+> funciones que siguen siendo no-ops** con su razon una por una— esta en
+> [`docs/BALANCE.md`](BALANCE.md).
