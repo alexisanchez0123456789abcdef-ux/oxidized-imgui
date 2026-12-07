@@ -293,6 +293,28 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 287): al log le queda la fila de flags, no el hijo
+
+Con el hijo ya colocado (ronda anterior), la ventana del log sigue sin cuadrar y el motivo ha cambiado de sitio. Lo que
+dicen las cuentas de vertices, ahora:
+
+- `ff1a1a1a` (`FrameBg`): **52** en el crate contra **48** en el reference. Cada casilla pinta un marco, asi que sobran
+  **un marco**: el crate dibuja trece y el reference doce... o dibuja los mismos con un color distinto en uno. Ese marco
+  de mas es el que cambia **donde rompe la fila** de trece casillas, y de ahi el resto del volcado.
+- `87050505` (`ScrollbarBg`): 0 en el crate contra 12 en el reference. La causa ya no es que la barra no se pinte, sino
+  que **la barra no aparece**: al hijo, que ahora ocupa solo lo que queda (250 x 8), el contenido le cabe en la ventana y
+  `scrollbar_y` se apaga, mientras que en el reference el contenido desborda y la barra se queda. O sea: el sintoma de la
+  barra es **consecuencia** de la fila de flags, no una causa.
+- `Border`: 16 contra 48. El aro del hijo tampoco sale, por lo mismo: si su contenido no desborda, el hijo mide 8 de alto
+  y su borde queda por debajo del recorte.
+
+Asi que el siguiente paso es uno solo: **la fila de flags**. Comparar cuantas casillas entran por linea en los dos (la
+regla es `SameLineOrWrap`, que ya esta portada) y por que una de ellas difiere.
+
+Lo que **si** queda clavado como testigo: una prueba nueva en `tests/debug_log_window.rs` comprueba que la ventana **si**
+tiene su barra vertical (a diferencia de lo que parecia antes de medirlo), con el comentario que dice que lo que falta es
+el `ScrollbarBg` de su pista. Si alguien cambia eso sin querer, salta.
+
 ### CERRADA (ronda 286): un hijo con tamano cero ocupa lo que queda
 
 `BeginChild(id, ImVec2(0, 0))` significa en el reference «ocupa lo que queda del padre» (`GetContentRegionAvail`). El
