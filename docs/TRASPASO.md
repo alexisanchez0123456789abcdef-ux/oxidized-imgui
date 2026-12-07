@@ -293,6 +293,22 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CORREGIDO (ronda 284): el borde de arriba de la barra de scroll
+
+`GetWindowScrollbarRect` no mete el borde por arriba igual en todos los casos: usa `border_top`, que es **cero** cuando la
+ventana tiene barra de titulo (el titulo ya cubre ese borde), `FrameBorderSize*0.5` cuando tiene barra de menu, y solo
+`WindowBorderSize*0.5` cuando no tiene titulo (un hijo, la ventana interna de una tabla). El crate metia el borde siempre,
+asi que la tira de la barra empezaba un pixel mas abajo: el testigo del log lo delataba con el vertice 8 en y 80 contra
+y 79 del reference.
+
+Arreglado con esa misma regla, tomando la altura del titulo del hueco entre los rectangulos que el llamante ya pasa
+(`inner_rect.0.y - outer.0.y`), porque leerla de la ventana en ese punto da cero: la ventana aun no tiene su
+`inner_rect` de esta trama.
+
+**Testigo**: los 198 goldens siguen pasando (ninguno dibujaba una barra en ventana con titulo) y las 299 pruebas estan en
+verde. Y en el volcado del log el vertice de la barra ya cae en 79; la diferencia del escenario baja de 1585 a 1549
+lineas, y lo que queda es el contenido (816 elementos contra 1110), no la barra.
+
 ### VERIFICADO (ronda 283): el corpus entero regenerado, y el About del log medido hasta el vertice
 
 Dos cosas, ninguna de codigo nuevo:
