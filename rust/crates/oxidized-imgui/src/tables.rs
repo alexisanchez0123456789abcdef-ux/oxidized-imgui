@@ -8,6 +8,65 @@
 
 use crate::draw_list::Vec2;
 
+/// What `TableAngledHeadersRowEx` derives from its angle before it draws anything: the row's height and
+/// the vector from the row's bottom edge to the top of each angled header.
+#[derive(Debug)]
+pub struct AngledHeadersMetrics {
+    /// `table->AngledHeadersHeight`: the row's height, already truncated.
+    pub row_height: f32,
+    /// `header_angled_vector`: from bottom-left to top-left, and from bottom-right to top-right.
+    pub header_angled_vector: Vec2,
+    pub cos_a: f32,
+    pub sin_a: f32,
+    /// The angle the labels are turned by, which differs from `(cos_a, sin_a)` when the label is flipped.
+    pub label_cos_a: f32,
+    pub label_sin_a: f32,
+}
+
+/// The geometry half of `TableAngledHeadersRowEx`, split out so it can be checked on its own: the angle is
+/// given in degrees, in `(-90..90)`, which is the reference's public argument.
+pub fn angled_headers_metrics(
+    angle_degrees: f32,
+    max_label_width: f32,
+    font_size: f32,
+    cell_padding: Vec2,
+) -> AngledHeadersMetrics {
+    let flip_label = angle_degrees < 0.0;
+    let angle = angle_degrees.to_radians() - core::f32::consts::FRAC_PI_2;
+    let cos_a = angle.cos();
+    let sin_a = angle.sin();
+    let (label_cos_a, label_sin_a) = if flip_label {
+        (
+            (angle + core::f32::consts::PI).cos(),
+            (angle + core::f32::consts::PI).sin(),
+        )
+    } else {
+        (cos_a, sin_a)
+    };
+    let header_height = font_size + cell_padding.x * 2.0;
+    // `row_height = ImTrunc(ImFabs(ImRotate(ImVec2(max_label_width, flip ? +header : -header), cos, sin).y))`
+    let turned_y = (max_label_width * sin_a
+        + if flip_label {
+            header_height * cos_a
+        } else {
+            -header_height * cos_a
+        })
+    .abs();
+    let row_height = turned_y.trunc();
+    let scale = row_height / -sin_a;
+    AngledHeadersMetrics {
+        row_height,
+        header_angled_vector: Vec2 {
+            x: cos_a * scale,
+            y: sin_a * scale,
+        },
+        cos_a,
+        sin_a,
+        label_cos_a,
+        label_sin_a,
+    }
+}
+
 /// `ImGuiTableFlags`: the table bits the layout reads.
 pub mod table_flags {
     /// `ImGuiTableFlags_BordersInnerH`: horizontal borders between rows.
@@ -61,6 +120,9 @@ pub mod table_flags {
 
 /// `ImGuiTableColumnFlags`: the column bits the layout reads.
 pub mod column_flags {
+    /// `ImGuiTableColumnFlags_AngledHeader`: the column draws its label at an angle in
+    /// `TableAngledHeadersRow`.
+    pub const ANGLED_HEADER: u32 = 1 << 20;
     /// `ImGuiTableColumnFlags_WidthFixed`: the column keeps the width it asked for.
     pub const WIDTH_FIXED: u32 = 1 << 4;
     /// `ImGuiTableColumnFlags_WidthStretch`: the column takes a share of what the fixed ones leave.

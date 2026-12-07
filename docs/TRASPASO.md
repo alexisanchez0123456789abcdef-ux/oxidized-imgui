@@ -313,6 +313,30 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### PIEZA (ronda 298): la geometria de `TableAngledHeadersRow` y el quad relleno
+
+Dos piezas mas de la fila inclinada, las que se pueden fijar sin arrastrar toda la funcion:
+
+**1. `tables::angled_headers_metrics(angle_degrees, max_label_width, font_size, cell_padding)`**: la mitad geometrica
+de `TableAngledHeadersRowEx`, sacada aparte para poder comprobarla sola. Devuelve la altura de la fila
+(`AngledHeadersHeight`), el vector de inclinacion (`header_angled_vector`), `cos`/`sin` y el par con el que se giran las
+etiquetas cuando van volteadas.
+
+**2. `TableColumnFlags_AngledHeader`** (`1 << 20`) en `column_flags`, y **`DrawList::add_quad_filled`**, que es el
+`AddQuadFilled` del reference: cuatro vertices en el orden que se le dan y los dos triangulos `(0,1,2)` y `(0,2,3)`.
+
+**Testigo**: `tests/angled_headers.rs`, tres casos.
+
+- A −50° (el angulo por defecto) con etiqueta de 60, fuente de 13 y relleno de celda `(4,2)`: la fila sale de **54** de
+  alto y el vector de **(−64.3, −54.0)**, cuentas hechas a mano con las formulas del reference y escritas en el test.
+- A +45° el vector se inclina al otro lado, su altura coincide con la de la fila, y las etiquetas no se voltean
+  (`label_cos_a == cos_a`).
+- El quad relleno deja cuatro vertices en el orden dado y seis indices.
+
+Pasan. Lo que queda para cerrar la funcion: los quads de fondo por columna ya se pueden dibujar con estas piezas, y
+faltan las etiquetas giradas con su recorte (`RenderTextEllipsis`), la alineacion `TableAngledHeadersTextAlign` (que el
+`Style` del crate aun no tiene) y las lineas de borde.
+
 ### PIEZA (ronda 297): la transformada de vertices que giran las cabeceras inclinadas
 
 `TableAngledHeadersRow` del reference no tiene un "dibuja texto rotado": dibuja cada etiqueta **derecha** dentro de un
