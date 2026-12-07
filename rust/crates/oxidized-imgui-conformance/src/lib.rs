@@ -183,6 +183,7 @@ pub const SCENARIOS: &[&str] = &[
     "set_next_item_open",
     "close_current_popup",
     "small_button",
+    "child_scroll_flags",
     "about_window",
     "text_link",
     "tables_column_width",
@@ -9289,6 +9290,66 @@ pub fn text_link_dump() -> String {
     out
 }
 
+/// The `child_scroll_flags` scenario: `BeginChild` with and without `AlwaysVerticalScrollbar`. Without
+/// the flag a region only grows a bar when its content does not fit; with it the bar is always there.
+pub fn child_scroll_flags_dump() -> String {
+    use oxidized_imgui::{Context, Font, Vec2, WindowFlags};
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/child_scroll_flags.glyphs.txt"
+    );
+    let glyphs = std::fs::read_to_string(path).expect("child scroll fixture");
+    let font = Font::from_pinned(&glyphs).expect("font fixture");
+    let line_uvs = parse_line_uvs(&glyphs);
+
+    let mut ctx = Context::new();
+    ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(line_uvs);
+    let mut out = String::new();
+    out.push_str(&format!(
+        "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
+    ));
+    out.push_str("scenario child_scroll_flags\n");
+
+    for (tag, always) in [("fits", false), ("forced", true)] {
+        for frame in 0..2 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
+            ctx.io_mut().mouse_down[0] = false;
+            ctx.begin_frame();
+            ctx.set_next_window_pos(Vec2 { x: 60.0, y: 60.0 });
+            ctx.begin_window_ex(
+                "W",
+                Some(Vec2 { x: 60.0, y: 60.0 }),
+                Some(Vec2 { x: 300.0, y: 200.0 }),
+                true,
+            );
+            out.push_str(&format!("frame {frame} {tag}\n"));
+            ctx.push_id(tag);
+            let flags = if always {
+                WindowFlags::ALWAYS_VERTICAL_SCROLLBAR
+            } else {
+                WindowFlags::NONE
+            };
+            ctx.begin_child_ex("##region", Vec2 { x: 120.0, y: 60.0 }, true, flags);
+            ctx.text("short");
+            ctx.end_child();
+            ctx.pop_id();
+            out.push_str(&format!("{tag} child drawn 1\n"));
+            if frame == 1 {
+                let body = dump("child_scroll_flags", ctx.draw_list());
+                for line in body.lines().skip(2) {
+                    out.push_str(&format!("{line}\n"));
+                }
+            }
+            ctx.end_window();
+            ctx.end_frame();
+        }
+    }
+    out
+}
+
 /// The `item_picker` scenario: `DebugStartItemPicker` and the tooltip it draws while it follows the
 /// mouse. **Not registered yet**: the crate's tooltip is measured on its first frame while the
 /// reference's already draws, so the two dumps do not line up; the traspaso carries the diagnosis. It runs at the start of the frame and reads the item the mouse was over when the last one
@@ -11613,6 +11674,7 @@ pub fn dump_for(name: &str) -> Option<String> {
         "set_next_item_open" => Some(set_next_item_open_dump()),
         "close_current_popup" => Some(close_current_popup_dump()),
         "small_button" => Some(small_button_dump()),
+        "child_scroll_flags" => Some(child_scroll_flags_dump()),
         "about_window" => Some(about_window_dump()),
         "text_link" => Some(text_link_dump()),
         "tables_column_width" => Some(tables_column_width_dump()),

@@ -49,7 +49,7 @@ comparar.
 - `master` limpio. **PRs fusionados: 437** al cerrar esta sesion (2026-11-30). Ese numero es una foto
   fija y **no se mantiene a mano**: el valor vivo sale de la busqueda de la API
   (`is:pr is:merged`). Si lees esto mucho despues, consultalo en vez de fiarte de la cifra.
-- **197 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
+- **198 escenarios** con golden propio, todos en verde, mas la prueba negativa. Uno de ellos, `tab_bar_empty`, y sus tres hermanos (`tab_bar_empty_small`, `tab_bar_cursor`, `tab_bar_offset`) son la base ya portada de la ultima familia grande.
 - **Reescritura: 89.9 %.** Proyecto (contando el arnes): **90.6 %** — el techo realista, porque lo que
   falta es docking, viewports y backends de plataforma.
 - **283 tests** en veinticuatro binarios.
@@ -292,6 +292,22 @@ camino del **marco redondeado aparcado** (`_PathArcToFastEx`); si el conteo no s
 en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_scrollbar_drag`) usan ese mismo
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
+
+### CERRADA (ronda 280): `BeginChild` con flags, y las barras forzadas
+
+El crate solo tenia `begin_child(id, tamano, bordes)`: sin forma de pedir los flags del reference. Ahora tiene
+`begin_child_ex(id, tamano, bordes, flags)` (y `begin_child` delega en el con `WindowFlags::NONE`), con lo que importa
+para una region:
+
+- **`AlwaysVerticalScrollbar`** (`1 << 14`): la barra se queda aunque el contenido quepa.
+- `AlwaysHorizontalScrollbar` (`1 << 15`) esta declarado y **documentado como no modelado**: los hijos del crate aun no
+  dibujan barra horizontal.
+
+**Testigo**: escenario `child_scroll_flags`, con la misma region de 120x60 y una linea corta, primero sin el flag (no hay
+barra: el contenido cabe) y despues con el (la barra aparece). El volcado coincide con el del reference **byte a byte**
+(350 lineas) y queda registrado en `SCENARIOS` con su golden.
+
+Es la pieza que `ShowDebugLogWindow` necesita para su hijo del log (`AlwaysVerticalScrollbar | AlwaysHorizontalScrollbar`).
 
 ### CERRADA (ronda 279): el registro de depuracion (`DebugLogFlags` y su buffer)
 

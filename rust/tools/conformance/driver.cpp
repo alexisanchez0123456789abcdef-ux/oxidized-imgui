@@ -2979,6 +2979,65 @@ static void DumpAboutWindow()
     }
 }
 
+// child_scroll_flags: `BeginChild` with and without `AlwaysVerticalScrollbar`. Without the flag the
+// region only grows a bar when its content does not fit; with it the bar is always there.
+static void FrameChildScroll(const char* tag, bool always, bool dump)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+    ImGui::SetNextWindowSize(ImVec2(300.0f, 200.0f));
+    const ImGuiWindowFlags window_flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    ImGui::Begin("W", NULL, window_flags);
+    ImDrawList* host = ImGui::GetWindowDrawList();
+    ImGui::PushID(tag);
+    ImGui::BeginChild("##region", ImVec2(120.0f, 60.0f), ImGuiChildFlags_Borders,
+        always ? ImGuiWindowFlags_AlwaysVerticalScrollbar : ImGuiWindowFlags_None);
+    ImGui::Text("short");
+    ImGui::EndChild();
+    ImGui::PopID();
+    printf("%s child drawn %d\n", tag, (int)(host->VtxBuffer.Size > 0));
+    if (dump)
+        DumpDrawListBody(*host);
+    ImGui::End();
+    ImGui::EndFrame();
+}
+
+static void DumpChildScrollFlags()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario child_scroll_flags\n");
+    ImGuiIO& io = ImGui::GetIO();
+    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    const char bake_order[6] = { 's', 'h', 'o', 'r', 't', 'e' };
+    for (char c : bake_order)
+        baked->FindGlyph((ImWchar)c);
+    ImGui::NewFrame();
+    ImGui::EndFrame();
+    WriteWindowIconsFixture(font, bake_order, 6);
+    for (int frame = 0; frame < 2; frame++)
+    {
+        printf("frame %d fits\n", frame);
+        FrameChildScroll("fits", false, frame == 1);
+    }
+    for (int frame = 0; frame < 2; frame++)
+    {
+        printf("frame %d forced\n", frame);
+        FrameChildScroll("forced", true, frame == 1);
+    }
+}
+
 // item_picker: `DebugStartItemPicker` and the tooltip it draws while it follows the mouse. The picker
 // runs at the start of the frame and reads the item the mouse was over when the last one ended.
 static void DumpItemPicker()
@@ -11435,6 +11494,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "about_window") == 0)
     {
         DumpAboutWindow();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "child_scroll_flags") == 0)
+    {
+        DumpChildScrollFlags();
         ImGui::DestroyContext();
         return 0;
     }
