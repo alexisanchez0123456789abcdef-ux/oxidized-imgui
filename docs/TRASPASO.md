@@ -313,6 +313,26 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### ARREGLADO (ronda 304): el quad relleno usa el pixel blanco y la banda del encabezado redondea su alfa
+
+Comparando vertice a vertice el escenario de la ronda anterior salieron dos defectos reales, los dos ya corregidos:
+
+1. **`DrawList::add_quad_filled` daba UVs `(0,0)…(1,1)`** en vez del pixel blanco que usan los demas primitivos de
+   relleno. El reference pasa `white_uv` en los cuatro vertices de `AddQuadFilled`, asi que cualquier quad del crate
+   salia con una textura distinta a la suya. Ahora usa `self.white_uv`, como `add_rect_filled` y `add_line`.
+
+2. **La banda del encabezado de la fila inclinada calculaba el alfa truncando**: `(255 * 0.25) as u32 = 63 = 0x3f`, y el
+   reference da **0x40** porque `GetColorU32(col, 0.25f)` escala en coma flotante y luego **redondea**. Ahora suma 0.5
+   antes de truncar y satura a 255.
+
+**Testigo**: `tests/angled_row.rs` comprueba ahora que los cuatro vertices del quad llevan el pixel blanco. Pasa junto con
+los otros dos casos del fichero y los tres de `angled_headers`.
+
+**Lo que quedo medido y sigue pendiente**: con los dos arreglos, el primer vertice donde los volcados se separan es la
+**banda de fondo del encabezado** que la tabla dibuja sola para `ROW_HEADERS` (color `0x404a4747`, el `TableHeaderBg` al
+25 %), no los quads de la fila: en el reference ocupa `x 69..371, y 68..111` y en el crate sale en otro sitio. Esa banda
+la pinta el motor de tablas, asi que el siguiente paso es ahi y no en la fila inclinada.
+
 ### MEDIDO (ronda 303): la fixture del crate existe y la diferencia son SEIS glifos de puntos suspensivos
 
 Con la fixture escrita en su sitio (`tests/fixtures/table_angled_headers.glyphs.txt`, 831 bytes, con las letras

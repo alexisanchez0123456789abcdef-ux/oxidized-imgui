@@ -2389,14 +2389,13 @@ impl DrawList {
     /// the way the reference winds them, because the dumps compare indices as well as positions.
     pub fn add_quad_filled(&mut self, a: Vec2, b: Vec2, c: Vec2, d: Vec2, col: ImU32) {
         let base = self.vtx_buffer.len() as u16;
-        let uv = [
-            Vec2 { x: 0.0, y: 0.0 },
-            Vec2 { x: 0.0, y: 1.0 },
-            Vec2 { x: 1.0, y: 1.0 },
-            Vec2 { x: 1.0, y: 0.0 },
-        ];
-        for (pos, uv) in [(a, uv[0]), (b, uv[1]), (c, uv[2]), (d, uv[3])] {
-            self.vtx_buffer.push(DrawVert { pos, uv, col });
+        // Every vertex takes the white pixel, like the other filled primitives: a quad is not textured.
+        for pos in [a, b, c, d] {
+            self.vtx_buffer.push(DrawVert {
+                pos,
+                uv: self.white_uv,
+                col,
+            });
         }
         self.idx_buffer
             .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);

@@ -8854,8 +8854,9 @@ impl Context {
         // `GetColorU32(ImGuiCol_TableHeaderBg, 0.25f)`: the style keeps that colour as a packed field,
         // so the alpha is scaled here.
         let header_bg = self.style.table_header_bg;
-        let alpha = (((header_bg >> 24) & 0xFF) as f32 * 0.25) as u32;
-        let bg_colour = (header_bg & 0x00FF_FFFF) | (alpha << 24);
+        // `GetColorU32(col, 0.25f)`: the alpha is scaled as a float and then rounded, not truncated.
+        let alpha = (((header_bg >> 24) & 0xFF) as f32 * 0.25 + 0.5) as u32;
+        let bg_colour = (header_bg & 0x00FF_FFFF) | (alpha.min(255) << 24);
         let text_colour = self.style.color_u32(crate::style::Col::Text);
         let align = self.style.table_angled_headers_text_align;
         let ascent = self.font.ascent;
