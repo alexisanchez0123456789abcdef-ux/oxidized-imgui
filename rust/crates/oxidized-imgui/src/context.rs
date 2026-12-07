@@ -8808,6 +8808,160 @@ impl Context {
         self.style = self.style_saved.clone();
     }
 
+    /// `ImGui::TableAngledHeadersRow`: the header row whose labels are drawn at an angle. It has to be the
+    /// table's first row.
+    ///
+    /// What it does not cover: the reference clips each label with `RenderTextEllipsis`, so a label wider
+    /// than the row is cut with `...`; the crate draws the whole label. It also leaves out the per-column
+    /// border lines of the reference's second pass and the optional highlight quad, which needs a header
+    /// hover state the crate does not track.
+    pub fn table_angled_headers_row(&mut self) {
+        self.table_angled_headers_row_ex(-50.0);
+    }
+
+    /// `ImGui::TableAngledHeadersRowEx`, with the angle in degrees: every column that asked for an angled
+    /// header gets its leaning shape and its turned label.
+    pub fn table_angled_headers_row_ex(&mut self, angle_degrees: f32) {
+        let Some(table) = self.table.as_ref() else {
+            return;
+        };
+        let cell_padding = self.style.cell_padding;
+        let font_size = self.font.size;
+        // `TableGetHeaderAngledMaxLabelWidth`: the widest angled label plus the swapped padding.
+        let mut max_label_width = 0.0f32;
+        for column in &table.columns {
+            if column.enabled && column.flags & crate::tables::column_flags::ANGLED_HEADER != 0 {
+                max_label_width = max_label_width.max(self.calc_text_size(&column.name).x);
+            }
+        }
+        let max_label_width = max_label_width + cell_padding.y * 2.0;
+        if max_label_width <= cell_padding.y * 2.0 {
+            return;
+        }
+        let metrics = crate::tables::angled_headers_metrics(
+            angle_degrees,
+            max_label_width,
+            font_size,
+            cell_padding,
+        );
+        let flip_label = angle_degrees < 0.0;
+
+        self.table_next_row_flags(crate::tables::table_flags::ROW_HEADERS, metrics.row_height);
+        let Some(table) = self.table.as_ref() else {
+            return;
+        };
+        let row_bottom = table.row_pos_y2;
+        // `GetColorU32(ImGuiCol_TableHeaderBg, 0.25f)`: the style keeps that colour as a packed field,
+        // so the alpha is scaled here.
+        let header_bg = self.style.table_header_bg;
+        let alpha = (((header_bg >> 24) & 0xFF) as f32 * 0.25) as u32;
+        let bg_colour = (header_bg & 0x00FF_FFFF) | (alpha << 24);
+        let text_colour = self.style.color_u32(crate::style::Col::Text);
+        let align = self.style.table_angled_headers_text_align;
+        let ascent = self.font.ascent;
+        let columns: Vec<(String, f32, f32)> = table
+            .columns
+            .iter()
+            .filter(|column| {
+                column.enabled && column.flags & crate::tables::column_flags::ANGLED_HEADER != 0
+            })
+            .map(|column| (column.name.clone(), column.min_x, column.max_x))
+            .collect();
+
+        for (name, min_x, max_x) in columns {
+            // The shape: the row's bottom edge and the same edge moved up by the lean vector.
+            let bottom_left = Vec2 {
+                x: min_x,
+                y: row_bottom,
+            };
+            let bottom_right = Vec2 {
+                x: max_x,
+                y: row_bottom,
+            };
+            let top_left = Vec2 {
+                x: bottom_left.x + metrics.header_angled_vector.x,
+                y: bottom_left.y + metrics.header_angled_vector.y,
+            };
+            let top_right = Vec2 {
+                x: bottom_right.x + metrics.header_angled_vector.x,
+                y: bottom_right.y + metrics.header_angled_vector.y,
+            };
+            self.draw_list.add_quad_filled(
+                bottom_right,
+                bottom_left,
+                top_left,
+                top_right,
+                bg_colour,
+            );
+
+            // The label: drawn upright, then turned about its pivot.
+            let line_off_step_x = font_size / -metrics.sin_a;
+            let label_lines = name.lines().count().max(1);
+            let line_off_for_ascent_x = ((font_size - ascent) * 0.5).max(0.0) / -metrics.sin_a
+                * if flip_label { -1.0 } else { 1.0 };
+            let mut line_off_curr_x = if flip_label {
+                (label_lines - 1) as f32 * line_off_step_x
+            } else {
+                0.0
+            };
+            let line_off_for_align_x = (((max_x - min_x) - cell_padding.x * 2.0)
+                - (label_lines as f32 * line_off_step_x))
+                .max(0.0)
+                .floor()
+                * align.x;
+            line_off_curr_x += line_off_for_align_x - line_off_for_ascent_x;
+
+            for line in name.lines() {
+                let label_size = self.calc_text_size(line);
+                let clip_width = max_label_width - cell_padding.y;
+                let available_space = (clip_width - label_size.x
+                    + (cell_padding.x * metrics.cos_a).abs() * 2.0
+                    - (cell_padding.y * metrics.sin_a).abs() * 2.0)
+                    .max(0.0);
+                let vertical_offset =
+                    available_space * align.y * if flip_label { -1.0 } else { 1.0 };
+                let upright_min = Vec2 {
+                    x: min_x - vertical_offset,
+                    y: row_bottom - label_size.y,
+                };
+                let start = self.draw_list.vertices().len();
+                let index_start = self.draw_list.idx_buffer.len();
+                self.draw_list
+                    .add_text(&self.font, font_size, upright_min, text_colour, line);
+                let end = self.draw_list.vertices().len();
+                self.table_route_to_background(index_start);
+                line_off_curr_x += if flip_label {
+                    -line_off_step_x
+                } else {
+                    line_off_step_x
+                };
+                let mut pivot_out = Vec2 {
+                    x: min_x + metrics.header_angled_vector.x / metrics.row_height * cell_padding.y,
+                    y: row_bottom
+                        + metrics.header_angled_vector.y / metrics.row_height * cell_padding.y,
+                };
+                if flip_label {
+                    let extra = clip_width - (clip_width - label_size.x).max(0.0);
+                    pivot_out.x += metrics.cos_a * extra;
+                    pivot_out.y += metrics.sin_a * extra;
+                }
+                pivot_out.x += line_off_curr_x;
+                let pivot_in = Vec2 {
+                    x: upright_min.x,
+                    y: upright_min.y + label_size.y,
+                };
+                self.draw_list.shade_verts_transform_pos(
+                    start,
+                    end,
+                    pivot_in,
+                    metrics.label_cos_a,
+                    metrics.label_sin_a,
+                    pivot_out,
+                );
+            }
+        }
+    }
+
     /// `ImGui::ShowStyleEditor`: the window where the style's sizes are edited, with a saved copy to
     /// revert to.
     ///

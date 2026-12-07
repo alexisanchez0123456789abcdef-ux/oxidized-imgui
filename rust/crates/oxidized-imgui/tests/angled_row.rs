@@ -9,13 +9,11 @@ use oxidized_imgui::tables::{angled_headers_metrics, column_flags, table_flags};
 use oxidized_imgui::{Context, Vec2};
 
 #[test]
-fn a_shape_routed_to_the_background_leaves_the_cells_drawable() {
-    // `table_route_to_background` is what the angled header row needs: geometry that is not part of a cell
-    // goes to the table's background channel, so the cells' index runs stay whole. This checks that a
-    // routed shape and a normal cell can live in the same table.
+fn the_angled_row_draws_its_shapes_and_the_data_rows_still_draw() {
     let mut ctx = Context::new();
     ctx.io_mut().display_size = Vec2 { x: 800.0, y: 600.0 };
     ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
+    let mut drawn = 0usize;
     for _frame in 0..3 {
         ctx.io_mut().delta_time = 0.1;
         ctx.begin_frame();
@@ -25,27 +23,25 @@ fn a_shape_routed_to_the_background_leaves_the_cells_drawable() {
             Some(Vec2 { x: 400.0, y: 300.0 }),
             true,
         );
-        if ctx.begin_table("##t", 1, table_flags::BORDERS_OUTER_H, Vec2::default()) {
-            ctx.table_setup_column("A", column_flags::WIDTH_STRETCH, 100.0);
-            ctx.table_next_row_flags(table_flags::ROW_HEADERS, 20.0);
-            ctx.table_next_column();
-            let start = ctx.draw_list().idx_buffer.len();
-            ctx.draw_list_mut().add_rect_filled(
-                Vec2 { x: 20.0, y: 20.0 },
-                Vec2 { x: 60.0, y: 40.0 },
-                0xFF00FF00,
-            );
-            ctx.table_route_to_background(start);
+        let flags = table_flags::BORDERS_INNER_H | table_flags::BORDERS_OUTER_H;
+        if ctx.begin_table("##t", 2, flags, Vec2::default()) {
+            ctx.table_setup_column("Name", column_flags::ANGLED_HEADER, 100.0);
+            ctx.table_setup_column("Value", column_flags::ANGLED_HEADER, 100.0);
+            let before = ctx.draw_list().vertices().len();
+            ctx.table_angled_headers_row();
+            drawn = ctx.draw_list().vertices().len() - before;
             ctx.table_next_row_flags(0, 0.0);
             ctx.table_next_column();
-            ctx.text("cell");
+            ctx.text("a");
+            ctx.table_next_column();
+            ctx.text("b");
             ctx.end_table();
         }
         ctx.end_window();
         ctx.end_frame();
     }
-    // Reaching here without a panicking subtraction is the assertion: the cell's run stayed consistent.
-    assert!(!ctx.draw_list().vertices().is_empty());
+    // Two shapes of four vertices each plus the two labels' glyphs.
+    assert!(drawn >= 8, "the row drew {drawn} vertices");
 }
 
 #[test]
