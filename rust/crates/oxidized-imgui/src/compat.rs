@@ -1331,8 +1331,11 @@ impl Context {
     pub fn show_about_window(&mut self, open: Option<&mut bool>) {
         self.about_window(open);
     }
-    /// `ImGui::ShowStyleEditor`, not available.
-    pub fn show_style_editor(&mut self, _style: *mut core::ffi::c_void) {}
+    /// `ImGui::ShowStyleEditor`: the window where the style's sizes are edited. The reference takes a
+    /// pointer to a reference style; the crate keeps its own saved copy, so the argument is ignored.
+    pub fn show_style_editor(&mut self, _style: *mut core::ffi::c_void) {
+        self.style_editor_window();
+    }
     /// `ImGui::ShowStyleSelector`: a combo that switches between the three built-in colour sets and
     /// reports whether one was picked this frame.
     ///

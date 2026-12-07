@@ -313,6 +313,23 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### PARCIAL (ronda 296): `ShowStyleEditor`, con los tamanos del crate
+
+Portada la ventana con lo que el estilo del crate **si** tiene: `SeparatorText("General")`, el selector de paletas
+(`Colors##Selector`, que guarda la copia al cambiar), el selector de fuentes, las tres casillas de bordes
+(`WindowBorder`/`FrameBorder`/`PopupBorder`, que ponen el tamano por defecto o cero), la fila **`Save Ref`** / **`Revert
+Ref`** con su copia local, y la pestana **`Sizes`** con los grupos `Main`, `Borders`, `Rounding`, `Scrollbar` y `Windows`:
+`WindowPadding`, `FramePadding`, `ItemSpacing`, `ItemInnerSpacing`, `IndentSpacing`, `GrabMinSize`, los cuatro tamanos de
+borde, los siete redondeos, `ScrollbarSize`, `ScrollbarPadding`, `WindowTitleAlign` y `WindowBorderHoverPadding`.
+
+**Lo que no cubre** (dicho en la doc del metodo): la pestana `Colors` del reference (un `ColorEdit4` por slot con su
+picker y el volcado de `Export`), la seccion de fuentes con el arbol del atlas, y los campos que el `Style` del crate no
+tiene (`FontSizeBase`, `FontScaleMain`, `TabBarOverlineSize`, `TreeLinesSize`, `ColorMarkerSize`, `ImageRounding`, ...).
+
+**Testigo**: `tests/style_editor.rs`. La ventana se llama «Dear ImGui Style Editor» y se asienta en un tamano positivo; y
+la copia guardada es de verdad una copia: cambiar `window_padding` en vivo no la toca y `revert_style_to_saved()` devuelve
+el valor original. Pasa.
+
 ### PARCIAL (ronda 295): `ShowMetricsWindow`, con los numeros y el arbol de ventanas
 
 Portada la parte que el crate puede sostener con lo que ya tiene:

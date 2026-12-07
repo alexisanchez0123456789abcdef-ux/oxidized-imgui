@@ -133,7 +133,11 @@ real —identificador `0x11111111`, banderas `IsPlatformWindow | OwnedByApp | Ca
 
 ### Ventanas de demo y debug (4)
 
-`ShowDemoWindow`, `ShowStyleEditor`.
+`ShowDemoWindow`.
+
+**`ShowStyleEditor` funciona en parte**: los tamanos del estilo (paddings, espaciados, bordes, redondeos, barra y titulo),
+las tres casillas de bordes, los selectores de paleta y fuente, y `Save Ref`/`Revert Ref` con su copia local. Le faltan la
+pestana `Colors`, la seccion de fuentes y los campos que el `Style` del crate no tiene, y esta dicho en su doc.
 
 **`ShowMetricsWindow` funciona en parte**: muestra la version, el coste de la trama, vertices/indices/triangulos, el numero
 de ventanas, el arbol `Tools` con las tres casillas de herramientas y el arbol `Windows` con la geometria de la ventana
