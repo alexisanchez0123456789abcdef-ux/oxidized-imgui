@@ -313,6 +313,21 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### ARREGLADO A MEDIAS (ronda 318): el buffer se cubre entero, pero las letras del borde siguen
+
+El `zip` del runner de winit paraba en el lado corto, asi que cuando la superficie es mas grande que el rasterizador
+(una trama tras un cambio de tamano) **la cola del buffer se quedaba con lo que hubiera**. Corregido: ahora se recorre
+**todo** el buffer y lo que cae fuera de la trama se pinta con `BACKGROUND`.
+
+**No arregla el defecto**: capturado otra vez (`panel_r319.png`, 818x572) las letras sueltas **siguen**, y ahora se ve
+mejor donde estan: en **los dos bordes** (izquierdo x≈0..6 y derecho x≈810..818), a un paso de linea de ~13 px, como dos
+columnas de texto recortadas. Eso no es cola de buffer: es algo que **dibuja texto en los bordes**.
+
+Lo que queda descartado con esto: geometria de ImGui (medido: ningun vertice pasa de x = 416) y cola de buffer sin
+inicializar (ya se cubre entera). El siguiente sitio donde mirar es **que dibuja ese texto**: el candidato es el
+`render` del contexto devolviendo mas listas de las que devuelve `render_lists` (una lista de overlay/fondo), o el
+pegado del atlas en el buffer.
+
 ### MEDIDO (ronda 317): la trama no tiene geometria fuera del panel; el defecto esta en el camino de pintado
 
 Sonda en Rust (temporal, ya borrada) que reproduce la escena del ejemplo `panel` fuera de pantalla y mira **todos** los
