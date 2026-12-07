@@ -313,6 +313,29 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### PREPARADO (ronda 302): el escenario del reference ya vuelca, falta la fixture de glifos del crate
+
+Dos cosas que la ronda anterior no sabia:
+
+1. **El driver no tiene `build_driver.bat`**: el script que compila es `out/build.bat`, que genera
+   `gen-golden.ps1`. Las dos «compilaciones» que se dieron por buenas en la ronda anterior no compilaron nada y
+   corrian el `driver.exe` viejo — de ahi el «unknown scenario». Con `out/build.bat` el escenario nuevo entra.
+2. `TableSetupColumn` **afirma** que no se le pasa ancho si la columna no declara politica de tamano
+   (`can only specify width/weight if sizing policy is set explicitly`). El escenario lleva ahora
+   `WidthFixed | AngledHeader` en las tres columnas.
+
+Con eso, `out\driver.exe table_angled_headers` **vuelca 388 lineas** del reference, con las etiquetas
+(`Alpha`, `Beta`, `C`) horneadas en la fixture: `bake_order` incluye ahora todas las letras que el escenario dibuja.
+
+**Lo que falta** para el golden: la fixture de glifos del lado del crate. El driver la escribe en
+`g_fixture_path` (`fixtures\table_angled_headers.txt`), pero el directorio `fixtures` no existe en
+`rust/tools/conformance` (los demas escenarios la tienen en el crate), asi que no se genero y el crate sigue
+leyendo la de `tables_column_width`, que solo hornea `A`, `B`, `C` y deja las etiquetas vacias: el crate dibuja
+**68 vertices** y el reference unos cuantos mas solo en etiquetas.
+
+El escenario del crate (`table_angled_headers_dump`) esta escrito y **sin registrar**, con la razon en su doc.
+Siguiente ronda: sacar la fixture con su ruta buena, copiarla al crate, registrar el escenario y comparar.
+
 ### CERRADA EN CODIGO (ronda 301): `TableAngledHeadersRow` dibuja, y el truco era no abrir celda
 
 El bloqueo de las dos rondas anteriores era la contabilidad del tramo de la celda. La salida no esta en arreglar esa

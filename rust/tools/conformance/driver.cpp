@@ -3208,6 +3208,60 @@ static void DumpTextLink()
     FrameTextLink(75.0f, 75.0f, true, true);
 }
 
+// table_angled_headers: `TableAngledHeadersRow`, the header row whose labels lean. Every column asks
+// for an angled header, so the row draws one leaning shape and one turned label per column.
+static void DumpTableAngledHeaders()
+{
+    printf("header imgui %s %d\n", IMGUI_VERSION, IMGUI_VERSION_NUM);
+    printf("scenario table_angled_headers\n");
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (!io.Fonts->Build() || io.Fonts->Fonts.Size == 0)
+    {
+        printf("font build failed\n");
+        return;
+    }
+    ImFont* font = io.Fonts->Fonts[0];
+    ImFontBaked* baked = font->GetFontBaked(13.0f);
+    // The labels and the data cells: every character the scenario draws has to be in the fixture.
+    const char bake_order[] = { 'A', 'l', 'p', 'h', 'a', 'B', 'e', 't', 'C' };
+    for (char c : bake_order)
+        baked->FindGlyph((ImWchar)c);
+    WriteGlyphFixture(font, bake_order, (int)sizeof(bake_order));
+
+    io.DeltaTime = 0.1f;
+    io.MousePos = ImVec2(0.0f, 0.0f);
+    io.MouseDown[0] = false;
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse;
+    for (int frame = 0; frame < 3; frame++)
+    {
+        ImGui::NewFrame();
+        ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
+        ImGui::SetNextWindowSize(ImVec2(320.0f, 160.0f));
+        ImGui::Begin("W", NULL, flags);
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        ImGui::BeginTable("T", 3, ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_BordersOuter,
+            ImVec2(0.0f, 0.0f), 0.0f);
+        ImGui::TableSetupColumn("Alpha", ImGuiTableColumnFlags_AngledHeader | ImGuiTableColumnFlags_WidthFixed, 90.0f);
+        ImGui::TableSetupColumn("Beta", ImGuiTableColumnFlags_AngledHeader | ImGuiTableColumnFlags_WidthFixed, 90.0f);
+        ImGui::TableSetupColumn("C", ImGuiTableColumnFlags_AngledHeader | ImGuiTableColumnFlags_WidthFixed, 90.0f);
+        ImGui::TableAngledHeadersRow();
+        ImGui::TableNextRow();
+        ImGui::TableNextColumn();
+        ImGui::Text("A");
+        ImGui::TableNextColumn();
+        ImGui::Text("B");
+        ImGui::TableNextColumn();
+        ImGui::Text("C");
+        ImGui::EndTable();
+        ImGui::End();
+        if (frame == 2)
+            DumpDrawListBody(*dl);
+        ImGui::EndFrame();
+    }
+}
+
 // tables_column_width: TableSetColumnWidth from the body, on the frame before the layout locks. The
 // first column is asked for 120 where it declared 60, and the fixed path gives it that width while the
 // columns after it are merely offset.
@@ -11584,6 +11638,13 @@ int main(int argc, char** argv)
     if (strcmp(name, "text_link") == 0)
     {
         DumpTextLink();
+        ImGui::DestroyContext();
+        return 0;
+    }
+
+    if (strcmp(name, "table_angled_headers") == 0)
+    {
+        DumpTableAngledHeaders();
         ImGui::DestroyContext();
         return 0;
     }
