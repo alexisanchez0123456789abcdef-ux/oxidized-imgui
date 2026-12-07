@@ -6006,6 +6006,17 @@ impl Context {
     }
 
     /// `ImGui::TableNextRow` with row flags, which is how a header row marks itself.
+    /// `ImDrawListSplitter::SetCurrentChannel(TABLE_DRAW_CHANNEL_BG0)`: moves the indices added since
+    /// `start` into the table's background channel, so geometry that is not part of a cell (the angled
+    /// header row's shapes and labels) is drawn before the cells instead of inside a cell's run.
+    pub fn table_route_to_background(&mut self, start: usize) {
+        let tail = self.draw_list.idx_buffer.split_off(start);
+        if let Some(cmd) = self.draw_list.cmd_buffer.last_mut() {
+            cmd.elem_count -= tail.len() as u32;
+        }
+        self.table_bg_indices.extend_from_slice(&tail);
+    }
+
     pub fn table_next_row_flags(&mut self, row_flags: u32, row_min_height: f32) {
         let Some(mut table) = self.table.take() else {
             return;
