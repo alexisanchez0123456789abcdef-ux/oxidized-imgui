@@ -9293,9 +9293,9 @@ pub fn text_link_dump() -> String {
 /// The `debug_log_window` scenario: `ShowDebugLogWindow` with two lines in the log and the IO event
 /// enabled. Its height is fixed at twelve text lines and its width follows the lines.
 ///
-/// **Not registered yet**: the crate's window comes out 14 pixels narrower than the reference's -- the
-/// width of the vertical scrollbar the log's child keeps -- so the layouts do not line up. The traspaso
-/// carries the diagnosis.
+/// **Not registered yet**: the window's own size and bar now match, but the log's child does not draw in
+/// it (the reference paints its border and its bar), so the dumps do not line up. The traspaso carries
+/// the diagnosis with the colour histogram that proves which pieces are missing.
 pub fn debug_log_window_dump() -> String {
     use oxidized_imgui::{Context, Font, Vec2, debug_log};
 
@@ -9337,13 +9337,18 @@ pub fn debug_log_window_dump() -> String {
             size.y.to_bits(),
             flags
         ));
+        ctx.end_frame();
         if frame == 2 {
-            let body = dump("debug_log_window", ctx.draw_list());
-            for line in body.lines().skip(2) {
-                out.push_str(&format!("{line}\n"));
+            // Every list, because the log's child is its own window and the reference keeps one list per
+            // window.
+            for (index, (name, list)) in ctx.render_lists().iter().enumerate() {
+                out.push_str(&format!("list {index} {name}\n"));
+                let body = dump("debug_log_window", list);
+                for line in body.lines().skip(2) {
+                    out.push_str(&format!("{line}\n"));
+                }
             }
         }
-        ctx.end_frame();
     }
     out
 }

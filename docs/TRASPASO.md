@@ -293,6 +293,32 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### MEDIDO (ronda 285): al log le falta el hijo, y la histograma de colores lo dice
+
+El escenario `debug_log_window` ahora vuelca **todas** las listas de la trama (`list N nombre`, como los escenarios de
+hijos) en vez de solo una, y sigue sin registrar. Lo que se ha averiguado es exacto:
+
+Comparando cuantos vertices hay de cada color en los dos volcados:
+
+| color | que es | crate | reference |
+|---|---|---|---|
+| `ff4f4f4f` | `Border` | 16 | **48** |
+| `004f4f4f` | `Border` transparente | 16 | **48** |
+| `87050505` | `ScrollbarBg` | **0** | 12 |
+| `ffffffff` | texto | 518 | 518 |
+| `ff1a1a1a` | `FrameBg` | 52 | 48 |
+
+Faltan **dos aros de borde** (32 vertices) y la **barra del hijo** (12), y sobran 4 vertices de `FrameBg`: el hijo del log
+**no se dibuja**. El texto coincide (518) porque son las trece etiquetas de flags y los botones, no las lineas del log.
+
+Y la causa probable esta localizada: el hijo se pide como `BeginChild("##log", ImVec2(0.0f, 0.0f))`, y un tamano **cero**
+significa en el reference "ocupa lo que queda del padre" (`GetContentRegionAvail`). Se probo esa regla (rellenar el eje a
+cero con lo disponible) y el corpus entero siguio verde, pero el hijo **tampoco** se dibujaba con ella, asi que se
+revirtio: no se queda un cambio que no arregla el objetivo ni tiene testigo.
+
+Lo siguiente es medir por que no se dibuja: tamanos de `avail` en ese punto, o el recorte del hijo dentro de una ventana
+cuyo contenido ya viene con barra.
+
 ### CORREGIDO (ronda 284): el borde de arriba de la barra de scroll
 
 `GetWindowScrollbarRect` no mete el borde por arriba igual en todos los casos: usa `border_top`, que es **cero** cuando la
