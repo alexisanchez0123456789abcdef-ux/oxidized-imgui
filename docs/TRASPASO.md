@@ -313,6 +313,34 @@ a **48**, exactamente la del reference. `ff3c3228` (el color de casilla seleccio
 
 El escenario sigue **sin registrar** con la nota; estas dos piezas son lo que falta.
 
+### MEDIDO (ronda 291): la fila de flags del reference ocupa cuatro lineas, la del crate tres
+
+Sonda nueva, `flagsrow_probe.cpp` (con su `build_flagsrow.bat` y `run_flagsrow.bat`): reproduce la fila de flags del log
+—la casilla `All` y las trece, con el mismo `SameLineOrWrap` copiado de `imgui.cpp`— en una ventana de 266 x 156, y dice
+donde acaba la fila y cuanto queda.
+
+Reference, estable en las tres tramas:
+
+```
+f0..f2  row start 8  end 123  avail 25
+```
+
+O sea: la fila ocupa de 8 a **123** (cuatro lineas de casillas) y deja **25** de alto para el hijo del log.
+
+El crate, con la misma ventana (medido en el volcado del log): tres lineas —las casillas en y 87, 110 y 133, o sea 27, 50
+y 73 relativas— y `avail` **8**.
+
+Asi que el crate mete **mas casillas por linea** con un rectangulo de trabajo **mas estrecho** (su ventana lleva la barra
+vertical, 252 de interior, frente a 266 del reference). Con cuadros iguales de 19 px y textos iguales (los 518 vertices de
+texto coinciden), la unica forma de que eso pase es que la comparacion de `SameLineOrWrap` no sea la misma.
+
+El crate compara `last_max.x + item_spacing` contra `work_rect_max_x()`; el reference compara
+`CursorPosPrevLine.x + ItemSpacing.x` contra `window->WorkRect` **con el rectangulo entero** (`Contains(rect)`, que mira
+tambien la y) y solo entonces llama a `SameLine()`. La diferencia esta en que el crate **aplica el `same_line` siempre que
+cabe en x**, mientras que el reference tiene ademas la condicion de `Contains` sobre la y del renglon anterior.
+
+Queda por confirmar cual de las dos condiciones falta, con el volcado de una ventana sin barra (donde el ancho coincide).
+
 ### VERIFICADO (ronda 290): el corpus entero despues del arreglo de casillas, y lo que falta del log son barras
 
 **1. El corpus se regenera entero otra vez.** `gen-golden.ps1` corrio hasta el final despues de las rondas 24 a 26 (la
