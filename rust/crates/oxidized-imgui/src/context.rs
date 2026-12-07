@@ -3455,13 +3455,32 @@ impl Context {
                 outer.1.x - border,
             )
         };
+        // `border_top`: the strip sits just under the window's inner top, but a titled window's title
+        // bar already covers that border, and a menu bar leaves a thinner one. Only a window without a
+        // title bar -- a child or a table's inner window -- starts below the border.
+        // The title bar is the gap the caller's rectangles leave above the inner top, which is the same
+        // number the window reports and is available whatever window is being drawn.
+        let flags = match self.windows.last() {
+            Some(window) => window.flags,
+            None => WindowFlags::NONE,
+        };
+        let title_height = inner_rect.0.y - outer.0.y;
+        let border_size = (border * 0.5).round();
+        let border_top = if flags.contains(WindowFlags::MENU_BAR) {
+            (self.style.frame_border_size * 0.5).round()
+        } else if title_height <= 0.0 {
+            // No title bar: the strip starts below the border, as it does in a child.
+            border_size
+        } else {
+            0.0
+        };
         let (omin, omax) = if horizontal {
             (
                 outer.1.y - border - self.style.scrollbar_size,
                 outer.1.y - border,
             )
         } else {
-            (inner_rect.0.y + border, inner_rect.1.y - border)
+            (inner_rect.0.y + border_top, inner_rect.1.y - border)
         };
         frame_min.x = vmin;
         frame_max.x = vmax;
