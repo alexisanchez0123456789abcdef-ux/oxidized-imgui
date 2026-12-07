@@ -19,6 +19,28 @@ fn open(ctx: &mut Context) {
 }
 
 #[test]
+fn the_window_settles_on_the_reference_size() {
+    let mut ctx = Context::new();
+    ctx.io_mut().display_size = Vec2 { x: 800.0, y: 600.0 };
+    ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
+    let mut size = Vec2::default();
+    // The width follows the content and its scrollbar a frame behind, so it takes three frames to
+    // settle; the reference lands on 266 x 156 and this must land on the same numbers.
+    for _frame in 0..3 {
+        ctx.io_mut().delta_time = 0.1;
+        ctx.begin_frame();
+        ctx.set_next_window_pos(Vec2 { x: 60.0, y: 60.0 });
+        ctx.debug_log_window(None);
+        size = ctx
+            .last_window()
+            .map(|window| window.size)
+            .unwrap_or_default();
+        ctx.end_frame();
+    }
+    assert_eq!(size, Vec2 { x: 266.0, y: 156.0 }, "the settled size");
+}
+
+#[test]
 fn the_window_opens_with_the_reference_name_and_height() {
     let mut ctx = Context::new();
     open(&mut ctx);

@@ -293,6 +293,23 @@ en la barra. Las barras de ventana ya verificadas (`window_scrollbar`, `window_s
 camino y estan en verde, asi que el radio 9 con una franja de 14 px esta demostrado; el caso aparcado es el
 radio 6 de un marco de 15x19.
 
+### CORREGIDO Y ACOTADO (ronda 282): el autoajuste por eje suma la barra
+
+La ventana del log salia 14 pixeles mas estrecha que la del reference y la causa era el **autoajuste por eje**: al
+ajustar un eje al contenido no contaba la barra vertical del otro, asi que la barra se comia el interior. El reference la
+suma (`CalcWindowAutoFitSize` usa los tamanos de barra de la trama anterior).
+
+Arreglado: `WindowMemory` guarda ahora `vertical_scrollbar` (el estado con el que la trama cerro) y el autoajuste por eje
+suma `scrollbar_size` cuando la ventana tendra barra. La ventana del log llega a **266 x 156**, exactamente las cifras del
+reference (antes 252), una trama mas tarde porque el estado de la barra viaja en la memoria.
+
+**Testigo**: nueva prueba en `tests/debug_log_window.rs` que deja correr tres tramas y exige **266 x 156** clavados. Las
+tres pruebas del archivo pasan.
+
+**Lo que sigue sin golden**: el volcado del escenario `debug_log_window` ya coincide en tamano, pero no en el draw list
+(clip e items desplazados); el escenario queda sin registrar con la nota. Lo que falta es la geometria interior de la
+ventana tras la barra, que es la siguiente medida.
+
 ### PARCIAL (ronda 281): `ShowDebugLogWindow`
 
 Portada la ventana entera del reference: la casilla `All` (todos los bits de evento menos `InputRouting`) con su

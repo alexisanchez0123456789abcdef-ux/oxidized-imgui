@@ -9320,7 +9320,7 @@ pub fn debug_log_window_dump() -> String {
     ctx.debug_log_line(debug_log::EVENT_IO, "first line\n");
     ctx.debug_log_line(debug_log::EVENT_IO, "second line\n");
 
-    for frame in 0..2 {
+    for frame in 0..3 {
         ctx.io_mut().delta_time = 0.1;
         ctx.io_mut().mouse_pos = Some(Vec2 { x: 0.0, y: 0.0 });
         ctx.io_mut().mouse_down[0] = false;
@@ -9337,7 +9337,7 @@ pub fn debug_log_window_dump() -> String {
             size.y.to_bits(),
             flags
         ));
-        if frame == 1 {
+        if frame == 2 {
             let body = dump("debug_log_window", ctx.draw_list());
             for line in body.lines().skip(2) {
                 out.push_str(&format!("{line}\n"));

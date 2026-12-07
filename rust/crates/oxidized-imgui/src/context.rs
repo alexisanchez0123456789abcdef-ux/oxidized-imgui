@@ -154,6 +154,9 @@ struct WindowMemory {
     /// The interior size of the previous frame, before the scrollbars took their share: the
     /// scrollbar decision compares the content against this, not against the current size.
     inner_size: Vec2,
+    /// Whether the vertical scrollbar was showing when the frame ended. A window that fits its content
+    /// on one axis adds the bar's width to the other, because the bar takes its share of the inside.
+    vertical_scrollbar: bool,
     flags: WindowFlags,
     /// `window->DC.MenuColumns`: the column widths the menu item rows are laid out with.
     menu_columns: crate::menu_columns::MenuColumns,
@@ -1984,8 +1987,17 @@ impl Context {
         } else if size.is_some_and(|asked| asked.x == 0.0) {
             // `SetNextWindowSize` with a zero on one axis asks the window to fit its content on that
             // axis and keep the other, which is how the debug log window gets a fixed height and a width
-            // that follows its lines.
-            size_full.x = (content.x + pad.x * 2.0).min(self.io.display_size.x);
+            // that follows its lines. The bar of the other axis takes its width out of the inside, so a
+            // window that will show one adds it here, or the bar ends up eating the content.
+            let bar = if remembered
+                .map(|memory| memory.vertical_scrollbar)
+                .unwrap_or(false)
+            {
+                self.style.scrollbar_size
+            } else {
+                0.0
+            };
+            size_full.x = (content.x + pad.x * 2.0 + bar).min(self.io.display_size.x);
         }
         // `CalcWindowSizeAfterConstraint`: the minimum a popup is given keeps it at least as wide
         // as the box it belongs to.
@@ -3321,6 +3333,7 @@ impl Context {
                 want_collapse_toggle: window.want_collapse_toggle,
                 scroll: window.scroll,
                 content_size,
+                vertical_scrollbar: window.scrollbar_y,
                 inner_size: Vec2 {
                     x: window.size.x,
                     y: (window.size.y
