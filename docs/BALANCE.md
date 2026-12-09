@@ -31,15 +31,17 @@ de ventana no hay nada que emular sin inventar una plataforma.
 
 ## Lo que queda abierto, con su medida
 
-1. **`table_angled_headers` sin golden.** La fila se porta (quads inclinados, etiquetas giradas,
-   recorte con puntos suspensivos) y el volcado coincide con el reference **hasta la banda del
-   encabezado**, que sale **2 px más baja**: `y 111` en el reference, `y 109` en el crate, con el
-   mismo alto de fila calculado. El resto está a cero. `docs/TRASPASO.md` lleva la traza.
-2. **Defecto visual del backend de winit.** La ventana del ejemplo `panel` muestra columnas de
-   letras sueltas en sus dos bordes. Descartado por medición: la geometría de ImGui (ningún vértice
-   pasa de x = 416, ni en `render` ni en `render_lists`), la cola del buffer (se cubre entera) y el
-   tamaño forzado de la captura. El sospechoso es el muestreo del rasterizador o el volcado a la
-   superficie.
+1. **`table_angled_headers` sin golden.** La banda del encabezado **ya coincide** (`y 68..111`): sus
+   2 px de diferencia eran el ángulo por defecto, que ahora es `Style::table_angled_headers_angle`
+   (35 grados como el reference) en vez de una constante de −50. Lo que falta para registrar el
+   golden es que el reference separa las formas y las etiquetas en **dos comandos** con clips
+   distintos y el crate usa uno: `4 comandos y 121 vértices` contra `3 y 113`, más el borde de la
+   segunda pasada. `docs/TRASPASO.md` lleva la traza.
+2. **Letras sueltas en la ventana del ejemplo `panel`**: **cerrado, no era el port.** Son el
+   escritorio visto a través del **marco translúcido de Windows 11**; `GetWindowRect` incluye el
+   marco y la captura lo tomaba. Ampliando el borde se ve el marco y el contenido del área cliente
+   limpio. Queda como mejora probada el volcado por filas (`copy_frame`), que empareja las filas del
+   frame con las de la superficie en vez de copiar de corrido.
 3. **La demo de ImGui**: ver `ShowDemoWindow` arriba.
 
 ## Lo que este tramo dejó hecho
