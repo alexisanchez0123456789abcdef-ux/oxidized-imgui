@@ -697,6 +697,8 @@ impl Context {
     pub fn end_drag_drop_source(&mut self) {
         if self.io().mouse_released[0] {
             self.drag_drop_source_active = false;
+            self.drag_drop_payload = None;
+            self.drag_drop_delivered = false;
         }
     }
 
@@ -710,14 +712,20 @@ impl Context {
         if !self.begin_drag_drop_target() {
             return false;
         }
-        let matches = self
-            .drag_drop_payload
-            .as_deref()
-            .map(|payload| payload == kind)
-            .unwrap_or(false);
-        if matches && self.io().mouse_released[0] {
-            self.drag_drop_source_active = false;
-            self.drag_drop_payload = None;
+        self.drag_drop_accept(kind)
+    }
+
+    /// The delivery half of `AcceptDragDropPayload`, once the caller has established that there is a
+    /// target under the pointer.
+    ///
+    /// `ImGui::AcceptDragDropPayload` keeps the payload in flight and only sets its `Delivery` flag,
+    /// which is what lets the caller read it back until the button is released; the target's
+    /// `EndDragDropTarget` clears the flag. It is also what stops a second target from accepting the same
+    /// drop in the same frame. It is `pub(crate)` so the delivery rules can be tested without a frame.
+    pub(crate) fn drag_drop_accept(&mut self, kind: &str) -> bool {
+        let matches = self.drag_drop_payload.as_deref() == Some(kind);
+        if matches && self.io().mouse_released[0] && !self.drag_drop_delivered {
+            self.drag_drop_delivered = true;
             return true;
         }
         false
@@ -732,8 +740,11 @@ impl Context {
         }
     }
 
-    /// `ImGui::EndDragDropTarget`.
-    pub fn end_drag_drop_target(&mut self) {}
+    /// `ImGui::EndDragDropTarget`: the drop is closed, so the payload is no longer in delivery. The
+    /// payload itself lives until the source's button is released, as it does in the reference.
+    pub fn end_drag_drop_target(&mut self) {
+        self.drag_drop_delivered = false;
+    }
     /// `ImGui::TextColoredV`: the text already formatted by the caller.
     pub fn text_colored_v(&mut self, text: &str, colour: [f32; 4]) {
         self.text_colored(text, colour);
@@ -1102,8 +1113,10 @@ impl Context {
         core::ptr::null_mut()
     }
 
-    /// `ImGui::SetNextWindowClass`: window classes exist for docking and viewport association,
-    /// neither of which the crate has.
+    /// `ImGui::SetNextWindowClass`: a window class exists to tie a window to a docking node or to a
+    /// platform viewport, neither of which the crate has, and the reference's argument is a pointer to
+    /// a C++ struct that a pure Rust crate has no way to read safely. It stays a no-op for both
+    /// reasons; `docs/BALANCE.md` keeps the list.
     pub fn set_next_window_class(&mut self, _window_class: *const core::ffi::c_void) {}
 
     // ---- debug --------------------------------------------------------------------------------
@@ -1309,8 +1322,9 @@ impl Context {
 
     // ---- demo and debug windows ---------------------------------------------------------------
 
-    /// The reference ships a two thousand line demo window. The crate does not, and each of these
-    /// says so by doing nothing rather than pretending to draw a window that is not there.
+    /// `ImGui::ShowDemoWindow`: the reference ships a demo that is its own tour of the whole library.
+    /// The crate does not draw it, and says so by doing nothing rather than pretending to draw a window
+    /// that is not there; what it would take is in `docs/BALANCE.md`, with the rest of the no-ops.
     pub fn show_demo_window(&mut self, _open: Option<&mut bool>) {}
     /// `ImGui::ShowMetricsWindow`: the debugger window.
     pub fn show_metrics_window(&mut self, open: Option<&mut bool>) {

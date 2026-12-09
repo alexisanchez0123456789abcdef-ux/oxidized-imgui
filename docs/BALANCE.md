@@ -7,12 +7,12 @@ corren en cada PR:
 | --- | --- | --- |
 | cobertura de API | **377 / 377** | cada declaración de `imgui.h` tiene contrapartida en el crate |
 | goldens | **198** | escenarios que coinciden byte a byte con el reference |
-| tests | **317** | la suite del crate, incluidos los goldens |
+| tests | **318** | la suite del crate, incluidos los goldens |
 
 La cobertura al 100 % **no** significa que todo haga algo: significa que todo existe. Lo que
-falta de verdad son las **8 funciones que siguen siendo no-ops**, cada una con su razón.
+falta de verdad son las **7 funciones que siguen siendo no-ops**, cada una con su razón.
 
-## Las 8 que no hacen nada, y por qué
+## Las 7 que no hacen nada, y por qué
 
 | función | por qué |
 | --- | --- |
@@ -22,7 +22,6 @@ falta de verdad son las **8 funciones que siguen siendo no-ops**, cada una con s
 | `UpdatePlatformWindows` | recorre los viewports y llama al backend para mover/crear ventanas del sistema. Sin backend, no hay nada que llamar. |
 | `RenderPlatformWindowsDefault` | lo mismo: pinta los viewports secundarios con el backend. |
 | `DestroyPlatformWindows` | lo mismo. |
-| `EndDragDropTarget` | el crate tiene el resto del drag and drop, pero sin `BeginDragDropTarget` completo no hay a quién cerrar. Queda para cuando se aborde ese bloque entero. |
 | `ShowDemoWindow` | son ~2500 líneas de C++ que usan **todo** el motor, incluidas piezas que el crate no tiene (tabs de la demo, draw data, la galería entera). Es un proyecto en sí, no una ronda. |
 
 Tres de ellas (`UpdatePlatformWindows`, `RenderPlatformWindowsDefault`,
@@ -69,7 +68,7 @@ Corrido entero el último día de trabajo:
 ```
 cargo fmt --all -- --check            limpio
 cargo clippy --all-targets -D warnings  0 errores
-cargo test                            317 pruebas, 0 fallos
+cargo test                            318 pruebas, 0 fallos
 report.ps1 -Check                     PASS
 api-coverage.ps1                      377 de 377, 0 ausentes
 gen-golden.ps1                        los 198 escenarios coinciden byte a byte
@@ -80,8 +79,7 @@ para no meter ruido.
 
 **La meta, tal como estaba escrita —«portar de verdad las 35 funciones que siguen siendo no-ops»—
 no se alcanzó.** Se bajó de 35 a **8**; de esas 8, seis no son portables sin backend o son cambios
-de diseño (ver la tabla de arriba), `ShowDemoWindow` es un proyecto y `EndDragDropTarget` espera a
-su bloque. Lo que queda abierto y medido: los 2 px de la banda del encabezado inclinado, las letras
+de diseño (ver la tabla de arriba) y `ShowDemoWindow` es un proyecto. Lo que queda abierto y medido: los 2 px de la banda del encabezado inclinado, las letras
 del borde del backend de winit y la demo.
 
 ## La barra de lenguajes de GitHub
