@@ -517,6 +517,32 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### AVANZADO (ronda 332): la fila dibuja directo y el orden se parece al del reference
+
+Las dos rondas anteriores intentaban llevar la banda, los quads y las etiquetas al canal de fondo para que `end_table` los
+emitiese. El resultado siempre era el mismo: el fondo acababa **detras** de los bordes. La solucion resulto ser mucho mas
+simple: **esta fila no tiene celdas propias**, asi que no necesita el canal de fondo. Banda, quads y etiquetas se dibujan
+**directo en el draw list** bajo el clip de la tabla, se hace `pop_clip_rect()`, y luego los bordes con el clip del padre.
+
+El reparto pasa de 3 comandos a **5**, con el contenido de la fila **delante y con el clip correcto**:
+
+```
+crate      cmd1 (69,68)  66   <- banda + quads + etiquetas
+           cmd2 (61,61)  18   <- bordes
+           cmd3 (61,61)  60   <- celdas de datos
+reference  cmd1 (69,68) 174
+           cmd2 (61,61)  54
+```
+
+El test de la ronda anterior cambia de signo: ahora comprueba que la fila **no** alimenta el canal de fondo y que si dibuja
+en el draw list.
+
+**Lo que falta, medido**: el reference **fusiona las celdas** en el comando de la tabla (174) y sus lineas de borde pesan
+**18 indices cada una** contra 6 de las del crate (antialias). Es decir, quedan dos detalles: la fusion de las celdas al
+comando de la fila y la geometria AA de `AddLine`.
+
+321 tests, 0 fallos.
+
 ### AVANZADO (ronda 331): los bordes ya no se quedan con el clip de la tabla
 
 Instrumentando `end_table` y el merge salieron los numeros que faltaban:
