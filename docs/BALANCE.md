@@ -30,12 +30,12 @@ de ventana no hay nada que emular sin inventar una plataforma.
 
 ## Lo que queda abierto, con su medida
 
-1. **`table_angled_headers` sin golden.** La banda del encabezado **ya coincide** (`y 68..111`): sus
-   2 px de diferencia eran el ángulo por defecto, que ahora es `Style::table_angled_headers_angle`
-   (35 grados como el reference) en vez de una constante de −50. Lo que falta para registrar el
-   golden es que el reference separa las formas y las etiquetas en **dos comandos** con clips
-   distintos y el crate usa uno: `4 comandos y 121 vértices` contra `3 y 113`, más el borde de la
-   segunda pasada. `docs/TRASPASO.md` lleva la traza.
+1. **`table_angled_headers` sin golden.** Lo que ya coincide: la banda (`y 68..111`, que eran los
+   2 px del ángulo), el **clip de la tabla** en su propio comando, la **segunda pasada** de bordes con
+   el clip del padre, el **orden** (contenido de la fila delante, bordes después) y la tabla de
+   líneas del atlas en el fixture. Lo que falta: el reference **fusiona las celdas de datos en el
+   comando de la fila** (`174` índices contra `66`) y sus líneas de borde pesan **18 índices** cada
+   una contra 6, por el antialias de `AddLine`. `docs/TRASPASO.md` lleva la traza ronda a ronda.
 2. **Letras sueltas en la ventana del ejemplo `panel`**: **cerrado, no era el port.** Son el
    escritorio visto a través del **marco translúcido de Windows 11**; `GetWindowRect` incluye el
    marco y la captura lo tomaba. Ampliando el borde se ve el marco y el contenido del área cliente
