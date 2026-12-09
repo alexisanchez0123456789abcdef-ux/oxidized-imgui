@@ -9114,9 +9114,12 @@ impl Context {
                 );
             }
         }
+        self.draw_list.pop_clip_rect();
         // The second pass: `AddLine(bg_shape[0] + (BorderSize * 0.5, 0), bg_shape[3] + (BorderSize * 0.5,
-        // 0), TableGetColumnBorderCol(...), table->BorderSize)`, one per column. Without it the draw stops
-        // two commands short of the reference's.
+        // 0), TableGetColumnBorderCol(...), table->BorderSize)`, one per column. It is drawn AFTER the clip
+        // is popped, so it lands under the parent's clip and not under the table's: that is what puts the
+        // borders in the reference's second command while the band, the shapes and the labels stay in the
+        // first. Without it the draw stops two commands short of the reference's.
         if border_size > 0.0 {
             let border_colour = if self.style.alpha == 1.0 {
                 self.style.table_border_light
@@ -9140,7 +9143,6 @@ impl Context {
                 );
             }
         }
-        self.draw_list.pop_clip_rect();
     }
 
     /// `ImGui::ShowStyleEditor`: the window where the style's sizes are edited, with a saved copy to
@@ -13774,6 +13776,15 @@ mod angled_background_tests {
                     sent >= 78,
                     "the row sent {sent} indices to the background; part of it stayed in a column"
                 );
+                // The scenario then opens the data row: the cells go to the column channels and
+                // `end_table` is what merges the background, the cells and the row's border lines.
+                ctx.table_next_row();
+                ctx.table_next_column();
+                ctx.text("A");
+                ctx.table_next_column();
+                ctx.text("B");
+                ctx.table_next_column();
+                ctx.text("C");
                 ctx.end_table();
             }
             ctx.end_window();
