@@ -1,0 +1,9 @@
+f0 angle 3f1c61aa maxlabel 421c0000 height 41700000 rowY1 42880000 rowY2 42a60000 workMin 42880000 bgclip 42880000 cellpadY 40000000
+  col0 MinX 68.0000 MaxX 167.0000 | col1 MinX 167.0000 MaxX 266.0000 | col2 MinX 266.0000 MaxX 365.0000
+  row_r MinY 68.0000 MaxY 83.0000 | WorkRect 68.0000..372.0000 | BgClip 69.0000..371.0000
+f1 angle 3f1c61aa maxlabel 421c0000 height 422c0000 rowY1 42880000 rowY2 42de0000 workMin 42880000 bgclip 42880000 cellpadY 40000000
+  col0 MinX 68.0000 MaxX 167.0000 | col1 MinX 167.0000 MaxX 266.0000 | col2 MinX 266.0000 MaxX 365.0000
+  row_r MinY 68.0000 MaxY 111.0000 | WorkRect 68.0000..372.0000 | BgClip 69.0000..371.0000
+f2 angle 3f1c61aa maxlabel 421c0000 height 422c0000 rowY1 42880000 rowY2 42de0000 workMin 42880000 bgclip 42880000 cellpadY 40000000
+  col0 MinX 68.0000 MaxX 167.0000 | col1 MinX 167.0000 MaxX 266.0000 | col2 MinX 266.0000 MaxX 365.0000
+  row_r MinY 68.0000 MaxY 111.0000 | WorkRect 68.0000..372.0000 | BgClip 69.0000..371.0000
