@@ -517,6 +517,30 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### MAPA (ronda 323): los cuatro comandos del reference, identificados
+
+Con el ángulo ya correcto, el volcado del reference (`driver.exe table_angled_headers`) dice exactamente esto:
+
+```
+cmd 0  clip (0,0)-(1280,720)     elems  30  idxoff   0   -> fondo y borde de la ventana
+cmd 1  clip (69,68)-(371,219)    elems 174  idxoff  30   -> banda + quads + etiquetas, con el clip de la tabla
+cmd 2  clip (61,61)-(379,219)    elems  54  idxoff 204   -> bordes de la segunda pasada, ya con el clip del padre
+cmd 3  clip (0,0)-(1280,720)     elems   0  idxoff 258   -> cierre (comando vacio)
+```
+
+El crate hoy da `cmd0 30`, `cmd1 126` y `cmd2 0`: mete banda, quads y etiquetas **todo con el clip del padre** y no dibuja
+la segunda pasada.
+
+Para cerrar el golden hacen falta tres cosas, en este orden:
+
+1. **Pushear** `(69,68)-(371,219)` antes de los quads y las etiquetas y popearlo después: eso parte el comando en dos, que
+   es el `PushClipRect(clip_rect_min_x, BgClipRect.Min.y, BgClipRect.Max, true)` del reference;
+2. **dibujar el borde** de la segunda pasada (`AddLine` de `bg_shape[0]` a `bg_shape[3]`, desplazado `BorderSize * 0.5`
+   en x) con el clip del padre: son los 54 índices del `cmd 2`;
+3. contar los vértices que faltan: `120` contra `113`, que son siete, y saldrán casi todos de las líneas AA del borde.
+
+Los clips concretos de la escena: banda de 69 a 371 en x, y de 68 a 111; etiqueta girada con pivote en `column->WorkMinX`.
+
 ### ARREGLADO (ronda 321): los 2 px del encabezado inclinado eran el ángulo del estilo
 
 El defecto llevaba seis rondas aparcado con la medida hecha (banda `y 68..111` en el reference contra `y 68..109` en el
