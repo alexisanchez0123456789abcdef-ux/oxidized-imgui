@@ -517,6 +517,28 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### MEDIDO (ronda 328): el reference no dibuja el quad donde dice que lo dibuja
+
+La sonda, extendida para imprimir tambien las columnas, da esto en el escenario:
+
+```
+col0 MinX 68.0000  MaxX 167.0000     col1 167..266     col2 266..365
+row_r MinY 68.0  MaxY 111.0          WorkRect 68..372  BgClip 69..371
+```
+
+Con eso, el codigo del reference construye `bg_shape[0] = (column->MaxX, row_r.Max.y)` = **(167, 111)** y
+`bg_shape[1] = (column->MinX, row_r.Max.y)` = **(68, 111)**. Es exactamente lo que hace el crate.
+
+Pero el **volcado** del reference tiene, en esos mismos vertices, `(166.74, 110.5)` y `(68.96, 110.5)`.
+
+Es decir: entre el calculo y el volcado hay una **transformacion** que todavia no esta identificada, y mi hipotesis anterior
+—«el crate usa coordenadas sin ajustar»— **queda descartada**: el crate usa las mismas que el codigo del reference dice
+usar. La diferencia de medio pixel no esta en `bg_shape`.
+
+Los candidatos que quedan: el `_FringeScale` del draw list, el `ImDrawListSplitter` al mover canales, o el `ImDrawData`
+al empaquetar. Cualquiera de los tres se puede comprobar, pero ya no es cuestion de la fila inclinada sino de como el
+reference empaqueta los vertices.
+
 ### MEDIDO (ronda 327): los quads no estan donde el reference los pone
 
 Comparando vertice a vertice el volcado del crate con el del reference, la banda coincide exacta (mismos cuatro vertices,
