@@ -517,6 +517,30 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### ACOTADO (ronda 326): el reparto de comandos pide el *splitter* con clips por canal
+
+Con los 4 comandos y los clips correctos, lo que separa el escenario del golden es **como se reparten los indices**:
+
+```
+reference   cmd1 (clip tabla)  174 indices   cmd2 (clip padre)  54
+crate       cmd1 (clip tabla)   18 indices   cmd2 (clip padre) 126
+```
+
+Enrutando los quads al canal de fondo (como hace el reference con `TABLE_DRAW_CHANNEL_BG0`) el reparto **no** cambia: el
+`cmd1` sigue en 18. La razon es estructural: `table_route_to_background` mueve indices a `table_bg_indices`, pero el
+**clip** no viaja con ellos. `end_table` reconstruye los comandos desde cero y les pone `bg_clip` (background) o
+`window_clip`/`body_clip` (canales de columna). El reference no hace eso: su `ImDrawListSplitter` guarda los comandos
+**por canal con su clip** y el merge solo los agrupa, asi que dos geometrias del mismo canal con clips distintos quedan
+en dos comandos.
+
+Portar eso es cambiar el canal de tablas de `Vec<Vec<Idx>>` a algo que lleve tambien los clips y rehacer
+`end_table`; afecta a las ~30 tablas que ya tienen golden. No es una ronda, es un proyecto con su propia tanda de
+verificacion, y el riesgo de romper lo que ya coincide byte a byte es alto.
+
+Lo que si queda de esta ronda, porque es correcto de por si: `table_route_to_background` ya **no desborda** cuando el
+comando de origen no contiene todo el tramo (el clip pudo cambiar en medio y abrir un comando vacio); satura la resta y
+el merge reconstruye igual.
+
 ### HECHO (ronda 325): la tabla de lineas del atlas, en el fixture del escenario
 
 El volcado se detenia con *«the atlas line-texture table is not pinned (index 33)»* porque el borde de la segunda pasada
