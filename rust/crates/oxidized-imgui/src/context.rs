@@ -6060,9 +6060,16 @@ impl Context {
     /// `start` into the table's background channel, so geometry that is not part of a cell (the angled
     /// header row's shapes and labels) is drawn before the cells instead of inside a cell's run.
     pub fn table_route_to_background(&mut self, start: usize) {
+        if start >= self.draw_list.idx_buffer.len() {
+            return;
+        }
         let tail = self.draw_list.idx_buffer.split_off(start);
+        // The command the indices came out of can legitimately hold fewer than the whole tail: the clip
+        // can have been changed in between, which opens a new (empty) command, and the reference's own
+        // splitter does not care because it rebuilds the commands when it merges. Subtracting blindly
+        // underflows there, so it saturates and the merge below rebuilds the list anyway.
         if let Some(cmd) = self.draw_list.cmd_buffer.last_mut() {
-            cmd.elem_count -= tail.len() as u32;
+            cmd.elem_count = cmd.elem_count.saturating_sub(tail.len() as u32);
         }
         self.table_bg_indices.extend_from_slice(&tail);
     }
