@@ -590,6 +590,9 @@ pub struct Context {
     pub(crate) columns_state: Option<ColumnsState>,
     /// Whether the source that produced `drag_drop_payload` is still being dragged.
     pub(crate) drag_drop_source_active: bool,
+    /// `ImGuiPayload::Delivery`: the payload has been accepted by a target this frame and has not been
+    /// closed by `EndDragDropTarget` yet. It stops a second target from taking the same drop.
+    pub(crate) drag_drop_delivered: bool,
     /// Set when a click landed outside the popup; the popup closes on the next frame.
     popup_pending_close: bool,
     /// Whether the popup is being laid out for the first time, so nothing is drawn.
@@ -912,6 +915,7 @@ impl Default for Context {
             popup_open: None,
             drag_drop_payload: None,
             drag_drop_source_active: false,
+            drag_drop_delivered: false,
             columns_state: None,
             item_flag_stack: Vec::new(),
             state_storage: std::collections::HashMap::new(),
@@ -13673,5 +13677,59 @@ mod plot_lines_tests {
         let frame = draw_plot(&[0.5]);
         let values: Vec<f32> = (0..200).map(|n| (n % 10) as f32 / 10.0).collect();
         assert_eq!(draw_plot(&values), frame + 99 * 6, "res_w = 100 - 1");
+    }
+}
+
+#[cfg(test)]
+mod drag_drop_delivery_tests {
+    use super::*;
+
+    /// `AcceptDragDropPayload` sets the payload's delivery and `EndDragDropTarget` clears it, and the
+    /// payload itself stays readable until the source's button is released -- the reference's model.
+    /// A second target in the same frame must not be able to take the same drop.
+    #[test]
+    fn the_drop_is_delivered_once_and_closed_by_the_target() {
+        let mut ctx = Context::new();
+        // Stand in for a live drag: the source is active and holds the payload type the target expects.
+        ctx.drag_drop_source_active = true;
+        ctx.drag_drop_payload = Some("kind".to_string());
+        ctx.drag_drop_delivered = false;
+        ctx.io_mut().mouse_released[0] = true;
+
+        assert!(
+            ctx.drag_drop_accept("kind"),
+            "the accepting target takes it"
+        );
+        assert!(ctx.drag_drop_delivered, "accepting marks the delivery");
+        assert_eq!(
+            ctx.get_drag_drop_payload(),
+            Some("kind"),
+            "the payload stays in flight until the button release ends the source"
+        );
+        assert!(
+            !ctx.drag_drop_accept("kind"),
+            "a second target cannot take the same drop"
+        );
+
+        ctx.end_drag_drop_target();
+        assert!(!ctx.drag_drop_delivered, "the target closes the delivery");
+        assert!(
+            ctx.drag_drop_accept("kind"),
+            "after EndDragDropTarget the drop can be taken again"
+        );
+    }
+
+    /// Releasing the button ends the whole thing: no payload, no source, no delivery.
+    #[test]
+    fn releasing_the_button_ends_the_drag() {
+        let mut ctx = Context::new();
+        ctx.drag_drop_source_active = true;
+        ctx.drag_drop_payload = Some("kind".to_string());
+        ctx.drag_drop_delivered = true;
+        ctx.io_mut().mouse_released[0] = true;
+        ctx.end_drag_drop_source();
+        assert!(!ctx.drag_drop_source_active);
+        assert_eq!(ctx.get_drag_drop_payload(), None);
+        assert!(!ctx.drag_drop_delivered);
     }
 }
