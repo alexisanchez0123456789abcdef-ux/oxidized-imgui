@@ -517,6 +517,25 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### PROBADO Y DESCARTADO (ronda 334): los flags de AA no dan el fringe
+
+Se probaron las dos combinaciones posibles en el borde de la segunda pasada:
+
+```
+add_line(..., AALINE_ENDS)             -> 18 indices en cmd2 (6 por linea, sin cambio)
+add_line(..., AALINES | AALINE_ENDS)   -> 18 indices en cmd2 (6 por linea, sin cambio)
+```
+
+Ninguna cambia nada. El motivo: el `add_line` del crate **no implementa el fringe de los extremos**; el flag lo unico
+que hace es cambiar el calculo del grosor y del `uv`, pero el numero de quads lo fija el camino del `add_line`, que
+emite uno solo por linea. El reference llega a tres quads porque su `_AddPolyline` construye el contorno del *stroke*
+con los dos extremos proyectados.
+
+Es decir: no es un flag que falte, es una **pieza de geometria** que no esta. Implementarla toca el motor de lineas y
+afecta a todos los escenarios con lineas, y por eso queda fuera de este goal, igual que el reparto del merge.
+
+Lo que si queda: los dos ensayos hechos y su resultado, para que nadie los repita.
+
 ### MEDIDO (ronda 333): el borde del crate lleva 6 indices y el del reference 18
 
 Con la fila ya dibujando directo y en el orden correcto, quedaban dos diferencias. La primera, el **antialias de la
