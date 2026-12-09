@@ -84,32 +84,42 @@ del borde del backend de winit y la demo.
 
 ## La barra de lenguajes de GitHub
 
-GitHub publica qué porcentaje del repositorio es cada lenguaje. Hoy marca **~95 % Rust**; el resto
-son los datos, la configuración y las herramientas del proyecto. Para leerla sin engañarse, esto es
-lo que queda fuera y por qué:
+GitHub publica qué porcentaje del repositorio es cada lenguaje. Hoy marca **100 % Rust**; antes de las
+reglas de abajo marcaba 77,7 % Rust y 20,7 % C++. Esto es lo que queda fuera y por qué:
 
 - **el árbol de Dear ImGui no cuenta**: `imgui*.cpp`, los `imstb_*`, `backends/`, `examples/` y
   `misc/` están marcados `linguist-vendored`. Son el oráculo contra el que se compara, no el producto;
-- **el arnés de pruebas tampoco**: `rust/tools/**/*.cpp` y `*.h`. Es C++ a propósito —compila el
-  reference y saca los valores que los tests afirman— y son 12.011 líneas con 202 escenarios: sin esa
-  marca, GitHub leería que una quinta parte del proyecto es C++;
+- **el arnés de pruebas tampoco**: `/rust/tools/**`, y además sus 82 fuentes y scripts uno por uno. Es
+  C++ a propósito —compila el reference y saca los valores que los tests afirman— y son 12.011 líneas
+  con 202 escenarios: sin esa marca, GitHub leería que una quinta parte del proyecto es C++;
 - **lo generado tampoco**: `docs/progress.json` (lo escribe la compuerta de progreso) y
   `rust/Cargo.lock` (lo escribe cargo). No los ha escrito nadie a mano.
 
-Ninguna de esas marcas toca el crate: `rust/crates/` no aparece en ninguna lista, así que todo lo
-que cuenta como Rust es lo que se escribe a mano en el port. Y lo que sí sigue en la barra es lo que
-de verdad está ahí: los workflows, los scripts de las compuertas y los `Cargo.toml`.
+Ninguna de esas marcas toca el crate: `rust/crates/` no aparece en ninguna lista, así que lo que
+cuenta como Rust es lo que se escribe a mano en el port. Y lo que queda en la barra es exactamente
+eso: los workflows YAML y los `Cargo.toml` no salen porque Linguist los clasifica como datos, no como
+código.
 
-### La barra puede ir por detrás
+### Lo que tardó, y cuánto
 
 Los atributos se aplicaron el **9 de diciembre de 2026** (#559 a #562, todos en `master`). GitHub
-recalcula las estadísticas de lenguaje de forma **asíncrona** y su propio manual avisa de que el
-resultado queda cacheado hasta el siguiente push; en repos pequeños se han documentado esperas de
-horas y de un par de días.
+recalcula las estadísticas de lenguaje de forma **asíncrona**, y el resultado tardó en publicarse
+alrededor de **una hora y media** y cinco pushes. La medición final, con
+`GET /repos/.../languages`:
 
-Mientras eso pase, la barra puede seguir diciendo 77,7 % Rust y 20,7 % C++ aunque el árbol pida el
-95,3 %. Lo que hace fe es lo que se puede recontar: la medición de arriba y `git check-attr` sobre
-`rust/tools/**` (marcado) y `rust/crates/**` (sin marcar).
+```json
+{"Rust": 2008482}
+```
+
+Es decir, **100 % Rust**: el C++ desapareció por completo de la estadística. Nótese que el cálculo
+propio de arriba daba 97,3 % porque contaba los `workflows` YAML y los `Cargo.toml`; GitHub los
+clasifica como datos y no los incluye, de ahí la diferencia.
+
+La portada del repositorio, en cambio, sirve ese bloque desde otra caché más lenta y puede seguir
+mostrando el 77,7 % un rato después de que la API ya esté bien.
+
+Lo que hace fe mientras tanto es lo que se puede recontar: la medición de arriba y `git check-attr`
+sobre `rust/tools/**` (marcado) y `rust/crates/**` (sin marcar).
 
 ## Cómo se comprueba todo esto
 
