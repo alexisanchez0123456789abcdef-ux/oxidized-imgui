@@ -2,7 +2,7 @@
 //! geometry lands in the table's background channel so the cells' index runs stay intact.
 //!
 //! What it leaves out against the reference (the `RenderTextEllipsis` clipping of long labels, the border
-//! lines of the second pass and the highlight quad) is said in the method's doc.
+//! lines of the second pass and the per-command clip rectangles) is said in the method's doc.
 
 use oxidized_imgui::draw_list::DrawList;
 use oxidized_imgui::tables::{angled_headers_metrics, column_flags, table_flags};
@@ -40,8 +40,9 @@ fn the_angled_row_draws_its_shapes_and_the_data_rows_still_draw() {
         ctx.end_window();
         ctx.end_frame();
     }
-    // Two shapes of four vertices each plus the two labels' glyphs.
-    assert!(drawn >= 8, "the row drew {drawn} vertices");
+    // Two shapes of four vertices each, the same two quads again for the optional highlight (invisible,
+    // but the vertices are emitted as the reference does), plus the two labels' glyphs.
+    assert!(drawn >= 16, "the row drew {drawn} vertices");
 }
 
 #[test]
@@ -71,4 +72,29 @@ fn the_row_height_is_the_geometry_it_reports() {
         "the shape's top is {top} against a row of {}",
         metrics.row_height
     );
+}
+
+#[test]
+fn the_default_angle_is_the_reference_one() {
+    // `ImGuiStyle::TableAngledHeadersAngle` is 35 degrees in the reference, and the row reads it from the
+    // style: pinning the number and the height it produces is what keeps the two-pixel error from coming
+    // back. Measured against the reference: max_label_width 39, font size 13, cell padding (4, 2) give a
+    // row of 43 and a band from y 68 to y 111.
+    let ctx = Context::new();
+    let degrees = ctx.style().table_angled_headers_angle.to_degrees();
+    assert!(
+        (degrees - 35.0).abs() < 1e-4,
+        "the default angle is {degrees} degrees, not the reference's 35"
+    );
+
+    let padding = ctx.style().cell_padding;
+    let metrics = angled_headers_metrics(degrees, 39.0, 13.0, padding);
+    assert_eq!(
+        metrics.row_height, 43.0,
+        "the row comes out {} against the reference's 43",
+        metrics.row_height
+    );
+    // The value the crate used to hard-code, for the record: it is the two pixels that were wrong.
+    let old = angled_headers_metrics(-50.0, 39.0, 13.0, padding);
+    assert_eq!(old.row_height, 41.0, "the old constant gave 41");
 }

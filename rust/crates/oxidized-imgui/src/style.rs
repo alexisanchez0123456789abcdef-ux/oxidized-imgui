@@ -191,6 +191,10 @@ pub struct Style {
     /// `Style::WindowTitleAlign`: where the title sits inside its layout rectangle. Only the
     /// default `(0.0, 0.5)` — flush left, vertically centred — is modelled.
     pub window_title_align: Vec2,
+    /// `ImGuiStyle::TableAngledHeadersAngle`: how far an angled header leans, in **radians**, exactly as
+    /// the reference stores it (the reference's default is `35.0f * (IM_PI / 180.0f)`). `TableAngledHeadersRow`
+    /// reads it; the reference documents the supported range as -50 to +50 degrees.
+    pub table_angled_headers_angle: f32,
     /// `ImGuiStyle::TableAngledHeadersTextAlign`: where an angled header's label sits inside its cell.
     pub table_angled_headers_text_align: Vec2,
 
@@ -281,6 +285,7 @@ impl Default for Style {
             symbol_arrow_size_factor: Vec2 { x: 0.72, y: 0.40 },
             symbol_arrow_thickness_factor: 0.30,
             window_title_align: Vec2 { x: 0.0, y: 0.5 },
+            table_angled_headers_angle: 35.0 * (core::f32::consts::PI / 180.0),
             table_angled_headers_text_align: Vec2 { x: 0.5, y: 0.0 },
             display_window_padding: Vec2 { x: 19.0, y: 19.0 },
             display_safe_area_padding: Vec2 { x: 3.0, y: 3.0 },

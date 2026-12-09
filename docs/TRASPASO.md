@@ -501,6 +501,32 @@ Lo que sigue abierto, con esta evidencia:
 - **defecto B**: restos de texto fuera del recorte de su ventana, pegados al borde derecho de la ventana del sistema;
 - **defecto C**: el muestreo del texto en la galeria, con el atlas descartado como causa.
 
+### ARREGLADO (ronda 321): los 2 px del encabezado inclinado eran el ángulo del estilo
+
+El defecto llevaba seis rondas aparcado con la medida hecha (banda `y 68..111` en el reference contra `y 68..109` en el
+crate) y las tres entradas del cálculo descartadas. La causa era otra y la delató una sonda nueva que imprime el número
+que calcula el propio reference (`rust/tools/ranges/angledheight_probe.cpp`):
+
+```
+angle 3f1c61aa  = 0.6108652 rad = +35 grados     maxlabel 39     cellpadY 2
+height 422c0000 = 43.0                           rowY1 68        rowY2 111
+```
+
+Es decir: `ImGuiStyle::TableAngledHeadersAngle` vale **35 grados** y `row_height` sale **43**. El crate llamaba a
+`table_angled_headers_row_ex(-50.0)` desde un **constante**, y con −50 el alto es 41: exactamente los 2 px que faltaban.
+
+Arreglado: `Style::table_angled_headers_angle` existe con el default del reference (`35.0 * (PI / 180)` radianes) y
+`table_angled_headers_row()` lo lee, como el reference. Testigo en `tests/angled_row.rs`: el ángulo por defecto es 35, la
+métrica da **43**, y el valor viejo (−50) da **41** escrito en el mismo test para que quede la traza.
+
+Además se añadió el **segundo quad** que el reference dibuja con `request->BgColor1` (sin highlight es alfa 0, invisible,
+pero son cuatro vértices por columna que el volcado cuenta): el volcado pasó de 100 a 113 vértices.
+
+**Lo que sigue pendiente, medido**: el escenario no se registra todavía porque el reference separa los quads y las
+etiquetas en **dos comandos** con clips distintos (su segundo `PushClipRect`) y este código los mete en uno; quedan
+`4 comandos y 121 vértices` contra `3 y 113`, y falta el borde de la segunda pasada. La geometría de la fila —la banda
+en 68..111— ya coincide.
+
 ### MIRADO (ronda 311): las GUIs, con capturas, y dos defectos que solo se ven asi
 
 Se levantaron las dos GUIs visibles del proyecto y se miraron.
