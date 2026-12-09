@@ -1,0 +1,8 @@
+f0 mw 4.0000 hh 21.0000 row_height 15.0000 | RowY1 68.0000 RowY2 83.0000 | col0 MinX 68.0000 MaxX 167.0000 | BgClip 69.0000..371.0000
+f1 mw 39.0000 hh 21.0000 row_height 43.0000 | RowY1 68.0000 RowY2 111.0000 | col0 MinX 68.0000 MaxX 167.0000 | BgClip 69.0000..371.0000
+f2 mw 39.0000 hh 21.0000 row_height 43.0000 | RowY1 68.0000 RowY2 111.0000 | col0 MinX 68.0000 MaxX 167.0000 | BgClip 69.0000..371.0000
+  in memory, vertices added 4
+  mem 0 pos 69.0000 68.0000 col 404a4747
+  mem 1 pos 83.0000 68.0000 col 404a4747
+  mem 2 pos 83.0000 83.0000 col 404a4747
+  mem 3 pos 69.0000 83.0000 col 404a4747
