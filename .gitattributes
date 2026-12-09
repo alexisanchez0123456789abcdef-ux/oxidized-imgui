@@ -66,3 +66,9 @@ Makefile text eol=lf
 # and tested like the rest. Do not add anything here that ships as the library.
 /rust/tools/**/*.cpp linguist-vendored
 /rust/tools/**/*.h linguist-vendored
+
+# Generated files: written by a tool, never by hand, so they say nothing about what the project is
+# written in. `docs/progress.json` is what `tools/progress/report.ps1` emits and the doc check reads
+# back; `rust/Cargo.lock` is cargo's.
+/docs/progress.json linguist-generated
+/rust/Cargo.lock linguist-generated

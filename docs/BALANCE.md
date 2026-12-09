@@ -82,6 +82,24 @@ de diseño (ver la tabla de arriba), `ShowDemoWindow` es un proyecto y `EndDragD
 su bloque. Lo que queda abierto y medido: los 2 px de la banda del encabezado inclinado, las letras
 del borde del backend de winit y la demo.
 
+## La barra de lenguajes de GitHub
+
+GitHub publica qué porcentaje del repositorio es cada lenguaje. Hoy marca **~95 % Rust**; el resto
+son los datos, la configuración y las herramientas del proyecto. Para leerla sin engañarse, esto es
+lo que queda fuera y por qué:
+
+- **el árbol de Dear ImGui no cuenta**: `imgui*.cpp`, los `imstb_*`, `backends/`, `examples/` y
+  `misc/` están marcados `linguist-vendored`. Son el oráculo contra el que se compara, no el producto;
+- **el arnés de pruebas tampoco**: `rust/tools/**/*.cpp` y `*.h`. Es C++ a propósito —compila el
+  reference y saca los valores que los tests afirman— y son 12.011 líneas con 202 escenarios: sin esa
+  marca, GitHub leería que una quinta parte del proyecto es C++;
+- **lo generado tampoco**: `docs/progress.json` (lo escribe la compuerta de progreso) y
+  `rust/Cargo.lock` (lo escribe cargo). No los ha escrito nadie a mano.
+
+Ninguna de esas marcas toca el crate: `rust/crates/` no aparece en ninguna lista, así que todo lo
+que cuenta como Rust es lo que se escribe a mano en el port. Y lo que sí sigue en la barra es lo que
+de verdad está ahí: los workflows, los scripts de las compuertas y los `Cargo.toml`.
+
 ## Cómo se comprueba todo esto
 
 ```
