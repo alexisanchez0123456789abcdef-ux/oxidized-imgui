@@ -100,6 +100,17 @@ Ninguna de esas marcas toca el crate: `rust/crates/` no aparece en ninguna lista
 que cuenta como Rust es lo que se escribe a mano en el port. Y lo que sí sigue en la barra es lo que
 de verdad está ahí: los workflows, los scripts de las compuertas y los `Cargo.toml`.
 
+### La barra puede ir por detrás
+
+Los atributos se aplicaron el **9 de diciembre de 2026** (#559 a #562, todos en `master`). GitHub
+recalcula las estadísticas de lenguaje de forma **asíncrona** y su propio manual avisa de que el
+resultado queda cacheado hasta el siguiente push; en repos pequeños se han documentado esperas de
+horas y de un par de días.
+
+Mientras eso pase, la barra puede seguir diciendo 77,7 % Rust y 20,7 % C++ aunque el árbol pida el
+95,3 %. Lo que hace fe es lo que se puede recontar: la medición de arriba y `git check-attr` sobre
+`rust/tools/**` (marcado) y `rust/crates/**` (sin marcar).
+
 ## Cómo se comprueba todo esto
 
 ```
