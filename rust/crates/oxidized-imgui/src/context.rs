@@ -8866,11 +8866,20 @@ impl Context {
     /// border lines of the reference's second pass and the optional highlight quad, which needs a header
     /// hover state the crate does not track.
     pub fn table_angled_headers_row(&mut self) {
-        self.table_angled_headers_row_ex(-50.0);
+        // `ImGui::TableAngledHeadersRow`: the angle comes from the style (`TableAngledHeadersAngle`,
+        // 35 degrees by default, stored in radians), not from a constant here.
+        self.table_angled_headers_row_ex(self.style.table_angled_headers_angle.to_degrees());
     }
 
     /// `ImGui::TableAngledHeadersRowEx`, with the angle in degrees: every column that asked for an angled
     /// header gets its leaning shape and its turned label.
+    ///
+    /// What it does not cover: the reference narrows the clip rectangle for the shapes and the labels with
+    /// a second `PushClipRect`, so its dump carries two commands there where this one carries one; and the
+    /// border lines of the second pass are not drawn. With the default angle in the style (35 degrees) the
+    /// band lands where the reference's does, y 68 to y 111 in the `table_angled_headers` scenario, which is
+    /// what `tests/angled_row.rs` pins; the remaining difference is those commands and eight vertices, not
+    /// the row's geometry.
     pub fn table_angled_headers_row_ex(&mut self, angle_degrees: f32) {
         let Some(table) = self.table.as_ref() else {
             return;
@@ -8967,6 +8976,12 @@ impl Context {
                 top_right,
                 self.style.table_header_bg,
             );
+            // The reference then draws the *same* quad a second time with `request->BgColor1`, the
+            // optional highlight. With no highlight requested that colour is zero, so the quad is
+            // invisible -- but the four vertices are still emitted, and a dump that has to match counts
+            // them. Skipping them is what left this scenario twenty vertices short.
+            self.draw_list
+                .add_quad_filled(bottom_right, bottom_left, top_left, top_right, 0);
 
             // The label: drawn upright, then turned about its pivot.
             let line_off_step_x = font_size / -metrics.sin_a;
