@@ -517,6 +517,29 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### ACOTADO (ronda 329): el medio pixel solo afecta a lo que pasa por el *splitter*
+
+Sonda `angledpoint_probe.cpp`: replica la cabecera de `TableAngledHeadersRowEx` (calcula `row_height`, llama a
+`TableNextRow` + `TableNextColumn`) y lee el estado **en el punto exacto del dibujo**:
+
+```
+row_height 43.0000   RowY1 68.0000   RowY2 111.0000   col0 MinX 68.0000 MaxX 167.0000   BgClip 69..371
+```
+
+Es decir: en el momento de dibujar, el reference tiene **exactamente los valores que usa el crate**. Despues llama a
+`ImGui::TableAngledHeadersRow()` de verdad y cuenta los vertices que aparecen en el draw list de la ventana:
+**solo 4**, y son la banda (`404a4747`, `69,68` a `83,83` en esa ventana de prueba).
+
+Eso deja el diagnostico cerrado por eliminacion:
+
+- la **banda** va directa al draw list y en el volcado esta donde toca;
+- los **quads y las etiquetas** no estan en el draw list: pasan por el `ImDrawListSplitter` (canal BG0), y son
+  justamente los que aparecen desplazados medio pixel en el volcado.
+
+Asi que el desplazamiento no esta ni en `bg_shape` ni en el estado de la tabla: esta en lo que el splitter hace con la
+geometria de un canal al mergearla. Es el mismo sitio que hace falta para arreglar el reparto de comandos, asi que las
+dos cosas pendientes del escenario son **una sola**.
+
 ### MEDIDO (ronda 328): el reference no dibuja el quad donde dice que lo dibuja
 
 La sonda, extendida para imprimir tambien las columnas, da esto en el escenario:
