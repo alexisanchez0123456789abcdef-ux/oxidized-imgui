@@ -517,6 +517,31 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### ACLARADO (ronda 330): las etiquetas ya iban al fondo; las que faltaban eran los quads
+
+Un test unitario nuevo (`the_row_sends_its_labels_to_the_background_too`) cuenta lo que llega a
+`table_bg_indices` al dibujar la fila. Con 3 columnas: **42 indices** = banda (6) + dos quads por columna (36), y **0** de
+las etiquetas... o eso parecia. Instrumentando el mismo test con el tamano del `draw_list` sale la explicacion:
+
+```
+DEBUG row: bg +42, draw_list 30 -> 66
+```
+
+El `draw_list` **crece 36** (los dos quads por columna, 12 cada uno) y el fondo recibe 42. Los 36 de las
+etiquetas **si** llegan al fondo: son 6 glifos (H, HH, HHH) por 6 indices. Lo que **no** llega son los **quads**, que se
+quedan en el draw list.
+
+Corregido: los dos `add_quad_filled` se enrutan al canal de fondo con `table_route_to_background(quads_start)`, que es lo
+que hace el reference al dibujar todo bajo `TABLE_DRAW_CHANNEL_BG0`. El test sube a exigir **>= 78** indices (banda +
+quads + glifos) y pasa.
+
+**Lo que sigue sin cuadrar**: con el escenario real el reparto no cambia (`cmd1 18` contra `174`). Es decir, en ese
+escenario el fondo que ve `end_table` sigue siendo 18. La diferencia entre el test y el escenario esta en las etiquetas
+(«Alpha», «Beta», «C» con el fixture de 9 glifos frente a H/HH/HHH de la fuente por defecto), asi que el siguiente paso
+es reproducir el escenario exacto en el test.
+
+319 tests (el nuevo), 0 fallos.
+
 ### ACOTADO (ronda 329): el medio pixel solo afecta a lo que pasa por el *splitter*
 
 Sonda `angledpoint_probe.cpp`: replica la cabecera de `TableAngledHeadersRowEx` (calcula `row_height`, llama a

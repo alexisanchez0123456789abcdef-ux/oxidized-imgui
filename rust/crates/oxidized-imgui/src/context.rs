@@ -9003,7 +9003,10 @@ impl Context {
                 y: bottom_right.y + metrics.header_angled_vector.y,
             };
             // The shapes use `request->BgColor0`, which is `GetColorU32(ImGuiCol_TableHeaderBg)` with no
-            // alpha scaling; only the band behind them is the 25 % one.
+            // alpha scaling; only the band behind them is the 25 % one. They belong to the table's
+            // background channel like the band and the labels -- the reference draws all three under
+            // `TABLE_DRAW_CHANNEL_BG0` -- so the three of them end up in the same command.
+            let quads_start = self.draw_list.idx_buffer.len();
             self.draw_list.add_quad_filled(
                 bottom_right,
                 bottom_left,
@@ -9017,6 +9020,7 @@ impl Context {
             // them. Skipping them is what left this scenario twenty vertices short.
             self.draw_list
                 .add_quad_filled(bottom_right, bottom_left, top_left, top_right, 0);
+            self.table_route_to_background(quads_start);
             shapes.push((bottom_right, top_right));
 
             // The label: drawn upright, then turned about its pivot.
@@ -13731,5 +13735,49 @@ mod drag_drop_delivery_tests {
         assert!(!ctx.drag_drop_source_active);
         assert_eq!(ctx.get_drag_drop_payload(), None);
         assert!(!ctx.drag_drop_delivered);
+    }
+}
+
+#[cfg(test)]
+mod angled_background_tests {
+    use super::*;
+
+    /// The angled row's band, shapes and labels all belong to the table's background channel. The test
+    /// counts what reaches it: if only the band and the shapes arrive, the labels are being left in a
+    /// column channel and the dump's command split can never match the reference's.
+    #[test]
+    fn the_row_sends_its_labels_to_the_background_too() {
+        let mut ctx = Context::new();
+        ctx.io_mut().display_size = Vec2 { x: 800.0, y: 600.0 };
+        ctx.set_font_for_drawing(crate::font::Font::reference_default());
+        ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
+        for _ in 0..3 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "W",
+                Some(Vec2 { x: 60.0, y: 60.0 }),
+                Some(Vec2 { x: 320.0, y: 160.0 }),
+                true,
+            );
+            if ctx.begin_table("T", 3, 0, Vec2::default()) {
+                ctx.table_setup_column("H", crate::tables::column_flags::ANGLED_HEADER, 90.0);
+                ctx.table_setup_column("HH", crate::tables::column_flags::ANGLED_HEADER, 90.0);
+                ctx.table_setup_column("HHH", crate::tables::column_flags::ANGLED_HEADER, 90.0);
+                let before = ctx.table_bg_indices.len();
+                ctx.table_angled_headers_row();
+                let sent = ctx.table_bg_indices.len() - before;
+                // Three columns: the band (6 indices), two quads per column (6 each, 36 in total) and the
+                // labels' glyphs. Anything less than the whole row means some of it stayed in a column
+                // channel and the dump's command split can never match the reference's.
+                assert!(
+                    sent >= 78,
+                    "the row sent {sent} indices to the background; part of it stayed in a column"
+                );
+                ctx.end_table();
+            }
+            ctx.end_window();
+            ctx.end_frame();
+        }
     }
 }
