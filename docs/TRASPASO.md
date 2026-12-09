@@ -517,6 +517,27 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### AVANZADO (ronda 331): los bordes ya no se quedan con el clip de la tabla
+
+Instrumentando `end_table` y el merge salieron los numeros que faltaban:
+
+```
+DBG end_table bg=144 channels=[6, 6, 6]
+DBG merge: bg emitted 144  last cmd (144, [61.0, 61.0, 379.0, 219.0])
+```
+
+El fondo **si** llega entero (144 indices) y el merge lo emite. Lo que rompia el reparto eran los **bordes de la segunda
+pasada**, que se dibujaban **antes** del `pop_clip_rect` y por tanto con el clip de la tabla: acaban en un comando propio
+de 18 indices delante del fondo, y el dump los mostraba como `cmd1`.
+
+Movidos despues del pop. Ahora el crate da `cmd1 (61,61) 18` y `cmd2 (61,61) 162`, donde el reference da
+`cmd1 (69,68) 174` y `cmd2 (61,61) 54`: **los clips ya son los mismos** y lo que queda es el **orden**, porque el splitter
+del reference coloca el canal BG0 **delante** de la geometria del canal principal y el crate emite el fondo al final del
+buffer.
+
+Siguiente paso concreto: emitir el background al **principio** del merge (insertando antes de los comandos que ya trae el
+draw list) en vez de al final, o pasar los bordes por un canal propio que se emita despues.
+
 ### ACLARADO (ronda 330): las etiquetas ya iban al fondo; las que faltaban eran los quads
 
 Un test unitario nuevo (`the_row_sends_its_labels_to_the_background_too`) cuenta lo que llega a
