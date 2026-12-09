@@ -8951,10 +8951,11 @@ impl Context {
         self.draw_list
             .push_clip_rect(table.bg_clip.0, table.bg_clip.1, false);
         if band_min.y < band_max.y && band_min.x < band_max.x {
-            let band_start = self.draw_list.idx_buffer.len();
+            // The band is drawn straight into the list: this row has no cells of its own, so there is
+            // nothing for the background channel to keep it under, and routing it would put it behind
+            // the border lines instead of ahead of them.
             self.draw_list
                 .add_rect_filled(band_min, band_max, bg_colour);
-            self.table_route_to_background(band_start);
         }
         // `bg_shape[0]` and `bg_shape[3]` of every column, for the border pass below.
         let mut shapes: Vec<(Vec2, Vec2)> = Vec::with_capacity(table.columns.len());
@@ -9006,7 +9007,6 @@ impl Context {
             // alpha scaling; only the band behind them is the 25 % one. They belong to the table's
             // background channel like the band and the labels -- the reference draws all three under
             // `TABLE_DRAW_CHANNEL_BG0` -- so the three of them end up in the same command.
-            let quads_start = self.draw_list.idx_buffer.len();
             self.draw_list.add_quad_filled(
                 bottom_right,
                 bottom_left,
@@ -9020,7 +9020,6 @@ impl Context {
             // them. Skipping them is what left this scenario twenty vertices short.
             self.draw_list
                 .add_quad_filled(bottom_right, bottom_left, top_left, top_right, 0);
-            self.table_route_to_background(quads_start);
             shapes.push((bottom_right, top_right));
 
             // The label: drawn upright, then turned about its pivot.
@@ -9054,7 +9053,6 @@ impl Context {
                     y: row_bottom - label_size.y,
                 };
                 let start = self.draw_list.vertices().len();
-                let index_start = self.draw_list.idx_buffer.len();
                 // `RenderTextEllipsis`: when the label does not fit the clip, draw the prefix that does and
                 // then the ellipsis character right after it.
                 if label_size.x > clip_width {
@@ -9083,7 +9081,6 @@ impl Context {
                         .add_text(&self.font, font_size, upright_min, text_colour, line);
                 }
                 let end = self.draw_list.vertices().len();
-                self.table_route_to_background(index_start);
                 line_off_curr_x += if flip_label {
                     -line_off_step_x
                 } else {
@@ -13741,14 +13738,14 @@ mod drag_drop_delivery_tests {
 }
 
 #[cfg(test)]
-mod angled_background_tests {
+mod angled_draw_list_tests {
     use super::*;
 
-    /// The angled row's band, shapes and labels all belong to the table's background channel. The test
-    /// counts what reaches it: if only the band and the shapes arrive, the labels are being left in a
-    /// column channel and the dump's command split can never match the reference's.
+    /// The angled row has no cells of its own, so it draws straight into the draw list under the table's
+    /// clip and leaves the background channel alone: routing it there would put it *behind* the row's own
+    /// border lines instead of ahead of them, which is not the order the reference produces.
     #[test]
-    fn the_row_sends_its_labels_to_the_background_too() {
+    fn the_row_draws_into_the_list_and_not_into_the_background() {
         let mut ctx = Context::new();
         ctx.io_mut().display_size = Vec2 { x: 800.0, y: 600.0 };
         ctx.set_font_for_drawing(crate::font::Font::reference_default());
@@ -13766,25 +13763,18 @@ mod angled_background_tests {
                 ctx.table_setup_column("H", crate::tables::column_flags::ANGLED_HEADER, 90.0);
                 ctx.table_setup_column("HH", crate::tables::column_flags::ANGLED_HEADER, 90.0);
                 ctx.table_setup_column("HHH", crate::tables::column_flags::ANGLED_HEADER, 90.0);
-                let before = ctx.table_bg_indices.len();
+                let background_before = ctx.table_bg_indices.len();
+                let list_before = ctx.draw_list.idx_buffer.len();
                 ctx.table_angled_headers_row();
-                let sent = ctx.table_bg_indices.len() - before;
-                // Three columns: the band (6 indices), two quads per column (6 each, 36 in total) and the
-                // labels' glyphs. Anything less than the whole row means some of it stayed in a column
-                // channel and the dump's command split can never match the reference's.
-                assert!(
-                    sent >= 78,
-                    "the row sent {sent} indices to the background; part of it stayed in a column"
+                assert_eq!(
+                    ctx.table_bg_indices.len(),
+                    background_before,
+                    "the row must not feed the background channel"
                 );
-                // The scenario then opens the data row: the cells go to the column channels and
-                // `end_table` is what merges the background, the cells and the row's border lines.
-                ctx.table_next_row();
-                ctx.table_next_column();
-                ctx.text("A");
-                ctx.table_next_column();
-                ctx.text("B");
-                ctx.table_next_column();
-                ctx.text("C");
+                assert!(
+                    ctx.draw_list.idx_buffer.len() > list_before,
+                    "the row drew nothing into the list"
+                );
                 ctx.end_table();
             }
             ctx.end_window();
