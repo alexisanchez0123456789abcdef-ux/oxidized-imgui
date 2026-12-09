@@ -200,12 +200,15 @@ acorde que decide quien gana cuando varios ofrecen el mismo atajo.
 `IsItemToggledOpen` leen el estado real del item que se acaba de enviar, verificado frame a frame contra el reference (rondas
 244 a 249).
 
-### Tablas y debug (2)
+### Tablas y debug
 
-`TableAngledHeadersRow`, `DebugStartItemPicker`.
+**Las dos estan hechas**, y esta seccion se quedo atras:
 
-**Por que**: no hay cabeceras inclinadas ni la herramienta de seleccion de items (que imprime la ficha del item por
-consola).
+- **`TableAngledHeadersRow`**: dibuja la fila de cabeceras inclinadas con su banda, sus formas y sus etiquetas giradas,
+  leidas del angulo del estilo (`Style::table_angled_headers_angle`, 35 grados como el reference). Lo que le falta para
+  tener golden propio esta medido en [`BALANCE.md`](BALANCE.md): el reference fusiona las celdas de datos en el comando
+  de la fila y sus lineas de borde llevan el triple de indices por el antialias;
+- **`DebugStartItemPicker`**: marca el item bajo el puntero y dibuja su ficha, verificado en el escenario `item_picker`.
 
 **`DebugFlashStyleColor` si funciona**: parpadea un color del estilo durante medio segundo recorriendo la rueda de tono, y
 devuelve el color prestado al terminar; verificado trama a trama contra el reference (los colores empaquetados y el
