@@ -78,6 +78,48 @@ pub type DrawFrame = dyn FnMut(&mut Context);
 /// The closure is called once per frame, between `begin_frame` and `render`, so a caller only writes
 /// widgets and never touches the event loop or the pixels. The window closes with the close button, or
 /// with `Escape` while no item holds the keyboard.
+/// `0xAABBGGRR` (the crate's packing) to `0x00RRGGBB` (what `softbuffer` wants).
+fn pack(source: u32) -> u32 {
+    let red = source & 0xFF;
+    let green = (source >> 8) & 0xFF;
+    let blue = (source >> 16) & 0xFF;
+    (red << 16) | (green << 8) | blue
+}
+
+/// Copy the rasterized frame into the surface's buffer, one row at a time.
+///
+/// The two are not always the same width: `softbuffer` hands back a buffer for the window's physical
+/// size, and the rasterizer is only recreated when the resize event arrives, so for a frame the frame
+/// can be narrower (or wider) than the surface. Copying the buffer as one flat run of pixels then
+/// shifts every row by the difference, and the rows wrap around the edges -- which is the loose
+/// letters that used to show at the window's borders. Rows are matched here, and everything the frame
+/// does not cover is the background.
+fn copy_frame(
+    surface: &mut [u32],
+    frame: &[u32],
+    surface_width: usize,
+    surface_height: usize,
+    frame_width: usize,
+    frame_height: usize,
+) {
+    for y in 0..surface_height {
+        for x in 0..surface_width {
+            let Some(destination) = surface.get_mut(y * surface_width + x) else {
+                return;
+            };
+            let source = if x < frame_width && y < frame_height {
+                frame
+                    .get(y * frame_width + x)
+                    .copied()
+                    .unwrap_or(BACKGROUND)
+            } else {
+                BACKGROUND
+            };
+            *destination = pack(source);
+        }
+    }
+}
+
 pub fn run(title: &str, width: u32, height: u32, draw: impl FnMut(&mut Context) + 'static) {
     let event_loop = EventLoop::new().expect("an event loop");
     event_loop.set_control_flow(ControlFlow::Wait);
@@ -217,19 +259,14 @@ impl App {
         let Ok(mut buffer) = surface.buffer_mut() else {
             return;
         };
-        // The surface can be larger than the rasterizer for a frame after a resize (the resize event
-        // arrives before the next frame is laid out), and `zip` stops at the shorter side, which leaves
-        // the tail of the buffer holding whatever was there: that is the garbage that showed at the
-        // window's right edge. Every pixel of the buffer gets a value, the background beyond the frame.
-        let pixels = self.rasterizer.pixels();
-        for (index, destination) in buffer.iter_mut().enumerate() {
-            let source = pixels.get(index).copied().unwrap_or(BACKGROUND);
-            // `softbuffer` wants `0x00RRGGBB` and the crate packs `0xAABBGGRR`.
-            let red = source & 0xFF;
-            let green = (source >> 8) & 0xFF;
-            let blue = (source >> 16) & 0xFF;
-            *destination = (red << 16) | (green << 8) | blue;
-        }
+        copy_frame(
+            &mut buffer,
+            self.rasterizer.pixels(),
+            size.width as usize,
+            size.height as usize,
+            self.rasterizer.width(),
+            self.rasterizer.height(),
+        );
         let _ = buffer.present();
 
         self.update_cursor();

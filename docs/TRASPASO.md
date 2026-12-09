@@ -501,6 +501,22 @@ Lo que sigue abierto, con esta evidencia:
 - **defecto B**: restos de texto fuera del recorte de su ventana, pegados al borde derecho de la ventana del sistema;
 - **defecto C**: el muestreo del texto en la galeria, con el atlas descartado como causa.
 
+### CERRADO (ronda 322): el «defecto B» era el marco translúcido de Windows, no el port
+
+Tres hipótesis se habían descartado ya (geometría de ImGui: ningún vértice pasa de x=416; cola del buffer; `render` contra
+`render_lists`). Al reducir la ventana a 520x400 y capturar, el asunto se delató: en la propia captura aparecía **texto del
+escritorio** («ImGui a Rust», «13min») y las letras de los lados caían justo en la franja del **marco de la ventana**.
+
+Ampliando el borde (0..40 px) se ve la franja del marco y, a su derecha, el contenido del panel **limpio**. Es decir: el
+marco de Windows 11 es translúcido y deja ver el escritorio; `shot.ps1` captura desde `GetWindowRect`, que **incluye el
+marco**, así que esas letras nunca estuvieron dentro del área cliente.
+
+No era un defecto del render. Lo que sí queda hecho, porque es correcto de por sí: el volcado del frame a la superficie
+pasa de una copia plana a `copy_frame`, que **empareja filas** y rellena con el fondo lo que el frame no cubre. Una copia
+plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mismo (pasa una trama tras un redimensionado),
+y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
+segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
+
 ### ARREGLADO (ronda 321): los 2 px del encabezado inclinado eran el ángulo del estilo
 
 El defecto llevaba seis rondas aparcado con la medida hecha (banda `y 68..111` en el reference contra `y 68..109` en el
