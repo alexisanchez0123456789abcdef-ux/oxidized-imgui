@@ -8874,12 +8874,16 @@ impl Context {
     /// `ImGui::TableAngledHeadersRowEx`, with the angle in degrees: every column that asked for an angled
     /// header gets its leaning shape and its turned label.
     ///
-    /// What it does not cover: the reference narrows the clip rectangle for the shapes and the labels with
-    /// a second `PushClipRect`, so its dump carries two commands there where this one carries one; and the
-    /// border lines of the second pass are not drawn. With the default angle in the style (35 degrees) the
-    /// band lands where the reference's does, y 68 to y 111 in the `table_angled_headers` scenario, which is
-    /// what `tests/angled_row.rs` pins; the remaining difference is those commands and eight vertices, not
-    /// the row's geometry.
+    /// What it covers now, matching the reference's structure: the band, the shapes and the labels are
+    /// drawn under the table's own clip (`PushClipRect(BgClipRect.Min, BgClipRect.Max)`), and the second
+    /// pass draws one border line per column with `AddLine` under the parent's clip. With the default angle
+    /// in the style (35 degrees) the band lands where the reference's does, y 68 to y 111, which
+    /// `tests/angled_row.rs` pins.
+    ///
+    /// What it does not cover: the scenario is still not registered as a golden because the anti-aliased
+    /// border line samples the atlas' line-texture table, and this crate's fixture for the scenario carries
+    /// no line UVs — the dump stops with "the atlas line-texture table is not pinned". Writing that table
+    /// into the fixture is the remaining step; nothing about the row's geometry is missing.
     pub fn table_angled_headers_row_ex(&mut self, angle_degrees: f32) {
         let Some(table) = self.table.as_ref() else {
             return;
@@ -8930,12 +8934,32 @@ impl Context {
                 y: row_bottom,
             },
         );
+        // `PushClipRect(table->BgClipRect.Min, table->BgClipRect.Max, false)`: the band, the shapes and the
+        // labels all live under the table's own clip, which is what splits the draw into the command the
+        // reference's dump shows for them.
+        self.draw_list
+            .push_clip_rect(table.bg_clip.0, table.bg_clip.1, false);
         if band_min.y < band_max.y && band_min.x < band_max.x {
             let band_start = self.draw_list.idx_buffer.len();
             self.draw_list
                 .add_rect_filled(band_min, band_max, bg_colour);
             self.table_route_to_background(band_start);
         }
+        // `bg_shape[0]` and `bg_shape[3]` of every column, for the border pass below.
+        let mut shapes: Vec<(Vec2, Vec2)> = Vec::with_capacity(table.columns.len());
+        // `table->BorderSize` is 1 whenever the table asked for any border and the outer rectangle is
+        // visible; the crate's tables do not carry that field, so the flags decide it here.
+        let border_size = if table.flags
+            & (crate::tables::table_flags::BORDERS_OUTER_H
+                | crate::tables::table_flags::BORDERS_OUTER_V
+                | crate::tables::table_flags::BORDERS_INNER_V
+                | crate::tables::table_flags::BORDERS_INNER_H)
+            != 0
+        {
+            1.0
+        } else {
+            0.0
+        };
         let columns: Vec<(String, f32, f32)> = table
             .columns
             .iter()
@@ -8982,6 +9006,7 @@ impl Context {
             // them. Skipping them is what left this scenario twenty vertices short.
             self.draw_list
                 .add_quad_filled(bottom_right, bottom_left, top_left, top_right, 0);
+            shapes.push((bottom_right, top_right));
 
             // The label: drawn upright, then turned about its pivot.
             let line_off_step_x = font_size / -metrics.sin_a;
@@ -9074,6 +9099,33 @@ impl Context {
                 );
             }
         }
+        // The second pass: `AddLine(bg_shape[0] + (BorderSize * 0.5, 0), bg_shape[3] + (BorderSize * 0.5,
+        // 0), TableGetColumnBorderCol(...), table->BorderSize)`, one per column. Without it the draw stops
+        // two commands short of the reference's.
+        if border_size > 0.0 {
+            let border_colour = if self.style.alpha == 1.0 {
+                self.style.table_border_light
+            } else {
+                self.style.color_u32(crate::style::Col::Text)
+            };
+            let half = border_size * 0.5;
+            for (bottom_right, top_right) in shapes {
+                self.draw_list.add_line(
+                    Vec2 {
+                        x: bottom_right.x + half,
+                        y: bottom_right.y,
+                    },
+                    Vec2 {
+                        x: top_right.x + half,
+                        y: top_right.y,
+                    },
+                    border_colour,
+                    border_size,
+                    0,
+                );
+            }
+        }
+        self.draw_list.pop_clip_rect();
     }
 
     /// `ImGui::ShowStyleEditor`: the window where the style's sizes are edited, with a saved copy to

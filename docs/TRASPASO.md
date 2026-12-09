@@ -517,6 +517,24 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### HECHO (ronda 324): el clip de la tabla y la segunda pasada de bordes
+
+Dos de las tres piezas del mapa estan puestas y verificadas contra el codigo del reference:
+
+1. **El clip de la tabla**: la banda, las formas y las etiquetas se dibujan bajo
+   `PushClipRect(BgClipRect.Min, BgClipRect.Max)`, que es lo que separa su comando del de la ventana;
+2. **la segunda pasada**: una linea por columna con `AddLine(bg_shape[0] + (BorderSize*0.5, 0),
+   bg_shape[3] + (BorderSize*0.5, 0), TableGetColumnBorderCol(...), BorderSize)`, con el color
+   `TableBorderLight` y `BorderSize` decidido por los flags de borde de la tabla.
+
+318 tests siguen verdes, lo que significa que ninguno de los goldens ya registrados cambia.
+
+**Lo que falta para registrar el escenario**, y es un dato nuevo: la linea con antialias muestrea la tabla de
+lineas del atlas y el fixture del escenario **no la lleva**; el volcado se detiene con *«the atlas line-texture
+table is not pinned (index 33)»*. Hay que escribir esa tabla (64 pares de UV) en el `.glyphs.txt` del escenario
+—o hacer que `WriteGlyphFixture` del driver la escriba y regenerar ese fixture— y entonces registrarlo. No falta
+geometria de la fila.
+
 ### MAPA (ronda 323): los cuatro comandos del reference, identificados
 
 Con el ángulo ya correcto, el volcado del reference (`driver.exe table_angled_headers`) dice exactamente esto:
