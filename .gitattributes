@@ -33,7 +33,7 @@ Makefile text eol=lf
 #
 # `imgui.cpp`, `imgui_draw.cpp`, `imgui_tables.cpp`, `imgui_widgets.cpp`, `imgui_demo.cpp`, the
 # headers that go with them, `backends/`, `examples/` and `misc/` are upstream Dear ImGui, checked in
-# at the pinned version because the conformance driver compiles them: its dumps are the 193 goldens the
+# at the pinned version because the conformance driver compiles them: its dumps are the 198 goldens the
 # Rust port is compared against, byte for byte. They are the reference and the oracle, not this
 # project's source, so they are marked vendored and stay out of the language statistics. The project's
 # own code is `rust/`.
@@ -55,3 +55,14 @@ Makefile text eol=lf
 /backends/** linguist-vendored
 /examples/** linguist-vendored
 /misc/** linguist-vendored
+
+# The test harness under `rust/tools/` is this project's own code, but it is C++ on purpose: it
+# compiles the upstream reference and prints the values the Rust tests assert. `tools/conformance`
+# alone is 12k lines with 202 scenarios, so in the language bar it would read as if a fifth of the
+# project were C++. It is the instrument, not the product, so it is kept out of that bar too — the
+# `rust/crates/` tree is what the project is written in.
+#
+# This is a statement about the statistics, not about the code: the harness is first-party, reviewed
+# and tested like the rest. Do not add anything here that ships as the library.
+/rust/tools/**/*.cpp linguist-vendored
+/rust/tools/**/*.h linguist-vendored
