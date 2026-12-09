@@ -3237,6 +3237,23 @@ static void DumpTableAngledHeaders()
     for (int frame = 0; frame < 3; frame++)
     {
         ImGui::NewFrame();
+        // The angled row's second pass draws an anti-aliased border line, which samples the atlas'
+        // line-texture table: the fixture has to pin it, as the scenarios with stroked primitives do.
+        if (frame == 0 && g_fixture_path != NULL)
+        {
+            FILE* f = fopen(g_fixture_path, "ab");
+            if (f != NULL)
+            {
+                ImDrawListSharedData* sd = ImGui::GetDrawListSharedData();
+                const int count = IM_DRAWLIST_TEX_LINES_WIDTH_MAX + 1 + IM_DRAWLIST_TEX_LINES_DETAILED_WIDTH_COUNT;
+                for (int n = 0; n < count; n++)
+                {
+                    const ImVec4& e = sd->TexUvLines[n];
+                    fprintf(f, "line %d %08x %08x %08x %08x\n", n, Bits(e.x), Bits(e.y), Bits(e.z), Bits(e.w));
+                }
+                fclose(f);
+            }
+        }
         ImGui::SetNextWindowPos(ImVec2(60.0f, 60.0f));
         ImGui::SetNextWindowSize(ImVec2(320.0f, 160.0f));
         ImGui::Begin("W", NULL, flags);

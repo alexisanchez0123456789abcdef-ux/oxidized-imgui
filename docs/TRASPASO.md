@@ -517,6 +517,26 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### HECHO (ronda 325): la tabla de lineas del atlas, en el fixture del escenario
+
+El volcado se detenia con *«the atlas line-texture table is not pinned (index 33)»* porque el borde de la segunda pasada
+se dibuja con antialias y esa linea muestrea la tabla de texturas de linea del atlas.
+
+Arreglado en los dos lados:
+
+- **el driver** escribe las 46 filas de `TexUvLines` en el fixture del escenario, igual que ya hacian los escenarios con
+  primitivas de linea (`checkbox`, `window_icons`). Un detalle de la sonda: pasar la ruta del fixture **absoluta** por
+  `cmd /c` no llegaba al driver y el fixture no se escribia; con ruta relativa funciona (`driver.exe <escenario> <fichero>`);
+- **el crate** carga esa tabla con `parse_line_uvs` y la fija con `set_line_uv_lines`, como los demas escenarios de linea.
+
+El fixture del escenario pasa a tener **9 glifos + 46 lineas**.
+
+**Lo que se ha ganado**, medido: el crate da ahora **4 comandos** con los clips correctos
+(`(69,68)-(371,219)` y `(61,61)-(379,219)`), donde antes daba 3. Lo que queda es el **reparto** de indices: el reference
+mete banda, quads y etiquetas juntos en el comando 1 (174 indices) y deja los bordes en el 2 (54), y el crate pone 18 en
+el primero y 126 en el segundo. Eso apunta a que la banda se enruta al canal de fondo con el clip de la tabla pero las
+formas se dibujan en el clip del padre; y los vertices son 124 contra 120.
+
 ### HECHO (ronda 324): el clip de la tabla y la segunda pasada de bordes
 
 Dos de las tres piezas del mapa estan puestas y verificadas contra el codigo del reference:
