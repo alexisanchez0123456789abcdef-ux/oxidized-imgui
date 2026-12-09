@@ -517,6 +517,25 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### MEDIDO (ronda 327): los quads no estan donde el reference los pone
+
+Comparando vertice a vertice el volcado del crate con el del reference, la banda coincide exacta (mismos cuatro vertices,
+`404a4747`, mismas posiciones) pero **el quad de inclinacion no**:
+
+```
+reference  vtx16 (166.74, 110.5)   vtx17 (68.96, 110.5)   vtx18/19 en y 110.5 + vector
+crate      vtx16 (167.00, 111.0)   vtx17 (68.00, 111.0)   ...
+```
+
+Es decir: hay un desplazamiento de **~0.26 en x** y **0.5 en y** entre los dos, del orden de medio pixel. El crate usa
+`column.min_x`/`max_x` y `row_bottom` tal cual; el reference llega a esos vertices con valores ligeramente menores, asi que
+la diferencia no esta en el reparto de comandos sino en **de donde salen las coordenadas del quad**. Es un dato nuevo y
+apunta a que `bg_shape` usa bordes de columna ya ajustados (`MaxX` con el medio borde) y `row_r.Max.y` distinto de
+`RowPosY2`.
+
+Con esto, el escenario queda pendiente por dos cosas distintas y las dos medidas: el reparto de comandos (necesita el
+splitter con clips, ver ronda anterior) y el medio pixel de los quads.
+
 ### ACOTADO (ronda 326): el reparto de comandos pide el *splitter* con clips por canal
 
 Con los 4 comandos y los clips correctos, lo que separa el escenario del golden es **como se reparten los indices**:
