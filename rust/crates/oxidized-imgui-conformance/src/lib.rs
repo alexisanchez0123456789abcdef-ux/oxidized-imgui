@@ -9249,9 +9249,12 @@ pub fn table_angled_headers_dump() -> String {
     );
     let glyphs = std::fs::read_to_string(path).expect("angled headers fixture");
     let font = Font::from_pinned(&glyphs).expect("font fixture");
+    // The second pass draws an anti-aliased border line, which samples the atlas' line-texture table.
+    let line_uvs = parse_line_uvs(&glyphs);
 
     let mut ctx = Context::new();
     ctx.set_font_for_drawing(font);
+    ctx.set_line_uv_lines(line_uvs);
     let mut out = String::new();
     out.push_str(&format!(
         "header imgui {IMGUI_VERSION} {IMGUI_VERSION_NUM}\n"
