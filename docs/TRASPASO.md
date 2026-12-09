@@ -517,6 +517,33 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### MEDIDO (ronda 333): el borde del crate lleva 6 indices y el del reference 18
+
+Con la fila ya dibujando directo y en el orden correcto, quedaban dos diferencias. La primera, el **antialias de la
+linea**:
+
+```
+reference  cmd2 (61,61) 54 indices  -> 18 por linea (tres lineas)
+crate      cmd2 (61,61) 18 indices  ->  6 por linea
+```
+
+`ImDrawList::AddLine` del reference llama a `PathStroke` con `AntiAliasedLines`, que añade el *fringe*: cada linea son
+**tres quads** (12 vertices, 18 indices). El crate expone `add_line_aa` como **alias** de `add_line(p1, p2, col, grosor,
+0)`, es decir usa el mismo camino, y ese camino emite **un solo quad** por linea: le falta el fringe.
+
+No se ha tocado: añadir el fringe al `add_line` cambiaria **todos** los escenarios que dibujan lineas (aristas de
+ventana, separadores, bordes de tabla) y hay mas de un golden con lineas. Es un cambio con su propia tanda de
+verificacion, y el escenario del encabezado inclinado no es el sitio para hacerlo.
+
+La segunda diferencia (el reference fusiona las **celdas** en el comando de la fila, 174 contra 66) sigue abierta y
+tampoco es de la fila: es el reparto del merge de tablas.
+
+**Conclusion del escenario**: de las siete piezas, cinco estan hechas y verificadas contra el reference; las dos que
+quedan son **defectos del motor que afectan a mas escenarios** (fringe de las lineas AA y reparto del merge), no de la
+fila inclinada. Registrarlo exigiria arreglar antes esas dos piezas del motor.
+
+321 tests, 0 fallos.
+
 ### AVANZADO (ronda 332): la fila dibuja directo y el orden se parece al del reference
 
 Las dos rondas anteriores intentaban llevar la banda, los quads y las etiquetas al canal de fondo para que `end_table` los
