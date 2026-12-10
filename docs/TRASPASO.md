@@ -517,6 +517,37 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### DESCARTADO (ronda 344): tampoco es el angulo
+
+Comparados los angulos de los dos lados:
+
+```cpp
+// reference
+const bool flip_label = (angle < 0.0f);      // angle en radianes, 35 grados -> false
+angle -= IM_PI * 0.5f;                       // -55 grados
+const float label_cos_a = flip_label ? ImCos(angle + IM_PI) : cos_a;
+```
+
+```rust
+// crate
+let flip_label = angle_degrees < 0.0;        // +35 -> false
+let angle = angle_degrees.to_radians() - core::f32::consts::FRAC_PI_2;
+let (label_cos_a, label_sin_a) = if flip_label { ... } else { (cos_a, sin_a) };
+```
+
+Mismos valores: `flip_label = false`, `cos_a = 0.5736`, `sin_a = -0.8192`, y `label_*` iguales a `cos_a/sin_a` porque no hay
+flip.
+
+Con esto quedan descartados, uno por uno y con medida: `work_min_x`, `align`, la base del pivote, el desplazamiento
+`unit_right * padding.y`, la rotacion (`label_cos_a/sin_a`) y el truncado del texto. El medio pixel sigue ahi.
+
+Lo que queda por mirar es `label_size`: el crate usa `calc_text_size` y el reference `ImGui::CalcTextSize`, y ese valor
+entra en `pivot_in.y`. La **y** coincide, asi que no es el; pero es el ultimo termino de la formula que no se ha medido
+lado a lado.
+
+Balance del escenario: coinciden banda, quads (con su AA), bordes (con su AA de extremos), clip, orden y pivote. No
+coinciden el medio pixel del texto y 12 vertices de glifo, y el reparto de las celdas.
+
 ### DESCARTADO (ronda 343): `work_min_x` y `align` no son el medio pixel
 
 Medidos los dos candidatos que quedaban, con sonda C++ y con un test temporal en el crate:
