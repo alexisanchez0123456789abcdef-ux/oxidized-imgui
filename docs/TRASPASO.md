@@ -517,6 +517,36 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### CERRADO EL ANALISIS (ronda 345): `label_size` y la transformacion tambien coinciden
+
+Ultimos dos terminos medidos lado a lado:
+
+```
+                    reference            crate
+CalcTextSize("C")   7.0000 x 13.0000     7 x 13      (calc_text_size("H"))
+FontSize            13.0000              13
+```
+
+y la transformacion, leida en los dos:
+
+```cpp
+// reference (ImRotate)
+v.pos = ImRotate(v.pos - pivot_in, cos_a, sin_a) + pivot_out;
+```
+```rust
+// crate
+let x = vertex.pos.x - pivot_in.x;
+let y = vertex.pos.y - pivot_in.y;
+vertex.pos = Vec2 { x: x * cos_a - y * sin_a + pivot_out.x, y: x * sin_a + y * cos_a + pivot_out.y };
+```
+
+Son la misma operacion.
+
+**Conclusion**: los seis terminos de la formula del texto coinciden (`work_min_x`, `align`, `label_size`, la base del
+pivote, el desplazamiento y la rotacion) y el medio pixel sigue ahi. Algo en la cadena no esta donde el analisis lo pone:
+el siguiente que lo retome deberia **volcar los vertices antes de transformar** (los de `add_text`) en los dos lados y
+compararlos, en vez de seguir comparando despues.
+
 ### DESCARTADO (ronda 344): tampoco es el angulo
 
 Comparados los angulos de los dos lados:
