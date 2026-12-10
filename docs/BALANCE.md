@@ -33,9 +33,21 @@ de ventana no hay nada que emular sin inventar una plataforma.
 1. **`table_angled_headers` sin golden.** Lo que ya coincide: la banda (`y 68..111`, que eran los
    2 px del ángulo), el **clip de la tabla** en su propio comando, la **segunda pasada** de bordes con
    el clip del padre, el **orden** (contenido de la fila delante, bordes después) y la tabla de
-   líneas del atlas en el fixture. Lo que falta: el reference **fusiona las celdas de datos en el
-   comando de la fila** (`174` índices contra `66`) y sus líneas de borde pesan **18 índices** cada
-   una contra 6, por el antialias de `AddLine`. `docs/TRASPASO.md` lleva la traza ronda a ronda.
+   líneas del atlas en el fixture, y los **bordes con antialias en los extremos** (`54` índices
+   contra `54`). Lo que falta, medido: el **camino de texto de las etiquetas** — el crate emite `77`
+   vértices de glifo donde el reference emite `65`. `docs/TRASPASO.md` lleva la traza ronda a ronda.
+
+   Estado pieza por pieza:
+
+   | pieza | estado |
+   | --- | --- |
+   | banda `y 68..111` (eran los 2 px del ángulo) | hecho |
+   | clip de la tabla en su propio comando | hecho |
+   | segunda pasada de bordes con el clip del padre | hecho |
+   | orden: fila delante, bordes después | hecho |
+   | tabla de líneas del atlas en el fixture (46 filas) | hecho |
+   | bordes con antialias en los extremos (`54 = 54`) | hecho |
+   | camino de texto de las etiquetas | pendiente (`77` contra `65` vértices) |
 2. **Letras sueltas en la ventana del ejemplo `panel`**: **cerrado, no era el port.** Son el
    escritorio visto a través del **marco translúcido de Windows 11**; `GetWindowRect` incluye el
    marco y la captura lo tomaba. Ampliando el borde se ve el marco y el contenido del área cliente
