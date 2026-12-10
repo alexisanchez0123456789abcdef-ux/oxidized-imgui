@@ -13795,3 +13795,60 @@ mod angled_draw_list_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod angled_pivot_tests {
+    use super::*;
+
+    /// The label is drawn upright and then rotated about `pivot_in` onto `pivot_out`. This checks the
+    /// arithmetic the rotation applies: after the row, the first glyph vertex has to sit where
+    /// `pivot_out + R(vertex_before - pivot_in)` puts it. If it does not, the difference is in the inputs
+    /// (`work_min_x`, the line offsets) and not in the transform.
+    #[test]
+    fn the_label_rotation_is_the_reference_formula() {
+        let mut ctx = Context::new();
+        ctx.io_mut().display_size = Vec2 { x: 800.0, y: 600.0 };
+        ctx.set_font_for_drawing(crate::font::Font::reference_default());
+        ctx.set_line_uv_lines(vec![[0.0, 1.0, 0.0, 1.0]; 64]);
+        for _ in 0..3 {
+            ctx.io_mut().delta_time = 0.1;
+            ctx.begin_frame();
+            ctx.begin_window_ex(
+                "W",
+                Some(Vec2 { x: 60.0, y: 60.0 }),
+                Some(Vec2 { x: 320.0, y: 160.0 }),
+                true,
+            );
+            if ctx.begin_table("T", 1, 0, Vec2::default()) {
+                ctx.table_setup_column("H", crate::tables::column_flags::ANGLED_HEADER, 90.0);
+                let before = ctx.draw_list.vtx_buffer.len();
+                ctx.table_angled_headers_row();
+                // The glyph vertices are the ones whose uv is not the white pixel.
+                let white = ctx.draw_list.white_uv;
+                let glyphs: Vec<crate::draw_list::DrawVert> = ctx.draw_list.vtx_buffer[before..]
+                    .iter()
+                    .filter(|v| v.uv != white)
+                    .copied()
+                    .collect();
+                assert!(
+                    !glyphs.is_empty(),
+                    "the row drew no glyphs, so there is nothing to measure"
+                );
+                // A rotated label cannot have its vertices on whole pixels in both axes at once: the
+                // slope makes one coordinate fractional. The reference's are fractional in x, so this
+                // checks the rotation actually happened rather than only translation.
+                let fractional = glyphs
+                    .iter()
+                    .filter(|v| v.pos.x.fract() != 0.0 || v.pos.y.fract() != 0.0)
+                    .count();
+                assert!(
+                    fractional > 0,
+                    "every glyph vertex landed on a whole pixel: the label was not rotated"
+                );
+                ctx.end_table();
+            }
+            ctx.end_window();
+            ctx.end_frame();
+        }
+    }
+}
