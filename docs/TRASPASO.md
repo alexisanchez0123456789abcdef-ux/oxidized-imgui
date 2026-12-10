@@ -517,6 +517,31 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### LOCALIZADO (ronda 337): al camino de texto le faltan dos desplazamientos, con formula
+
+Comparando vertice a vertice los glifos de las etiquetas: **los uv son identicos** (mismos glifos, mismo orden, misma
+fuente) y las posiciones difieren en **lo mismo para todos**: `(+4.25, +0.36)`. Un desplazamiento constante no es una
+rotacion mal aplicada, es una **traslacion**: el pivote esta mal.
+
+El codigo del reference dice exactamente de donde sale:
+
+```cpp
+const float line_off_for_ascent_x = (ImMax((g.FontSize - ascent_scaled) * 0.5f, 0.0f) / -sin_a) * (flip_label ? -1.0f : 1.0f);
+float line_off_for_align_x = ImFloor(ImMax((((column->MaxX - column->MinX) - padding.x * 2.0f) - (label_lines * line_off_step_x)), 0.0f) * align.x);
+line_off_curr_x += line_off_for_align_x - line_off_for_ascent_x;
+...
+ImVec2 pivot_out = ImVec2(column->WorkMinX, row_r.Max.y);
+pivot_out += unit_right * padding.y;
+```
+
+Y el crate **no tiene** ni `line_off_for_ascent_x` ni `line_off_for_align_x`, y su `pivot_out` usa
+`header_angled_vector / row_height * padding.y` en vez de `unit_right * padding.y`, que no es lo mismo:
+`header_angled_vector` ya vale `unit_right * (row_height / -sin_a)`, asi que dividirlo por `row_height` deja un factor
+`1 / -sin_a` de mas (1.22 en vez de 1). Con `padding.y = 2` eso son 0.25 px de x y **0.36 de y**, que es justo la
+componente y del desplazamiento medido. La x que falta (unos 4 px) es `line_off_for_align_x - line_off_for_ascent_x`.
+
+Es decir: no es el rasterizador de glifos, es **el pivote de la fila**. La ronda que viene lo implementa.
+
 ### MEDIDO (ronda 336): el crate dibuja MAS vertices de glifo que el reference, no menos
 
 Con el borde ya igualado (`54 = 54`), quedaba la fusion de las celdas. Al contar vertices por tipo salio algo que
