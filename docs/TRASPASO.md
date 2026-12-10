@@ -517,6 +517,30 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### DESCARTADO (ronda 343): `work_min_x` y `align` no son el medio pixel
+
+Medidos los dos candidatos que quedaban, con sonda C++ y con un test temporal en el crate:
+
+```
+                reference   crate
+MinX              68.0000    68.0000
+WorkMinX          73.0000    73.0000     <- igual
+CellPadding.x      4.0000     4.0000
+CellSpacingX1      1.0000     1.0000
+TableAngledHeadersTextAlign  (0.5, 0.0)
+```
+
+Es decir: `work_min_x` **coincide** (73 = 73) y `align.y` es 0, asi que `vertical_offset` es 0 y el texto se dibuja con
+`pivot_in` igual a su posicion en los dos. La formula `pivot_out = (WorkMinX, row_r.Max.y) + unit_right * padding.y` da
+**74.147** en los dos.
+
+Con eso, los tres terminos conocidos de la transformacion (base, `pivot_in` y desplazamiento) son iguales, y el medio
+pixel sigue ahi. Queda por mirar el ultimo: **el angulo**. `unit_right` usa el coseno del **encabezado** (`cos_a`,
+-55 grados) y la rotacion del texto usa el del **label** (`label_cos_a`); si el crate usara uno donde el reference usa
+el otro, el desplazamiento seria pequeno y constante, como el medido.
+
+Sondas: `angledheight_probe` imprime ahora `WorkMinX`, `WorkMaxX` y `TextAlign`.
+
 ### MEDIDO (ronda 342): restar medio pixel al pivote hace coincidir el texto
 
 Sonda, sobre el pivote ya corregido: restar 0.5 a `pivot_out.x`.
