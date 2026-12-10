@@ -32,6 +32,13 @@ int main()
             f, bits(ImGui::GetStyle().TableAngledHeadersAngle), bits(ImGui::TableGetHeaderAngledMaxLabelWidth()),
             bits(t->AngledHeadersHeight), bits(t->RowPosY1), bits(t->RowPosY2),
             bits(t->WorkRect.Min.y), bits(t->BgClipRect.Min.y), bits(ImGui::GetStyle().CellPadding.y));
+        {
+            const ImVec2 a = ImGui::CalcTextSize("Alpha");
+            const ImVec2 b = ImGui::CalcTextSize("Beta");
+            const ImVec2 c = ImGui::CalcTextSize("C");
+            printf("  textsize Alpha %.4f %.4f | Beta %.4f %.4f | C %.4f %.4f | FontSize %.4f\n",
+                a.x, a.y, b.x, b.y, c.x, c.y, ImGui::GetFontSize());
+        }
         printf("  align %.4f %.4f | col0 MinX %.4f MaxX %.4f WorkMinX %.4f WorkMaxX %.4f | col1 MinX %.4f MaxX %.4f\n",
             ImGui::GetStyle().TableAngledHeadersTextAlign.x, ImGui::GetStyle().TableAngledHeadersTextAlign.y,
             t->Columns[0].MinX, t->Columns[0].MaxX, t->Columns[0].WorkMinX, t->Columns[0].WorkMaxX,
