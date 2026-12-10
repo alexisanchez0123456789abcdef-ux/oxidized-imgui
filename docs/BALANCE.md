@@ -7,7 +7,7 @@ corren en cada PR:
 | --- | --- | --- |
 | cobertura de API | **377 / 377** | cada declaración de `imgui.h` tiene contrapartida en el crate |
 | goldens | **198** | escenarios que coinciden byte a byte con el reference |
-| tests | **321** | la suite del crate, incluidos los goldens |
+| tests | **322** | la suite del crate, incluidos los goldens |
 
 La cobertura al 100 % **no** significa que todo haga algo: significa que todo existe. Lo que
 falta de verdad son las **7 funciones que siguen siendo no-ops**, cada una con su razón.
@@ -68,7 +68,7 @@ Corrido entero el último día de trabajo:
 ```
 cargo fmt --all -- --check            limpio
 cargo clippy --all-targets -D warnings  0 errores
-cargo test                            321 pruebas, 0 fallos
+cargo test                            322 pruebas, 0 fallos
 report.ps1 -Check                     PASS
 api-coverage.ps1                      377 de 377, 0 ausentes
 gen-golden.ps1                        los 198 escenarios coinciden byte a byte
