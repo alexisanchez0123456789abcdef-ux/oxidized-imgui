@@ -517,6 +517,35 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### HECHO (ronda 338): el pivote del reference, y el desplazamiento cae de 4.25 px a 0.5
+
+Implementado el `pivot_out` del reference:
+
+```rust
+let mut pivot_out = Vec2 {
+    x: work_min_x + metrics.cos_a * cell_padding.y,
+    y: row_bottom + metrics.sin_a * cell_padding.y,
+};
+```
+
+(dos piezas: la base pasa a ser la **work edge** de la columna en vez de su borde, y el desplazamiento pasa a ser
+`unit_right * padding.y` en vez de `header_angled_vector / row_height * padding.y`).
+
+Medido sobre los glifos, vertice a vertice:
+
+```
+antes   d = (+4.25, +0.36)
+ahora   d = (-0.50,  0.00)
+```
+
+La **y ya es exacta** y la x baja a medio pixel, constante. Queda:
+
+- ese medio pixel de x (constante, asi que es otra traslacion: candidatos `work_min_x` del crate contra el del
+  reference, o el `ImFloor` de `line_off_for_align_x`);
+- los 12 vertices de glifo de diferencia (76 contra 64).
+
+322 tests, 0 fallos.
+
 ### LOCALIZADO (ronda 337): al camino de texto le faltan dos desplazamientos, con formula
 
 Comparando vertice a vertice los glifos de las etiquetas: **los uv son identicos** (mismos glifos, mismo orden, misma
