@@ -9014,11 +9014,11 @@ impl Context {
             // alpha scaling; only the band behind them is the 25 % one. They belong to the table's
             // background channel like the band and the labels -- the reference draws all three under
             // `TABLE_DRAW_CHANNEL_BG0` -- so the three of them end up in the same command.
-            self.draw_list.add_quad_filled(
-                bottom_right,
-                bottom_left,
-                top_left,
-                top_right,
+            // `AddQuadFilled` is `PathLineTo` x4 + `PathFillConvex`, so with `AntiAliasedFill` on (which
+            // the reference's window draw list has) the quad takes the ANTI-ALIASED path and gets a fringe
+            // vertex around it. A plain quad leaves the dump half a pixel off in both axes.
+            self.draw_list.add_convex_poly_filled_aa(
+                &[bottom_right, bottom_left, top_left, top_right],
                 self.style.table_header_bg,
             );
             // The reference then draws the *same* quad a second time with `request->BgColor1`, the
@@ -9028,11 +9028,8 @@ impl Context {
             // `request->BgColor1` keeps the RGB and zeroes the alpha, so the vertex colour is
             // `004a4747` for the default style and NOT zero: passing a plain zero writes a different
             // colour into the dump even though both quads are invisible.
-            self.draw_list.add_quad_filled(
-                bottom_right,
-                bottom_left,
-                top_left,
-                top_right,
+            self.draw_list.add_convex_poly_filled_aa(
+                &[bottom_right, bottom_left, top_left, top_right],
                 self.style.table_header_bg & 0x00FF_FFFF,
             );
             shapes.push((bottom_right, top_right));
