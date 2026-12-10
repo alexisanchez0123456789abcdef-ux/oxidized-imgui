@@ -2888,3 +2888,35 @@ mod tests {
         assert_eq!(list.cmd_buffer[0].elem_count, 0);
     }
 }
+
+#[cfg(test)]
+mod line_aa_ends_tests {
+    use super::*;
+
+    /// The AA-ends path exists: a line asked for `AALINES | AALINE_ENDS` has to carry more than the four
+    /// vertices of the plain quad, because the reference's `AddLine` draws a cap at each end.
+    #[test]
+    fn the_aa_ends_flag_adds_the_caps() {
+        let count = |flags: u32| {
+            let mut list = DrawList::new();
+            list.flags = WINDOW_DRAW_FLAGS;
+            list.tex_uv_lines = vec![[0.0, 1.0, 0.0, 1.0]; 64];
+            let before = list.vtx_buffer.len();
+            list.add_line(
+                Vec2 { x: 10.0, y: 10.0 },
+                Vec2 { x: 10.0, y: 40.0 },
+                0xFF_00_00_00,
+                1.0,
+                flags,
+            );
+            list.vtx_buffer.len() - before
+        };
+        let plain = count(0);
+        let ends = count(draw_flags::AALINES | draw_flags::AALINE_ENDS);
+        assert_eq!(plain, 4, "the plain path is one quad");
+        assert!(
+            ends > plain,
+            "the AA-ends path added {ends} vertices, the same as the plain one ({plain})"
+        );
+    }
+}

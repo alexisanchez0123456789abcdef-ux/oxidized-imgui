@@ -9136,7 +9136,11 @@ impl Context {
                     },
                     border_colour,
                     border_size,
-                    0,
+                    // `ImDrawList::AddLine` anti-aliases both ends in the reference, which is what makes a
+                    // line three quads (eighteen indices) instead of one (six). The window's default draw
+                    // flags do not ask for it, so the second pass does.
+                    crate::draw_list::draw_flags::AALINES
+                        | crate::draw_list::draw_flags::AALINE_ENDS,
                 );
             }
         }

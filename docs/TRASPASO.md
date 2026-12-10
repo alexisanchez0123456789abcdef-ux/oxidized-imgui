@@ -517,6 +517,26 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### HECHO (ronda 335): el borde de la segunda pasada ya pesa lo mismo que el del reference
+
+La ronda anterior concluyo que faltaba geometria porque los flags no cambiaban nada. **La conclusion era falsa**: el
+cambio se habia aplicado en el sitio equivocado (`add_line_v` de `end_table`, que toma cinco argumentos) y el error de
+compilacion paso por alto. Un test unitario nuevo, `the_aa_ends_flag_adds_the_caps`, lo demuestra: `add_line` con
+`AALINES | AALINE_ENDS` **si** anade los dos quads de los extremos (la rama existe desde hace tiempo).
+
+Con el flag puesto en la segunda pasada, el reparto queda:
+
+```
+crate      cmd1 (69,68)  66   cmd2 (61,61)  54   cmd3 (61,61) 60
+reference  cmd1 (69,68) 174   cmd2 (61,61)  54
+```
+
+**`cmd2` coincide exacto** (54 = 54). Lo unico que queda es que el reference fusiona las **celdas** en el comando de la
+fila (174 contra 66), que es el reparto del merge de tablas.
+
+Leccion para la proxima: un `assert` sobre texto que aparece varias veces en el fichero sustituye la primera, no la que
+uno cree. El error de firma lo delato; sin el, se habria quedado como «no funciona».
+
 ### PROBADO Y DESCARTADO (ronda 334): los flags de AA no dan el fringe
 
 Se probaron las dos combinaciones posibles en el borde de la segunda pasada:
