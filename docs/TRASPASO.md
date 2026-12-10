@@ -550,6 +550,29 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### ULTIMO INTENTO (post-cierre): el ascent tambien coincide
+
+Sonda nueva con el ascenso de la fuente, que era el ultimo termino sin medir de `line_off_for_ascent_x`:
+
+```
+                    reference                 crate
+ascent              10.0000 (baked)           10
+fontSize            13.0000                   13
+line_off_for_ascent_x  1.8312                 1.8312
+```
+
+Iguales, como los otros seis terminos. Con eso, **todos** los ingredientes de la formula del texto estan medidos y
+coinciden, y el medio pixel sigue sin causa.
+
+Lo que se probo ademas, sin exito: deshacer la rotacion de los vertices ya volcados (las posiciones rectas resultantes
+difieren exactamente en el punto de dibujo, `(+1, -30)`, o sea que los textos rectos son identicos y la diferencia entra
+por el pivote) y restar/anadir medio pixel al pivote (con `-0.5` coinciden 38 de 64 vertices; con `+0.5`, ninguno mas).
+
+Para quien lo retome: la diferencia es de **medio pixel en el pivote**, y los siete terminos de la formula son iguales.
+Eso deja dos sitios posibles: que el crate aplique la transformacion a un rango de vertices distinto del que cree, o que
+el reference tenga un pivote que no sale de esa formula. Comprobarlo pide instrumentar `shade_verts_transform_pos` (una
+linea: imprimir `pivot_in` y `pivot_out` por llamada) en una rama de usar y tirar, que es lo unico que no se ha hecho.
+
 ### CIERRE DE LA CAMPANA (ronda 346, ultima): compuertas finales, y el objetivo a medias
 
 Comprobado al cerrar, todo junto y fresco:

@@ -33,6 +33,12 @@ int main()
             bits(t->AngledHeadersHeight), bits(t->RowPosY1), bits(t->RowPosY2),
             bits(t->WorkRect.Min.y), bits(t->BgClipRect.Min.y), bits(ImGui::GetStyle().CellPadding.y));
         {
+            ImFontBaked* baked = ImGui::GetFontBaked();
+            printf("  ascent baked %.4f scale %.4f ascent_scaled %.4f | fontSize %.4f\n",
+                baked->Ascent, ImGui::GetFontSize() / baked->Size, baked->Ascent * (ImGui::GetFontSize() / baked->Size),
+                ImGui::GetFontSize());
+        }
+        {
             const ImVec2 a = ImGui::CalcTextSize("Alpha");
             const ImVec2 b = ImGui::CalcTextSize("Beta");
             const ImVec2 c = ImGui::CalcTextSize("C");
