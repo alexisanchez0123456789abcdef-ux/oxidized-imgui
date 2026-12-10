@@ -517,6 +517,24 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### PROBADO (ronda 339): el medio pixel no es un redondeo simple
+
+Sonda: sumar 0.5 a `pivot_out.x` y volver a medir el desplazamiento de los glifos.
+
+```
+sin sonda   d = (-0.50, 0.00)
+con +0.5    d = (-1.00, 0.00)
+```
+
+Si fuera un redondeo, el medio pixel desapareceria. **Empeora otro medio pixel**, lo que dice que el desplazamiento
+entra en la **transformacion**, no en la posicion del texto: el crate trunca el texto a entero antes de transformarlo
+(`IM_TRUNC`), asi que mover `pivot_out` mueve el resultado final sin tocar el punto de dibujo, y lo que falta esta en
+`pivot_in` frente a `pivot_out` del reference.
+
+Siguiente paso concreto: medir `upright_min`, `pivot_in` y `pivot_out` **dentro** de la fila. El primer intento de
+instrumentarlo no imprimio nada (el binario del escenario no vio la variable de entorno), asi que lo que viene es montar
+la medicion de otra forma: un test unitario que llame a la fila y compare el vertice 0 de glifo contra un valor fijo.
+
 ### HECHO (ronda 338): el pivote del reference, y el desplazamiento cae de 4.25 px a 0.5
 
 Implementado el `pivot_out` del reference:
