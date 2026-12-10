@@ -32,9 +32,10 @@ int main()
             f, bits(ImGui::GetStyle().TableAngledHeadersAngle), bits(ImGui::TableGetHeaderAngledMaxLabelWidth()),
             bits(t->AngledHeadersHeight), bits(t->RowPosY1), bits(t->RowPosY2),
             bits(t->WorkRect.Min.y), bits(t->BgClipRect.Min.y), bits(ImGui::GetStyle().CellPadding.y));
-        printf("  col0 MinX %.4f MaxX %.4f | col1 MinX %.4f MaxX %.4f | col2 MinX %.4f MaxX %.4f\n",
-            t->Columns[0].MinX, t->Columns[0].MaxX, t->Columns[1].MinX, t->Columns[1].MaxX,
-            t->Columns[2].MinX, t->Columns[2].MaxX);
+        printf("  align %.4f %.4f | col0 MinX %.4f MaxX %.4f WorkMinX %.4f WorkMaxX %.4f | col1 MinX %.4f MaxX %.4f\n",
+            ImGui::GetStyle().TableAngledHeadersTextAlign.x, ImGui::GetStyle().TableAngledHeadersTextAlign.y,
+            t->Columns[0].MinX, t->Columns[0].MaxX, t->Columns[0].WorkMinX, t->Columns[0].WorkMaxX,
+            t->Columns[1].MinX, t->Columns[1].MaxX);
         printf("  row_r MinY %.4f MaxY %.4f | WorkRect %.4f..%.4f | BgClip %.4f..%.4f\n",
             (float)t->BgClipRect.Min.y, (float)t->RowPosY2, (float)t->WorkRect.Min.x, (float)t->WorkRect.Max.x,
             (float)t->BgClipRect.Min.x, (float)t->BgClipRect.Max.x);
