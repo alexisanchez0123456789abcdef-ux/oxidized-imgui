@@ -8972,20 +8972,27 @@ impl Context {
         } else {
             0.0
         };
-        let columns: Vec<(String, f32, f32)> = table
+        let columns: Vec<(String, f32, f32, f32)> = table
             .columns
             .iter()
             .filter(|column| {
                 column.enabled && column.flags & crate::tables::column_flags::ANGLED_HEADER != 0
             })
-            .map(|column| (column.name.clone(), column.min_x, column.max_x))
+            .map(|column| {
+                (
+                    column.name.clone(),
+                    column.min_x,
+                    column.max_x,
+                    column.work_min_x,
+                )
+            })
             .collect();
         self.table = Some(table);
         let text_colour = self.style.color_u32(crate::style::Col::Text);
         let align = self.style.table_angled_headers_text_align;
         let ascent = self.font.ascent;
 
-        for (name, min_x, max_x) in columns {
+        for (name, min_x, max_x, work_min_x) in columns {
             // The shape: the row's bottom edge and the same edge moved up by the lean vector.
             let bottom_left = Vec2 {
                 x: min_x,
@@ -9086,10 +9093,12 @@ impl Context {
                 } else {
                     line_off_step_x
                 };
+                // `pivot_out = ImVec2(column->WorkMinX, row_r.Max.y) + unit_right * padding.y`: the base is
+                // the column's work edge and the offset is `unit_right` itself, not the lean vector scaled
+                // by the row height (that one carries an extra `1 / -sin_a`, which is a visible translation).
                 let mut pivot_out = Vec2 {
-                    x: min_x + metrics.header_angled_vector.x / metrics.row_height * cell_padding.y,
-                    y: row_bottom
-                        + metrics.header_angled_vector.y / metrics.row_height * cell_padding.y,
+                    x: work_min_x + metrics.cos_a * cell_padding.y,
+                    y: row_bottom + metrics.sin_a * cell_padding.y,
                 };
                 if flip_label {
                     let extra = clip_width - (clip_width - label_size.x).max(0.0);
