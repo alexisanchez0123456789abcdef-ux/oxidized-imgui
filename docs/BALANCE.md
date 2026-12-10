@@ -16,9 +16,9 @@ falta de verdad son las **7 funciones que siguen siendo no-ops**, cada una con s
 
 | función | por qué |
 | --- | --- |
-| `SetAllocatorFunciones` | el crate no tiene asignador que sustituir: en Rust la asignación no es un puntero a función que el usuario cambie. Portarlo sería envolver `GlobalAlloc`, no ImGui. |
+| `SetAllocatorFunctions` | el crate no tiene asignador que sustituir: en Rust la asignación no es un puntero a función que el usuario cambie. Portarlo sería envolver `GlobalAlloc`, no ImGui. |
 | `SetStateStorage` | el reference guarda el estado de árboles y tablas en un `ImGuiStorage` que el usuario puede dar; el crate tiene ese estado en su propio `Context`. Es un cambio de diseño, no una función. |
-| `SetNextWindowClass` | una clase de ventana existe para viewports y para el backend; sin ellos no hay nada que la use. |
+| `SetNextWindowClass` | una clase de ventana existe para el docking y para asociar viewports; sin ninguno de los dos no hay nada que la lea, y el argumento del reference es un puntero a un struct de C++ que un crate Rust puro no puede leer sin riesgo. |
 | `UpdatePlatformWindows` | recorre los viewports y llama al backend para mover/crear ventanas del sistema. Sin backend, no hay nada que llamar. |
 | `RenderPlatformWindowsDefault` | lo mismo: pinta los viewports secundarios con el backend. |
 | `DestroyPlatformWindows` | lo mismo. |
@@ -47,7 +47,15 @@ de ventana no hay nada que emular sin inventar una plataforma.
    | orden: fila delante, bordes después | hecho |
    | tabla de líneas del atlas en el fixture (46 filas) | hecho |
    | bordes con antialias en los extremos (`54 = 54`) | hecho |
-   | camino de texto de las etiquetas | pendiente (`77` contra `65` vértices) |
+   | color del quad de resaltado (`004a4747`) | hecho |
+   | quads con antialias: sus 4 vertices coinciden | hecho |
+   | camino de texto de las etiquetas | pendiente: medio pixel en x y `12` vertices de glifo de mas |
+
+   Los tres terminos de la transformacion del texto estan medidos y descartados uno a uno: `work_min_x`
+   (`73` en los dos), `align` (`(0.5, 0)`), la base del pivote, el desplazamiento `unit_right * padding.y`,
+   la rotacion (`label_cos_a/sin_a`) y el truncado. Restar `0.5` al pivote hace coincidir 38 de los 64
+   vertices de glifo, o sea que el medio pixel esta en un termino que aun no se ha medido lado a lado
+   (`label_size`, o el propio `ShadeVertsTransformPos`).
 2. **Letras sueltas en la ventana del ejemplo `panel`**: **cerrado, no era el port.** Son el
    escritorio visto a través del **marco translúcido de Windows 11**; `GetWindowRect` incluye el
    marco y la captura lo tomaba. Ampliando el borde se ve el marco y el contenido del área cliente
