@@ -9044,11 +9044,15 @@ impl Context {
             } else {
                 0.0
             };
+            // `ImFloor(ImMax((((column->MaxX - column->MinX) - padding.x * 2.0f) - (label_lines *
+            // line_off_step_x)), 0.0f) * align.x)`: the floor is applied to the PRODUCT, not to the
+            // distance. With `align.x = 0.5` the difference between the two orderings is half a pixel,
+            // which is exactly what the scenario's labels were off by.
             let line_off_for_align_x = (((max_x - min_x) - cell_padding.x * 2.0)
                 - (label_lines as f32 * line_off_step_x))
                 .max(0.0)
-                .floor()
                 * align.x;
+            let line_off_for_align_x = line_off_for_align_x.floor();
             line_off_curr_x += line_off_for_align_x - line_off_for_ascent_x;
 
             for line in name.lines() {

@@ -550,6 +550,38 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### ARREGLADO: el medio pixel era el ORDEN DEL `floor`
+
+Instrumentada la fila desde un test unitario (que si imprime, a diferencia del binario del escenario) y despues desde
+el propio escenario, salieron los numeros reales:
+
+```
+DBG label "Alpha" start 24 end 44 upright (68.0000,98.0000) pivot_in (68.0000,111.0000)
+    pivot_out (125.6861,109.3617) first_vtx (69.0000,101.0000) label_size (35.0000,13.0000)
+```
+
+Con ellos se veia que la transformacion estaba bien y que el `pivot_out` era el que no cuadraba: `line_off_curr_x` salia
+**0.5 mas** que en el reference. La causa, comparando las dos formulas:
+
+```cpp
+// reference
+ImFloor(ImMax((((column->MaxX - column->MinX) - padding.x * 2.0f) - (label_lines * line_off_step_x)), 0.0f) * align.x)
+```
+```rust
+// crate, antes
+(....max(0.0)).floor() * align.x
+```
+
+El reference aplica el `floor` al **producto**; el crate lo aplicaba a la **distancia** y luego multiplicaba. Con
+`align.x = 0.5` el redondeo cae en distinto sitio y la diferencia es exactamente **medio pixel**.
+
+Corregido (`(distancia * align.x).floor()`), y medido sobre los glifos: los vertices pasan de `d = (-0.50, 0.00)` a
+`d = (0.00, 0.00)`. **Los glifos coinciden exactos.**
+
+Ese era el medio pixel que llevaba nueve rondas abierto. Lo que queda del escenario ya es otra cosa: el reparto de
+comandos (el crate separa las celdas, `cmd3 60`, donde el reference las mete en el primero: `174` contra `156`) y el
+conteo de vertices.
+
 ### ULTIMO INTENTO (post-cierre): el ascent tambien coincide
 
 Sonda nueva con el ascenso de la fuente, que era el ultimo termino sin medir de `line_off_for_ascent_x`:
