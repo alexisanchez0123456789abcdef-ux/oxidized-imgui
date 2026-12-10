@@ -550,6 +550,47 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### CIERRE DE LA CAMPANA (ronda 346, ultima): compuertas finales, y el objetivo a medias
+
+Comprobado al cerrar, todo junto y fresco:
+
+```
+cargo fmt --all -- --check      sin diferencias
+cargo clippy --all-targets -D warnings   0 errores
+cargo test                     323 pasadas, 0 fallos
+report.ps1 -Check              PASS
+api-coverage.ps1               377/377, 100 %, missing 0
+gen-golden.ps1                 ningun golden cambia (solo la deriva conocida de progress_bar, revertida)
+```
+
+**Lo que el goal pedia y el estado real:**
+
+| pieza del objetivo | estado |
+| --- | --- |
+| registrar el golden `table_angled_headers` | **NO**. Seis de siete piezas coinciden al vertice; falta el texto |
+| reducir los no-ops portables | **SI**: de 8 a 7, `EndDragDropTarget` con dos tests; `SetNextWindowClass` documentado con razon |
+| documentar con razon los que no lo son | **SI**: los 7, uno a uno, en `BALANCE.md` |
+| master verde en cada ronda con las cinco compuertas | **SI**: las 30 rondas |
+| rama + PR + squash, borrando rama y llave | **SI**: 30 PRs, todos asi |
+
+**El trabajo de codigo de la campana** (lo que quedo en `master` y no estaba):
+
+- `Style::table_angled_headers_angle` con su valor de referencia (35 grados), que era el 2 px de la banda;
+- el clip de la tabla y la segunda pasada de bordes, con el clip del padre y el antialias de los extremos (18 indices
+  por linea, `54 = 54` con el reference);
+- la fila dibujando directo en el draw list (no por el canal de fondo), que es lo que da el orden del reference;
+- la tabla de lineas del atlas en el fixture del escenario (46 filas) y su carga con `set_line_uv_lines`;
+- los quads por el camino con antialias (`add_convex_poly_filled_aa`): sus cuatro vertices coinciden exactos;
+- el color del quad de resaltado (`004a4747`, no cero);
+- el pivote del reference para las etiquetas (`work_min_x + unit_right * padding.y`), que bajo el desplazamiento de
+  4.25 px a 0.5;
+- `EndDragDropTarget` de verdad, con el modelo de `Delivery` y dos tests;
+- `table_route_to_background` sin desbordar.
+
+**Lo que no**: el medio pixel del texto. Seis terminos medidos y coincidentes, una sonda que lo arregla con `-0.5`, y una
+medicion pendiente (los vertices antes de transformar). Esta escrito en el resumen de arriba para que la siguiente
+campana empiece ahi.
+
 ### CERRADO EL ANALISIS (ronda 345): `label_size` y la transformacion tambien coinciden
 
 Ultimos dos terminos medidos lado a lado:
