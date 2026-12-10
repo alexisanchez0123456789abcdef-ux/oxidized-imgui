@@ -9025,8 +9025,16 @@ impl Context {
             // optional highlight. With no highlight requested that colour is zero, so the quad is
             // invisible -- but the four vertices are still emitted, and a dump that has to match counts
             // them. Skipping them is what left this scenario twenty vertices short.
-            self.draw_list
-                .add_quad_filled(bottom_right, bottom_left, top_left, top_right, 0);
+            // `request->BgColor1` keeps the RGB and zeroes the alpha, so the vertex colour is
+            // `004a4747` for the default style and NOT zero: passing a plain zero writes a different
+            // colour into the dump even though both quads are invisible.
+            self.draw_list.add_quad_filled(
+                bottom_right,
+                bottom_left,
+                top_left,
+                top_right,
+                self.style.table_header_bg & 0x00FF_FFFF,
+            );
             shapes.push((bottom_right, top_right));
 
             // The label: drawn upright, then turned about its pivot.

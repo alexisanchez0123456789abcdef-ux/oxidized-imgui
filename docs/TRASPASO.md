@@ -517,6 +517,30 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### HECHO (ronda 340): el quad del resaltado lleva su color, y los quads estan a medio pixel
+
+Comparando los vertices de los quads (no solo los glifos) salieron **dos** cosas:
+
+1. **Arreglado**: el segundo quad va con `request->BgColor1`, que es el color del `TableHeaderBg` con el alfa a cero:
+   `004a4747`, **no** cero. El crate pasaba `0`, que es otro color (y otro volcado) aunque los dos quads sean
+   invisibles. Ahora coincide.
+2. **Medido, sin arreglar**: los cuatro vertices del quad estan desplazados respecto al crate, y de forma **simetrica**:
+
+```
+              crate                      reference            d
+vtx16     (167.00, 111.00)          (166.74, 110.50)     (-0.26, -0.50)
+vtx17      (68.00, 111.00)           (68.96, 110.50)     (+0.96, -0.50)
+vtx18      (98.11,  68.00)           (98.37,  68.50)     (+0.26, +0.50)
+vtx19     (197.11,  68.00)          (196.15,  68.50)     (-0.96, +0.50)
+```
+
+Los pares del quad invisible son los mismos numeros con el signo cambiado alrededor del borde de la fila (media 111 y
+media 68), es decir: el reference **desplaza los dos quads medio pixel en y** y un cuarto en x, en sentidos opuestos. Eso
+no es un borde redondeado, es el *fringe* de un quad con antialias.
+
+**Siguiente paso**: mirar si el draw list del reference tiene `AntiAliasedFill` y si su `AddQuadFilled` pasa por el camino
+con fringe; el crate tiene `AAFILL` en `WINDOW_DRAW_FLAGS` pero su `add_quad_filled` emite un quad plano.
+
 ### PROBADO (ronda 339): el medio pixel no es un redondeo simple
 
 Sonda: sumar 0.5 a `pivot_out.x` y volver a medir el desplazamiento de los glifos.
