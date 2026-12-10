@@ -517,6 +517,27 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### MEDIDO (ronda 342): restar medio pixel al pivote hace coincidir el texto
+
+Sonda, sobre el pivote ya corregido: restar 0.5 a `pivot_out.x`.
+
+```
+sin sonda   d = (-0.50, 0.00) para todos los glifos
+con -0.5    d = ( 0.00, 0.00) en 38 de los 64 vertices de glifo
+```
+
+Es decir: **el texto coincide** en cuanto el pivote baja medio pixel, y lo que queda (26 vertices) son los **12 vertices
+extra** que desplazan el emparejamiento (las diferencias de 30 a 99 px son vertices de otro glifo, no desajustes de
+posicion).
+
+No se ha dejado el `-0.5` en el codigo: seria un numero magico. Lo que dice la medida es que **`work_min_x` del crate
+esta medio pixel alto** (o que el reference resta ese medio en algun sitio), y eso es lo que hay que encontrar. Candidatos,
+en orden: como calcula el crate `column.work_min_x` frente a `ImGuiTableColumn::WorkMinX`, y el `ImFloor` de
+`line_off_for_align_x`.
+
+Estado: la geometria del encabezado (banda, quads, bordes, pivote) **coincide**; quedan el medio pixel del texto y los
+12 vertices extra.
+
 ### HECHO (ronda 341): el quad con antialias, y sus cuatro vertices coinciden
 
 La pista de la ronda anterior era el fringe. Confirmado: el reference **no** dibuja el quad con `AddQuadFilled` plano
