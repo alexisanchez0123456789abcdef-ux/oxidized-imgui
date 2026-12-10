@@ -517,6 +517,29 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### HECHO (ronda 341): el quad con antialias, y sus cuatro vertices coinciden
+
+La pista de la ronda anterior era el fringe. Confirmado: el reference **no** dibuja el quad con `AddQuadFilled` plano
+—lo que el crate hacia—, sino por el camino de `PathLineTo` + `PathFillConvex`, y con `AntiAliasedFill` encendido en el
+draw list de la ventana eso **anade el fringe**: cada vertice se separa medio pixel de su vecino.
+
+Cambiado a `add_convex_poly_filled_aa`, que es el mismo camino. Medido, vertice a vertice:
+
+```
+              crate                    reference
+vtx16     (166.74, 110.50)          (166.74, 110.50)   igual
+vtx17      (68.96, 110.50)           (68.96, 110.50)   igual
+vtx18      (98.37,  68.50)           (98.37,  68.50)   igual
+vtx19     (196.15,  68.50)          (196.15,  68.50)   igual
+```
+
+Los **cuatro** coinciden exactos, que es lo que faltaba desde la ronda 5.
+
+Estado del reparto: `cmd1 156` contra `174`, `cmd2 54 = 54`, y las celdas del crate en su propio comando (`60`) donde el
+reference las mete en el primero. Los glifos siguen a medio pixel en x.
+
+323 tests, 0 fallos.
+
 ### HECHO (ronda 340): el quad del resaltado lleva su color, y los quads estan a medio pixel
 
 Comparando los vertices de los quads (no solo los glifos) salieron **dos** cosas:
