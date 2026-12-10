@@ -517,6 +517,28 @@ plana desplaza cada fila cuando la superficie y el rasterizador no miden lo mism
 y eso sí habría sido un defecto real. Testigo: tres pruebas unitarias en `oxidized-imgui-winit` que comprueban que la
 segunda fila del frame aterriza en la segunda fila de la superficie y que **no** hay envoltura.
 
+### MEDIDO (ronda 336): el crate dibuja MAS vertices de glifo que el reference, no menos
+
+Con el borde ya igualado (`54 = 54`), quedaba la fusion de las celdas. Al contar vertices por tipo salio algo que
+desmonta la hipotesis comoda:
+
+```
+vertices de glifo (uv != blanco)   crate 77   reference 65
+vertices totales                   crate 137  reference 120
+indices totales                    crate 210  reference 258
+```
+
+El crate dibuja **mas** vertices de texto y emite **menos** indices. Es decir: los dos caminos de texto son distintos. El
+reference dibuja la etiqueta **recta** en una posicion provisional y despues **transforma** esos vertices con
+`ShadeVertsTransformPos`; el crate la dibuja ya en su sitio. Eso cambia cuantos vertices hay y como se indexan, y explica
+que los indices no cuadren aunque la geometria se parezca.
+
+Tambien se probo (y se revirtio) dibujar la etiqueta **sin el clip de la tabla**: no cambia nada, asi que el clip no era
+el problema.
+
+Lo que queda del escenario es, por tanto, **el camino de texto de las etiquetas inclinadas**: un solo tema, medido, con
+nombre. No es la fusion de celdas que yo suponia.
+
 ### HECHO (ronda 335): el borde de la segunda pasada ya pesa lo mismo que el del reference
 
 La ronda anterior concluyo que faltaba geometria porque los flags no cambiaban nada. **La conclusion era falsa**: el
