@@ -3,6 +3,39 @@
 Este documento existe para que **una sesión nueva** pueda seguir el trabajo sin haber
 leído la conversación anterior. Si eres un agente: lee esto primero, luego `docs/PLAN.md`.
 
+## Estado al terminar la campana del encabezado inclinado (29 rondas)
+
+Resumen para quien llegue nuevo, antes de meterse en los detalles de abajo:
+
+- **Compuertas, todas verdes**: `cargo fmt --all`, `cargo clippy --all-targets -- -D warnings`, `cargo test`
+  (**323 pruebas, 0 fallos**), `report.ps1 -Check`, `api-coverage.ps1` (**377/377**), y el corpus regenerado entero
+  (**198 goldens**) en las rondas 11 y 26.
+- **No-ops**: de **8 a 7**. `EndDragDropTarget` se porto de verdad (modelo de `ImGuiPayload::Delivery`, con dos tests) y
+  `SetNextWindowClass` se documento con su razon completa (sin docking ni viewports, y un puntero a struct de C++ que un
+  crate Rust puro no puede leer).
+- **Escenario `table_angled_headers`**: de *no coincidir nada* a **coincidir seis de siete piezas**. Lo que coincide,
+  al vertice: la banda (`y 68..111`), el clip de la tabla en su propio comando, la segunda pasada de bordes con el clip
+  del padre (`54 = 54` indices, con el antialias de los extremos), el orden (fila delante, bordes despues), la tabla de
+  lineas del atlas en el fixture (46 filas), el color del quad de resaltado (`004a4747`) y **los cuatro vertices de los
+  quads**, que salieron del camino con antialias (`add_convex_poly_filled_aa`).
+- **Lo que falta**, medido y acotado: el **medio pixel en x** de los vertices de glifo y **12 vertices de glifo de mas**
+  (el crate emite 76 y el reference 64), mas el reparto de las celdas en el comando de la fila.
+
+### Cómo retomar el medio pixel
+
+Los **seis** terminos de la formula del texto se midieron lado a lado y **coinciden**: `work_min_x` (73 en los dos),
+`align` (`(0.5, 0)`), `label_size` (7x13 y 13 de alto), la base del pivote (`WorkMinX`, `row_r.Max.y`), el
+desplazamiento (`unit_right * padding.y`) y la rotacion (`label_cos_a/sin_a`, con `ImRotate` identico). Restar `0.5` al
+pivote hace coincidir **38 de los 64** vertices de glifo.
+
+Como la aritmetica de los dos lados es la misma y el resultado no, lo que toca **no es otra comparacion despues de
+transformar**: hay que **volcar los vertices antes de la transformacion** (los que produce `add_text` /
+`RenderTextEllipsis`) en los dos lados y compararlos ahi. Eso es lo unico que queda sin medir de la cadena.
+
+Sondas utiles, ya en el arbol: `rust/tools/ranges/angledheight_probe.cpp` (imprime angulo, `AngledHeadersHeight`,
+`RowPosY1/2`, `MinX/MaxX`, `WorkMinX/MaxX`, `TextAlign`, `CalcTextSize` y `FontSize`) y
+`rust/tools/ranges/angledpoint_probe.cpp` (el estado en el punto exacto del dibujo).
+
 ## Qué es el proyecto
 
 Una reescritura en **Rust** de **Dear ImGui 1.93.1 WIP** (upstream `ocornut/imgui`,
