@@ -4,7 +4,7 @@ An implementation of ImGui in Rust, compatible with [Dear ImGui](https://github.
 
 **Status: alpha.** The model is implemented in [`rust/`](rust/) and checked against the reference:
 **198** scenarios produce the same draw data as Dear ImGui, byte for byte, and the API surface covers
-all **377** declarations in `imgui.h`. Eight entry points are deliberate no-ops — the platform and
+all **377** declarations in `imgui.h`. Seven entry points are deliberate no-ops — the platform and
 allocator ones, which need a backend or a design change, and the demo window. What is measured, what
 is not done and why is in [`docs/BALANCE.md`](docs/BALANCE.md).
 
@@ -50,7 +50,7 @@ the sync policy are in [`FORK.md`](FORK.md); the plan is in [`docs/ROADMAP.md`](
 
 ## Port status
 What is done, what is not and why: [`docs/BALANCE.md`](docs/BALANCE.md). It carries the three gates
-(API coverage 377/377, 198 goldens byte for byte, 317 tests), the **eight** functions that are still
+(API coverage 377/377, 198 goldens byte for byte, 323 tests), the **seven** functions that are still
 no-ops with one line of reasoning each, and what is open with its measurement — the angled header
 row's two pixels and the winit backend's border letters. The round-by-round trail is in
 [`docs/TRASPASO.md`](docs/TRASPASO.md).

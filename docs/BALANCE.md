@@ -98,9 +98,10 @@ El único fichero que cambia al regenerar el corpus es `progress_bar.glyphs.txt`
 para no meter ruido.
 
 **La meta, tal como estaba escrita —«portar de verdad las 35 funciones que siguen siendo no-ops»—
-no se alcanzó.** Se bajó de 35 a **8**; de esas 8, seis no son portables sin backend o son cambios
-de diseño (ver la tabla de arriba) y `ShowDemoWindow` es un proyecto. Lo que queda abierto y medido: los 2 px de la banda del encabezado inclinado, las letras
-del borde del backend de winit y la demo.
+no se alcanzó.** Se bajó de 35 a **7**; de esas 7, seis no son portables sin backend o son cambios de
+diseño (ver la tabla de arriba) y `ShowDemoWindow` es un proyecto. `EndDragDropTarget`, que estaba en esa
+lista, **sí se portó** (con dos tests) y por eso la cuenta bajó de 8 a 7. Lo que queda abierto y medido:
+el medio píxel del texto del encabezado inclinado y 12 de sus vértices de glifo.
 
 ## La barra de lenguajes de GitHub
 
